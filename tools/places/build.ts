@@ -1,0 +1,107 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { matcher, settleClaims, type MappedPlace, type Point } from "./match.ts";
+import { readHospitalTable, type ListedPlace, type Word } from "./philhealth.ts";
+import { townFinder } from "./towns.ts";
+
+interface MapRecord extends Point {
+  id: string;
+  kind: "health" | "boundary" | "settlement";
+  tags: Record<string, string>;
+}
+
+const [tablePath, mapPath] = process.argv.slice(2);
+if (!tablePath || !mapPath) {
+  console.error("Usage: pnpm places <philhealth.tsv> <osm.jsonl>");
+  process.exit(1);
+}
+
+const LUZON = /^(CORDILLERA|NATIONAL CAPITAL|REGION (I|II|III|IV-A|IV-B|V)$)/;
+const CEBU = new Set(["CEBU PROVINCE", "CEBU CITY", "LAPU-LAPU CITY", "MANDAUE CITY"]);
+const covered = (place: ListedPlace) =>
+  LUZON.test(place.region) || CEBU.has(place.province) || place.region === "REGION XI";
+
+function readTable(path: string): Word[] {
+  const [, ...lines] = readFileSync(path, "utf8").trimEnd().split("\n");
+  return lines.flatMap((line) => {
+    const [level, page, , , , , left, top, , , , text] = line.split("\t");
+    return level === "5" && text
+      ? [{ page: Number(page), top: Number(top), left: Number(left), text }]
+      : [];
+  });
+}
+
+const map: MapRecord[] = readFileSync(mapPath, "utf8")
+  .trimEnd()
+  .split("\n")
+  .map((line) => JSON.parse(line));
+
+const namesOf = (tags: Record<string, string>) =>
+  [tags.name, tags.alt_name, tags.official_name, tags.old_name, tags.short_name]
+    .filter((name) => name !== undefined)
+    .flatMap((name) => name.split(";"));
+
+const boundaries = (level: string) =>
+  map.filter(({ kind, tags }) => kind === "boundary" && tags.admin_level === level);
+const townOf = townFinder({
+  provinces: boundaries("4").map((at) => ({ ...at, names: namesOf(at.tags) })),
+  towns: [
+    ...map.filter(
+      ({ kind, tags }) =>
+        kind === "settlement" && /^(city|town|municipality)$/.test(tags.place ?? ""),
+    ),
+    ...boundaries("6"),
+  ].map((at) => ({ ...at, names: namesOf(at.tags) })),
+});
+
+const mapped: MappedPlace[] = map
+  .filter(({ kind }) => kind === "health")
+  .map(({ id, lat, lon, tags }) => ({
+    id,
+    lat,
+    lon,
+    names: namesOf(tags),
+    hospital: tags.amenity === "hospital" || tags.healthcare === "hospital",
+  }));
+
+const find = matcher(mapped);
+const listed = readHospitalTable(readTable(tablePath)).filter(covered);
+const townPoints = listed.map((place) => townOf(place.town, place.province));
+const matches = settleClaims(
+  listed.map((place, i) => {
+    const town = townPoints[i];
+    return town ? find(place.name, town, place.kind) : null;
+  }),
+);
+const places = listed.map((place, i) => {
+  const match = matches[i];
+  return {
+    ...place,
+    lat: match?.place.lat ?? null,
+    lon: match?.place.lon ?? null,
+    osm: match?.place.id ?? null,
+    osmName: match?.place.names[0] ?? null,
+    score: match ? Number(match.score.toFixed(2)) : null,
+    position: match?.trust ?? (townPoints[i] ? "missing" : "no town"),
+  };
+});
+
+mkdirSync("data", { recursive: true });
+writeFileSync("data/places.json", JSON.stringify(places, null, 1) + "\n");
+
+const share = (list: typeof places) => {
+  const count = (position: string) => list.filter((place) => place.position === position).length;
+  const percent = Math.round((100 * count("sure")) / list.length);
+  return `${list.length} places, ${count("sure")} sure (${percent}%), ${count("check")} to check, ${count("missing")} missing, ${count("no town")} without a town`;
+};
+console.log("All:        ", share(places));
+console.log("Hospitals:  ", share(places.filter((place) => place.kind === "hospital")));
+console.log("Level 2, 3: ", share(places.filter((place) => (place.level ?? 0) >= 2)));
+console.log("Infirmaries:", share(places.filter((place) => place.kind === "infirmary")));
+
+const inMainCity = (place: ListedPlace) =>
+  /^(CEBU|DAVAO) CITY$/.test(place.province) ||
+  (place.region.startsWith("NATIONAL") && place.province !== "PROVINCE OF RIZAL");
+console.log(
+  "Launch set: ",
+  share(places.filter((place) => (place.level ?? 0) >= 2 && inMainCity(place))),
+);

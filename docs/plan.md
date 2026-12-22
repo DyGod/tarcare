@@ -1,0 +1,55 @@
+# Plan
+
+## Who it is for
+
+Someone who needs a hospital soon but whose life is not at risk: a high fever, a bad cut, a sick child at night. They have time to choose a hospital that lists their HMO, and little patience for a slow page.
+
+## What people see
+
+1. Eight HMO buttons and a search for the rest. The phone remembers the choice.
+2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
+3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call.
+4. The nearest ER, pinned on top when it is closer than the first match.
+5. A form to report a change. It does not ask for a name.
+6. A map, loaded only when tapped.
+
+When a request fails, the page shows the last results saved on the phone and a link that searches Google Maps for hospitals nearby.
+
+## Rules
+
+- A missing listing says "HMOs not confirmed yet". It never says a hospital refuses an HMO.
+- The nearest ER is always a Level 1 to 3 hospital.
+- The server uses a location to answer one request. It does not store or log it.
+- Nobody can pay for a higher position.
+
+## How it is built
+
+| Part            | Choice                                                        |
+| --------------- | ------------------------------------------------------------- |
+| Page            | Astro, static, with plain TypeScript                          |
+| API             | One Cloudflare Worker with Hono: nearby, place search, report |
+| Data            | Cloudflare D1                                                 |
+| Map             | MapLibre with OpenFreeMap                                     |
+| Spam protection | Cloudflare Turnstile and rate limits                          |
+
+First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
+
+## Order of work
+
+| #   | What someone can do once it lands                                                      |
+| --- | -------------------------------------------------------------------------------------- |
+| 0   | See how many places we can put on a map, and how many hospitals list their HMOs online |
+| 1   | Compare five phone prototypes                                                          |
+| 2   | Allow GPS and see the nearest places                                                   |
+| 3   | Type a place instead of using GPS                                                      |
+| 4   | Pick an HMO and see matches with dates, Directions and Call                            |
+| 5   | See the nearest ER whatever the HMO                                                    |
+| 6   | Edit and publish listings from the admin                                               |
+| 7   | Report a change                                                                        |
+| 8   | Still get help when the signal drops                                                   |
+| 9   | Open the map                                                                           |
+| 10  | Use the site at its own address                                                        |
+
+## Not in the first version
+
+Doctors, clinics, dentists, coverage by plan, accounts, live votes, HMO logos, ads and exact street addresses. The rest of the Visayas and Mindanao comes later.

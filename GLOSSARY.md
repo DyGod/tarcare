@@ -1,0 +1,36 @@
+# Glossary
+
+**Place**:
+A hospital or an infirmary that TarCare can show.
+_Avoid_: Facility, provider, clinic
+
+**Hospital**:
+A place that PhilHealth lists as Level 1, 2 or 3.
+
+**Infirmary**:
+A small place that PhilHealth lists as an infirmary or dispensary. It always shows its own label and is never the nearest ER.
+
+**HMO**:
+A company that pays for a member's care at hospitals it has an agreement with.
+_Avoid_: Insurance, health card
+
+**Listing**:
+One record that a place accepts one HMO, with its source and the date it was checked.
+_Avoid_: Accreditation, partnership
+
+**Not confirmed**:
+TarCare has no listing for this place and HMO. It never means the place refuses the HMO.
+_Avoid_: Not accepted, unavailable
+
+**Match**:
+A place with a listing for the HMO the person picked.
+
+**Nearest ER**:
+The closest hospital to the person, whatever their HMO.
+
+**Report**:
+What a visitor sends to say a listing is new, wrong or out of date.
+_Avoid_: Vote, review
+
+**Admin**:
+Where reports are approved and listings are published.

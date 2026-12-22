@@ -1,0 +1,22 @@
+{
+  "name": "tarcare",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "prettier --check . && tsc && vitest run",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "places": "node tools/places/build.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
