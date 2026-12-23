@@ -219,6 +219,15 @@ test("Enter waits for the answer to what is typed now", async ({ page }) => {
   await expect(near(page, "Quiapo")).toBeVisible();
 });
 
+test("Enter tries again when the last try failed", async ({ page }) => {
+  await page.route("**/api/places", (route) => route.abort());
+  await type(page, "cubao");
+  await expect(page.locator("#where").getByRole("status")).toHaveText(/^No connection/);
+  await page.unroute("**/api/places");
+  await page.keyboard.press("Enter");
+  await expect(spots(page).first()).toBeFocused();
+});
+
 test("says what to type when there is too little to look for", async ({ page }) => {
   const status = page.locator("#where").getByRole("status");
   const hint = page.getByText("A city, town, barangay, hospital or landmark.");
