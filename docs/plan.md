@@ -57,7 +57,7 @@ Update the state in the pull request that changes it. Steps 3 to 10 can be built
 
 ## Before launch
 
-- Check the 262 map positions marked `check`, or leave them out. Place the 93 hospitals that have none. The admin lists both.
+- Check the map positions marked `check`, or leave them out. Place the hospitals that have none. The admin lists and counts both.
 - Decide about [Turnstile](#turnstile).
 - Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day.
 - Have the terms and the emergency wording checked by someone qualified.

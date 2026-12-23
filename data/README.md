@@ -19,7 +19,7 @@
 
 - An edit has the number and the listed name of the place, and only the fields that changed. If PhilHealth gives the number to another place, everything stops until someone looks.
 - `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap and not from Google Maps, which does not allow it.
-- The first 85 were found by searching the map extract on 23 December 2026: 69 better pins, all still `check`, and 16 wrong pins taken away. With them, 782 places are `sure`, 262 `check` and 244 have no position.
+- The first edits came from a search of the map extract on 23 December 2026. A pin found that way stays `check` until a person looks, and a pin on the wrong place is taken away. The admin counts what is left to do.
 
 `spots.json` lists about 37,000 cities, towns, barangays and landmarks that people can type to say where they are. Cities and towns are from the whole country, so that we can say when we do not cover one. The rest are only from the area we cover. Hospitals are added from `places.json` when the database is filled.
 

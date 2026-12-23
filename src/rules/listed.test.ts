@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { PIN_FROM, readPlaceEdits, withEdits, type ListedPlace } from "./listed.ts";
+import { checkNumbers, PIN_FROM, readPlaceEdits, withEdits, type ListedPlace } from "./listed.ts";
 
 const listed: ListedPlace = {
   number: 62,
@@ -54,6 +54,10 @@ test("a place without a level is an infirmary", () => {
 test("stops when the number now belongs to another place", () => {
   expect(() => lay({ ...edit, listed: "OLD NAME" })).toThrow("62");
   expect(() => lay({ ...edit, number: 63 })).toThrow("63");
+  // Other lists that keep a number are checked in the same way.
+  expect(() => {
+    checkNumbers([listed], [{ ...edit, listed: "OLD NAME" }], "calls.json");
+  }).toThrow(/^calls.json has 62 as "OLD NAME"/);
 });
 
 test.each([

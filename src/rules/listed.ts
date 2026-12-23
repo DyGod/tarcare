@@ -118,14 +118,23 @@ function at(pin: Pin) {
   return { position, lat, lon, osm, osmName };
 }
 
-/** The places with what people changed laid on top, so that making places.json again loses nothing. */
-export function withEdits(places: ListedPlace[], edits: PlaceEdit[]): ListedPlace[] {
+/** Stops when PhilHealth gave a number to another place, or what we keep would move to that one. */
+export function checkNumbers(
+  places: Pick<ListedPlace, "number" | "name">[],
+  kept: Pick<PlaceEdit, "number" | "listed">[],
+  file: string,
+) {
   const names = new Map(places.map(({ number, name }) => [number, name]));
-  for (const { number, listed } of edits)
+  for (const { number, listed } of kept)
     if (names.get(number) !== listed)
       throw new Error(
-        `data/place-edits.json changes ${number}, "${listed}", but data/places.json now has "${names.get(number) ?? "nothing"}" there. Give the edit the right number and name, or delete it.`,
+        `${file} has ${number} as "${listed}", but data/places.json now has "${names.get(number) ?? "nothing"}" there. Give it the right number and name, or delete it.`,
       );
+}
+
+/** The places with what people changed laid on top, so that making places.json again loses nothing. */
+export function withEdits(places: ListedPlace[], edits: PlaceEdit[]): ListedPlace[] {
+  checkNumbers(places, edits, "data/place-edits.json");
   const changes = new Map(edits.map((edit) => [edit.number, edit]));
   return places.map((place) => {
     const change = changes.get(place.number);
