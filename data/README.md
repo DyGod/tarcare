@@ -22,4 +22,9 @@
 - The tier is 1 for a city, 2 for a town, 3 for a well-known landmark or district, 4 for a barangay and 5 for the rest. [`src/rules/spots.ts`](../src/rules/spots.ts) says how it is used.
 - About a third of towns have no border on the map. There the town comes from the map's own labels or the nearest barangays. When those do not agree, the area is only the province.
 
-HMO data is not here. See the [README](../README.md#what-is-open).
+`sample-listings.json` is **made up**. It says which place lists which HMO, so that the site can run and be tested without the real data, which is private.
+
+- The pairs were drawn at random among places around Pasig, Metro Manila, Cebu City, Davao City and Baguio. The real data was not looked at. A pair can still be true by chance.
+- Every source is `https://example.com/made-up`. No place around Baguio lists ValuCare, so that the page for "none near" can be tested.
+- `place` is the `number` in `places.json`, and `hmo` is an id in [`src/rules/hmos.ts`](../src/rules/hmos.ts). [`src/rules/listings.ts`](../src/rules/listings.ts) says what else a listing has. The real file has the same shape.
+- `pnpm db:local` loads this file. `pnpm db:dev` loads the real one from `admin/`, and stops when it is not there.

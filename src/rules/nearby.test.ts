@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isNearbyAnswer, isPoint, kindLabel, nearby, type Place } from "./nearby.ts";
+import { isMatch, isNearbyAnswer, isPoint, kindLabel, nearby, type Place } from "./nearby.ts";
 
 const at = { lat: 14.6, lon: 121 };
 const place = (id: number, north: number): Place => ({
@@ -11,6 +11,11 @@ const place = (id: number, north: number): Place => ({
   phone: null,
   lat: at.lat + north,
   lon: at.lon,
+  checked: null,
+});
+const listed = (id: number, north: number): Place => ({
+  ...place(id, north),
+  checked: "2026-12-22",
 });
 
 test("puts the nearest place first", () => {
@@ -21,6 +26,22 @@ test("puts the nearest place first", () => {
 
 test("leaves out places more than 50 km away", () => {
   expect(nearby([place(1, 0.44), place(2, 0.46)], at).places.map(({ id }) => id)).toEqual([1]);
+});
+
+test("shows only the places that list the HMO, when any is near", () => {
+  const places = [place(1, 0.1), listed(2, 0.3), listed(3, 0.2)];
+  expect(nearby(places, at).places.map(({ id }) => id)).toEqual([3, 2]);
+});
+
+test("a match behind 20 nearer places is still found", () => {
+  const many = Array.from({ length: 30 }, (_, i) => place(i, i / 100));
+  expect(nearby([...many, listed(99, 0.44)], at).places.map(({ id }) => id)).toEqual([99]);
+});
+
+test("shows the nearest places when none within 50 km lists the HMO", () => {
+  const { places } = nearby([place(1, 0.2), place(2, 0.1), listed(3, 0.46)], at);
+  expect(places.map(({ id }) => id)).toEqual([2, 1]);
+  expect(places.some(isMatch)).toBe(false);
 });
 
 test("does not offer a place across the water to someone outside the area", () => {
@@ -54,6 +75,8 @@ test("accepts what the API sends and refuses anything else", () => {
   expect(isNearbyAnswer(nearby([place(1, 0.1)], at))).toBe(true);
   expect(isNearbyAnswer({ covered: true, places: [{ name: "No position" }] })).toBe(false);
   expect(isNearbyAnswer({ error: "Down" })).toBe(false);
+  const undated = { ...place(1, 0.1), km: 1, checked: undefined };
+  expect(isNearbyAnswer({ covered: true, places: [undated] })).toBe(false);
 });
 
 test("an infirmary is never labelled as a hospital level", () => {
