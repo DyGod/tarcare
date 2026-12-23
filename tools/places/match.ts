@@ -1,7 +1,4 @@
-export interface Point {
-  lat: number;
-  lon: number;
-}
+import { distanceKm, type Point } from "../../src/rules/distance.ts";
 
 export interface MappedPlace extends Point {
   id: string;
@@ -55,16 +52,6 @@ export function words(name: string): string[] {
     .filter(Boolean)
     .map((word) => SPELLED_OUT[word] ?? word)
     .filter((word) => !NO_MEANING.has(word));
-}
-
-export function distanceKm(a: Point, b: Point): number {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
 function oneLetterApart(a: string, b: string): boolean {

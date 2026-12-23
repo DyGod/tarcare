@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { matcher, settleClaims, type MappedPlace, type Point } from "./match.ts";
+import type { Point } from "../../src/rules/distance.ts";
+import { matcher, settleClaims, type MappedPlace } from "./match.ts";
 import { readHospitalTable, type ListedPlace, type Word } from "./philhealth.ts";
 import { townFinder } from "./towns.ts";
 

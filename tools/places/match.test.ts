@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { distanceKm, matcher, settleClaims, words } from "./match.ts";
+import { distanceKm } from "../../src/rules/distance.ts";
+import { matcher, settleClaims, words } from "./match.ts";
 
 const at = (name: string, lat: number, lon: number, other: string[] = []) => ({
   id: name,

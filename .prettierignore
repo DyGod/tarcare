@@ -1,2 +1,3 @@
 pnpm-lock.yaml
 data/*.json
+worker-configuration.d.ts

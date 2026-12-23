@@ -1,0 +1,169 @@
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Arial at the same size as the real font, so nothing moves when that arrives. */
+@font-face {
+  font-family: "Hanken fallback";
+  src: local("Arial");
+  font-weight: 100 600;
+  size-adjust: 100.4%;
+  ascent-override: 99.6%;
+  descent-override: 29.9%;
+}
+
+@font-face {
+  font-family: "Hanken fallback";
+  src: local("Arial Bold");
+  font-weight: 700 900;
+  size-adjust: 94.9%;
+  ascent-override: 105.4%;
+  descent-override: 31.6%;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ol {
+  list-style: none;
+}
+
+body {
+  background: var(--land);
+  color: var(--plum);
+  font-family: "Hanken Grotesk", "Hanken fallback", system-ui, sans-serif;
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+svg {
+  display: block;
+  flex: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: 3px;
+}
+
+/* Titles take focus when a screen changes so that screen readers start there. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Drawing: pen line, solid, white, fur, land, tint, red, road */
+.l {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.s {
+  fill: currentcolor;
+}
+
+.w {
+  fill: var(--white);
+}
+
+.a,
+.f {
+  fill: var(--mint);
+}
+
+.b {
+  fill: var(--land);
+}
+
+.r {
+  fill: var(--sketch);
+}
+
+.road {
+  fill: none;
+  stroke: var(--road);
+  stroke-linecap: round;
+}
+
+.small {
+  font-size: var(--text-small);
+}
+
+.act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-small);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--gap-small) var(--gap);
+  border: 2px solid var(--plum);
+  border-radius: var(--round-small);
+  background: var(--white);
+  font-size: var(--text-action);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.act.solid {
+  background: var(--plum);
+  color: var(--white);
+}
+
+.solid .f,
+.solid .w {
+  fill: none;
+}
+
+@media (scripting: none) {
+  .needs-script {
+    display: none;
+  }
+}

@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["tools", "vitest.config.ts"]
+  "include": ["tools", "e2e", "*.config.ts"]
 }

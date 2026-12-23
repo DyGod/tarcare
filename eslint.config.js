@@ -1,5 +1,6 @@
 import comments from "@eslint-community/eslint-plugin-eslint-comments";
 import js from "@eslint/js";
+import astro from "eslint-plugin-astro";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
@@ -22,9 +23,16 @@ const todoNamesAnIssue = {
   },
 };
 
+/** Which folders a folder may not import from. docs/coding-standards.md has the table. */
+const keepOut = (files, ...group) => ({
+  files,
+  rules: { "no-restricted-imports": ["error", { patterns: [{ group }] }] },
+});
+
 export default defineConfig(
   { ignores: ["admin/", "dist/", ".astro/", ".wrangler/", "worker-configuration.d.ts"] },
   js.configs.recommended,
+  astro.configs["jsx-a11y-strict"],
   {
     files: ["**/*.ts"],
     extends: [tseslint.configs.strictTypeChecked],
@@ -52,6 +60,11 @@ export default defineConfig(
       "tarcare/todo-names-an-issue": "error",
     },
   },
+  keepOut(["src/rules/**"], "../*"),
+  keepOut(["src/components/**"], "**/pages/*", "**/browser/*", "**/worker/*", "**/tools/*"),
+  keepOut(["src/browser/**"], "**/pages/*", "**/components/*", "**/worker/*", "**/tools/*"),
+  keepOut(["worker/**"], "**/pages/*", "**/components/*", "**/browser/*", "**/tools/*"),
+  keepOut(["e2e/**"], "../*"),
   // These run in a terminal, so printing is how they answer.
   { files: ["tools/**"], rules: { "no-console": "off" } },
 );
