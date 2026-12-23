@@ -97,9 +97,23 @@ test.each([
     ["TONDO MANILA METRO MANILA", "MANILA CITY"],
   ],
   ["Chong Hua Hospital, Cebu City", ["CEBU"]],
+  ["Bicol Medical Center, Naga City", ["CAMARINES SUR"]],
 ])("%s is found under every name of its city", (shown, wanted) => {
   const spot = all.find(({ name, area }) => `${name}, ${area}` === shown);
   expect(spotKeys(spot?.areas ?? []).split(" ; ")).toEqual(expect.arrayContaining(wanted));
+});
+
+test.each([
+  // A province can have the name of a city that is far from it.
+  ["Lucena, Quezon", ["QC", "QUEZON CITY", "METRO MANILA"]],
+  ["Capas, Tarlac", ["TARLAC CITY"]],
+  // Two cities are called Naga, and PhilHealth means the one in Camarines Sur.
+  ["Bicol Medical Center, Naga City", ["CEBU"]],
+])("%s is not found under another city", (shown, wrong) => {
+  const spot = all.find(({ name, area }) => `${name}, ${area}` === shown);
+  const found = spotKeys(spot?.areas ?? []).split(" ; ");
+  expect(found).not.toEqual([""]);
+  expect(found.filter((key) => wrong.includes(key))).toEqual([]);
 });
 
 test("every nickname is of a spot we have", () => {
