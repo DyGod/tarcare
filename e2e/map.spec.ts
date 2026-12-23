@@ -140,6 +140,8 @@ test("nothing of the map loads before the tap, and then all pins match the list"
   await expect(map(page).getByText("You", { exact: true })).toBeInViewport();
   for (const name of ["OpenStreetMap", "OpenMapTiles", "OpenFreeMap"])
     await expect(map(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+  // Its licence asks for the sign too.
+  await expect(map(page)).toContainText("© OpenMapTiles");
   await expectSound(page);
 
   // Only OpenFreeMap is asked, and not for the exact position. Our own rules block nothing we need.
