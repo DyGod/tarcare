@@ -577,6 +577,22 @@ h3 {
   }
 }
 
+/* With less height, the map and the card of a chosen hospital take all that is left under the nearest
+   ER, so that the buttons of the map are not behind it. */
+@media (width < 48rem) and (30rem <= height < 40rem) {
+  @container (width >= 16rem) {
+    .map:has(#chosen:not([hidden])) {
+      grid-template-rows: minmax(7rem, 1fr) auto;
+      min-height: calc(100svh - var(--stay, 0px));
+    }
+
+    .map:has(#chosen:not([hidden])) #map-box {
+      grid-row: 1 / -1;
+      height: auto;
+    }
+  }
+}
+
 /* With room, the buttons stand beside the name, so that more hospitals fit. */
 @container (width >= 36rem) {
   #places li {

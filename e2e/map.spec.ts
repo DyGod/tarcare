@@ -1147,3 +1147,23 @@ for (const [where, at, width, height, limit] of [
     await isDrawn(page);
     await expect(tarsier(page)).toBeHidden();
   });
+
+for (const [width, height] of [
+  [375, 553],
+  [375, 629],
+] as const)
+  test(`on ${width} by ${height}, the nearest ER covers nothing of the map with a card open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    for (const at of [NORTH_OF_EL_NIDO, PASIG]) {
+      await openMap(page, at);
+      await settled(page);
+      await erPin(page).click();
+      await expectBoth(page, chosenPin(page));
+      const stay = await box(page.locator("#stay"));
+      for (const button of await boxes(controls(page))) expect(touch(button, stay)).toBe(false);
+      for (const name of [/^Directions to /, /^Call /])
+        await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    }
+  });
