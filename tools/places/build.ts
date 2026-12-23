@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import type { Point } from "../../src/rules/distance.ts";
 import { matcher, settleClaims, type MappedPlace } from "./match.ts";
+import { keepNumbers } from "./numbers.ts";
 import { readHospitalTable, type ListedPlace, type Word } from "./philhealth.ts";
 import { townFinder } from "./towns.ts";
 
@@ -65,7 +66,10 @@ const mapped: MappedPlace[] = map
   }));
 
 const find = matcher(mapped);
-const listed = readHospitalTable(readTable(tablePath)).filter(covered);
+const listed = keepNumbers(
+  readHospitalTable(readTable(tablePath)).filter(covered),
+  JSON.parse(readFileSync("data/places.json", "utf8")) as ListedPlace[],
+);
 const townPoints = listed.map((place) => townOf(place.town, place.province));
 const matches = settleClaims(
   listed.map((place, i) => {
@@ -86,7 +90,6 @@ const places = listed.map((place, i) => {
   };
 });
 
-mkdirSync("data", { recursive: true });
 writeFileSync("data/places.json", JSON.stringify(places, null, 1) + "\n");
 
 const share = (list: typeof places) => {

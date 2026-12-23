@@ -9,7 +9,7 @@
    .venv/bin/python tools/places/extract.py philippines-latest.osm.pbf .cache/osm.jsonl
    ```
 
-4. Match the two: `pnpm places .cache/hospitals.tsv .cache/osm.jsonl`. This writes `data/places.json` and prints how many matched. What people changed by hand is in `data/place-edits.json`, which this leaves alone.
+4. Match the two: `pnpm places .cache/hospitals.tsv .cache/osm.jsonl`. This writes `data/places.json` and prints how many matched. A place keeps the number it had there, because its page has it in the address. What people changed by hand is in `data/place-edits.json`, which this leaves alone.
 5. Pick what people can type: `pnpm spots .cache/osm.jsonl`. This writes `data/spots.json` and prints how many of each kind there are. It needs only steps 2 and 3.
 
 A match needs a similar name within 25 km of the listed town. Rare words count for more than common ones, so "Cardinal Santos" matters and "Medical Center" barely does.
