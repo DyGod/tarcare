@@ -23,8 +23,8 @@
     "budget": "node tools/budget/first-load.ts",
     "e2e": "playwright test",
     "deploy:dev": "pnpm check && pnpm db:dev && wrangler deploy --env dev",
-    "db:dev": "mkdir -p .cache && node tools/database/seed.ts > .cache/places.sql && wrangler d1 migrations apply DB --remote --env dev && wrangler d1 execute DB --remote --env dev --yes --file .cache/places.sql",
-    "db:local": "mkdir -p .cache && node tools/database/seed.ts > .cache/places.sql && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file .cache/places.sql"
+    "db:dev": "mkdir -p .cache && node tools/database/seed.ts --unchecked > .cache/places.sql && wrangler d1 migrations apply DB --remote --env dev && wrangler d1 execute DB --remote --env dev --yes --file .cache/places.sql",
+    "db:local": "mkdir -p .cache && node tools/database/seed.ts --unchecked > .cache/places.sql && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file .cache/places.sql"
   },
   "lint-staged": {
     "*.{ts,js}": [

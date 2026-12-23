@@ -1,4 +1,5 @@
 // Prints SQL that fills the places table from data/places.json. `pnpm db:local` runs it.
+// With --unchecked it adds the likely map positions that nobody has checked. Development only.
 import { readFileSync } from "node:fs";
 import { readableName } from "../../src/rules/names.ts";
 import { phoneOf } from "../../src/rules/phone.ts";
@@ -21,10 +22,12 @@ const places = JSON.parse(readFileSync(file, "utf8")) as ListedPlace[];
 const sql = (value: string | number | null) =>
   typeof value === "string" ? `'${value.replaceAll("'", "''")}'` : String(value ?? "NULL");
 
+const usable = new Set(process.argv.includes("--unchecked") ? ["sure", "check"] : ["sure"]);
+
 console.log("DELETE FROM places;");
 for (const place of places) {
   // A wrong pin could send someone the wrong way, so the rest wait for a person to check them.
-  if (place.position !== "sure") continue;
+  if (!usable.has(place.position)) continue;
   const phone = phoneOf(place.phone ?? "", place.region.startsWith("NATIONAL"));
   const row = [
     place.number,

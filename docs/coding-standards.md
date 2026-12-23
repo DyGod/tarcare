@@ -87,9 +87,9 @@ The website reaches data through the API, or at build time through one module. A
 
 **Safety and privacy**
 
-- A strict content security policy, with no inline script. The map's tile server is the only outside address.
+- A strict content security policy, with no inline script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs.
-- No trackers.
+- Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed.
 
 ## Browser support
 

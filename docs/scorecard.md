@@ -69,11 +69,11 @@ The tap limits are a first guess. Settle them at the first scoring.
 
 ## Sound code: 10 points
 
-| Check                                                             | Points | How we measure it |
-| ----------------------------------------------------------------- | ------ | ----------------- |
-| `pnpm check` passes                                               | 4      | Run it            |
-| Every rule about ERs, distance and listings has a test            | 3      | Read the tests    |
-| A strict content security policy, and no script from another site | 3      | Response headers  |
+| Check                                                                                             | Points | How we measure it |
+| ------------------------------------------------------------------------------------------------- | ------ | ----------------- |
+| `pnpm check` passes                                                                               | 4      | Run it            |
+| Every rule about ERs, distance and listings has a test                                            | 3      | Read the tests    |
+| A strict content security policy, and no script from another site except Cloudflare Web Analytics | 3      | Response headers  |
 
 ## How to score
 

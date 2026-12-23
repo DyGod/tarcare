@@ -17,11 +17,22 @@
 3. **Test the rule first.** Write the failing test in `src/rules/`, then the code.
 4. **Build through every layer**, thinnest version first: rule, API, page.
 5. **Check.** Run `pnpm check`, then `pnpm e2e` once it exists. Look at the screen at 360px and 1280px, by keyboard, and with JavaScript off.
-6. **Review once**, by someone who did not write it. They read the change against the "Done when" lines and [coding-standards.md](coding-standards.md).
+6. **Review and verify**, by two people or agents who did not build it. See [Who does what](#who-does-what).
 7. **Open one pull request onto the branch before it.** The first one goes onto `dev`. [CONTRIBUTING.md](../CONTRIBUTING.md) has the format. Say what was not checked.
 8. **Score**, when the change touches a page. The [scorecard](scorecard.md) must not go down.
 
 While the first version is being built, each slice has its own branch and stacks on the slice before it. The project owner tests https://dev.tarcare.com, then merges `dev` into `main`.
+
+## Who does what
+
+| Role         | Does                                                                                                                   | May change code |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Orchestrator | Writes the brief, checks that each finding is real, decides, opens the pull request, deploys to dev                    | Small fixes     |
+| Builder      | Builds the slice on its stacked branch until `pnpm check` and `pnpm e2e` pass                                          | Yes             |
+| Reviewer     | Reads the change against the brief and [coding-standards.md](coding-standards.md), without the builder's reasoning     | No              |
+| Verifier     | Uses the running site to prove each "Done when" line, at 360px and 1280px, by keyboard, offline and without JavaScript | No              |
+
+A real problem goes back to the builder, and only what changed is checked again. After two rounds it goes to the project owner. Slices with map pins or HMO listings also get a data check against the source. The report form and the admin also get a security review.
 
 ## Who decides
 
