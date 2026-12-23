@@ -63,11 +63,20 @@ h3 {
   line-height: 1.15;
 }
 
-button {
+/* Keeps a last word from standing alone. */
+p {
+  text-wrap: pretty;
+}
+
+button,
+input {
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
+}
+
+button {
   cursor: pointer;
 }
 
@@ -124,10 +133,31 @@ svg {
   fill: var(--sketch);
 }
 
+.red {
+  fill: var(--red);
+}
+
+.red-line {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
 .road {
   fill: none;
   stroke: var(--road);
   stroke-linecap: round;
+}
+
+/* Only for screen readers. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .small {
