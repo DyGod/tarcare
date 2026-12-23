@@ -29,17 +29,17 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 
 One package. No monorepo until there is a second app to share with.
 
-| Folder            | Holds                                                    | May import           |
-| ----------------- | -------------------------------------------------------- | -------------------- |
-| `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here    |
-| `src/pages/`      | One file per address                                     | Components, rules    |
-| `src/components/` | Astro components                                         | Rules                |
-| `src/browser/`    | The TypeScript that runs on the phone                    | Rules                |
-| `src/styles/`     | Tokens, base styles                                      | Nothing              |
-| `worker/`         | The API                                                  | Rules                |
-| `e2e/`            | Browser tests                                            | Nothing from the app |
-| `tools/`          | Scripts run by hand                                      | Rules                |
-| `migrations/`     | Changes to the database, in order                        | Nothing              |
+| Folder            | Holds                                                    | May import                         |
+| ----------------- | -------------------------------------------------------- | ---------------------------------- |
+| `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here                  |
+| `src/pages/`      | One file per address                                     | Components, browser, styles, rules |
+| `src/components/` | Astro components                                         | Styles, rules                      |
+| `src/browser/`    | The TypeScript that runs on the phone                    | Rules                              |
+| `src/styles/`     | Tokens, base styles                                      | Nothing                            |
+| `worker/`         | The API                                                  | Rules                              |
+| `e2e/`            | Browser tests                                            | Nothing from the app               |
+| `tools/`          | Scripts run by hand                                      | Rules                              |
+| `migrations/`     | Changes to the database, in order                        | Nothing                            |
 
 The website reaches data through the API, or at build time through one module. A new folder needs a reason.
 
@@ -87,9 +87,9 @@ The website reaches data through the API, or at build time through one module. A
 
 **Safety and privacy**
 
-- A strict content security policy, with no inline script. The map's tile server is the only outside address.
+- A strict content security policy, with no inline script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs.
-- No trackers.
+- Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed.
 
 ## Browser support
 

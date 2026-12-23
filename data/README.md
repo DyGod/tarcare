@@ -8,11 +8,11 @@
 
 `position` says how far to trust the coordinates:
 
-| Value     | Meaning                                                                   |
-| --------- | ------------------------------------------------------------------------- |
-| `sure`    | The name matches one mapped hospital near the listed town                 |
-| `check`   | There is a likely match. A person must confirm it before the site uses it |
-| `missing` | No likely match on the map                                                |
-| `no town` | The listed town was not found, so there was nowhere to look               |
+| Value     | Meaning                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `sure`    | The name matches one mapped hospital near the listed town                                                  |
+| `check`   | There is a likely match. A person must confirm it before tarcare.com uses it. The dev site uses it already |
+| `missing` | No likely match on the map                                                                                 |
+| `no town` | The listed town was not found, so there was nowhere to look                                                |
 
 HMO data is not here. See the [README](../README.md#what-is-open).

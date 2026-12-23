@@ -38,20 +38,30 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 
 ## Order of work
 
-| #   | What someone can do once it lands                                                      |
-| --- | -------------------------------------------------------------------------------------- |
-| 0   | See how many places we can put on a map, and how many hospitals list their HMOs online |
-| 1   | Compare five phone prototypes                                                          |
-| 2   | Allow GPS and see the nearest places                                                   |
-| 3   | Type a place instead of using GPS                                                      |
-| 4   | Pick an HMO and see matches with dates, Directions and Call                            |
-| 5   | See the nearest ER whatever the HMO                                                    |
-| 6   | Edit and publish listings from the admin                                               |
-| 7   | Report a change                                                                        |
-| 8   | Still get help when the signal drops                                                   |
-| 9   | Open the map                                                                           |
-| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |
-| 11  | Use the site at its own address                                                        |
+| #   | What someone can do once it lands                                                      | State |
+| --- | -------------------------------------------------------------------------------------- | ----- |
+| 0   | See how many places we can put on a map, and how many hospitals list their HMOs online | Done  |
+| 1   | Compare five phone prototypes                                                          | Done  |
+| 2   | Allow GPS and see the nearest places, at dev.tarcare.com                               | Done  |
+| 3   | Type a place instead of using GPS                                                      | Next  |
+| 4   | Pick an HMO and see matches with dates, Directions and Call                            |       |
+| 5   | See the nearest ER whatever the HMO                                                    |       |
+| 6   | Edit and publish listings from the admin                                               |       |
+| 7   | Report a change                                                                        |       |
+| 8   | Still get help when the signal drops                                                   |       |
+| 9   | Open the map                                                                           |       |
+| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |       |
+| 11  | Use the site at its own address                                                        | Owner |
+
+Update the state in the pull request that changes it. Steps 3 to 10 can be built without the owner. Step 6 comes after 7, because the admin reads reports.
+
+## Before launch
+
+- Check the 232 map positions marked `check`, or leave them out.
+- Limit how often one person can call the API.
+- Have the terms and the emergency wording checked by someone qualified.
+- Get written permission for any list that came from an HMO.
+- Test on a real iPhone and Android phone, with a screen reader.
 
 ## Not in the first version
 

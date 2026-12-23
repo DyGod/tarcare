@@ -1,3 +1,4 @@
+import { isCovered } from "./area.ts";
 import { distanceKm, type Point } from "./distance.ts";
 
 export interface Place extends Point {
@@ -10,7 +11,7 @@ export interface Place extends Point {
 }
 export type NearbyPlace = Place & { km: number };
 export interface NearbyAnswer {
-  /** False when nothing is near enough, so the person is outside the area we cover. */
+  /** False outside the area we list, even when a listed place is near across the water. */
   covered: boolean;
   places: NearbyPlace[];
 }
@@ -19,12 +20,13 @@ export const REACH_KM = 50;
 const MOST_SHOWN = 20;
 
 export function nearby(places: Place[], at: Point): NearbyAnswer {
+  if (!isCovered(at)) return { covered: false, places: [] };
   const near = places
     .map((place) => ({ ...place, km: distanceKm(at, place) }))
     .filter(({ km }) => km <= REACH_KM)
     .sort((a, b) => a.km - b.km)
     .slice(0, MOST_SHOWN);
-  return { covered: near.length > 0, places: near };
+  return { covered: true, places: near };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import { boxAround } from "../src/rules/distance.ts";
 import { isPoint, nearby, REACH_KM, type Place } from "../src/rules/nearby.ts";
 
@@ -43,6 +44,7 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
 
 app.notFound((c) => c.json({ error: "Not found." }, 404));
 app.onError((error, c) => {
+  if (error instanceof HTTPException) return error.getResponse();
   console.error(error.name);
   return c.json({ error: "Something went wrong." }, 500);
 });

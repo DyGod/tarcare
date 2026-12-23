@@ -29,8 +29,20 @@ const keepOut = (files, ...group) => ({
   rules: { "no-restricted-imports": ["error", { patterns: [{ group }] }] },
 });
 
+const folders = (...names) => names.map((name) => `**/${name}/**`);
+
 export default defineConfig(
-  { ignores: ["admin/", "dist/", ".astro/", ".wrangler/", "worker-configuration.d.ts"] },
+  {
+    ignores: [
+      "admin/",
+      ".venv/",
+      ".cache/",
+      "dist/",
+      ".astro/",
+      ".wrangler/",
+      "worker-configuration.d.ts",
+    ],
+  },
   js.configs.recommended,
   astro.configs["jsx-a11y-strict"],
   {
@@ -61,9 +73,11 @@ export default defineConfig(
     },
   },
   keepOut(["src/rules/**"], "../*"),
-  keepOut(["src/components/**"], "**/pages/*", "**/browser/*", "**/worker/*", "**/tools/*"),
-  keepOut(["src/browser/**"], "**/pages/*", "**/components/*", "**/worker/*", "**/tools/*"),
-  keepOut(["worker/**"], "**/pages/*", "**/components/*", "**/browser/*", "**/tools/*"),
+  keepOut(["src/pages/**"], ...folders("worker", "tools", "e2e")),
+  keepOut(["src/components/**"], ...folders("pages", "browser", "worker", "tools", "e2e")),
+  keepOut(["src/browser/**"], ...folders("pages", "components", "worker", "tools", "e2e")),
+  keepOut(["worker/**"], ...folders("pages", "components", "browser", "styles", "tools", "e2e")),
+  keepOut(["tools/**"], ...folders("pages", "components", "browser", "styles", "worker", "e2e")),
   keepOut(["e2e/**"], "../*"),
   // These run in a terminal, so printing is how they answer.
   { files: ["tools/**"], rules: { "no-console": "off" } },

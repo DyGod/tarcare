@@ -49,7 +49,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
-  padding: var(--gap-big);
+  padding: var(--gap-big) var(--inset);
 }
 
 footer {
