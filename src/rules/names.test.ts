@@ -15,6 +15,7 @@ test.each([
   ["SNH BUSTOS CORPORATION", "SNH Bustos"],
   ["JULIUS K. QUIAMBAO (JKQ) MEDICAL CENTER", "Julius K. Quiambao (JKQ) Medical Center"],
   ["DR. JOSE MA. V. BORROMEO JR. HOSPITAL", "Dr. Jose Ma. V. Borromeo Jr. Hospital"],
+  ["DIGOS COOPERATIVE (MCDC-MPC)", "Digos Cooperative (MCDC-MPC)"],
   ["LUCENA MMG GENERAL HOSPITAL", "Lucena MMG General Hospital"],
   ["MALITA WOMEN'S CENTER (FORMERLY: MALITA)", "Malita Women's Center (Formerly: Malita)"],
 ])("%s", (listed, shown) => {

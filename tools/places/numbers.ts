@@ -54,6 +54,10 @@ export function keepNumbers<T extends Numbered>(
   before: Numbered[],
   decisions: Decision[],
 ): Kept<T> {
+  const gone = new Map(
+    decisions.filter(({ now }) => now === null).map(({ number, listed }) => [number, listed]),
+  );
+  const isGone = ({ number, name }: Numbered) => gone.get(number) === name;
   const numbers = new Map<T, number>();
   const taken = new Set<number>();
   const give = (place: T, number: number) => {
@@ -66,12 +70,10 @@ export function keepNumbers<T extends Numbered>(
     for (const [key, [place, another]] of Map.groupBy(listed, keyOf)) {
       const [one, other] = had.get(key) ?? [];
       if (!place || another || numbers.has(place)) continue;
-      if (one && !other && !taken.has(one.number)) give(place, one.number);
+      if (one && !other && !taken.has(one.number) && !isGone(one)) give(place, one.number);
     }
   };
-  pair(lineOf);
-  pair(nameAndTown);
-
+  // First, because a person may know that the same name is now on another building.
   const lines = new Map(listed.map((place) => [lineOf(place), place]));
   const names = new Map(before.map(({ number, name }) => [number, name]));
   for (const { number, listed: name, now } of decisions) {
@@ -80,11 +82,11 @@ export function keepNumbers<T extends Numbered>(
     if (!place || numbers.has(place) || taken.has(number)) continue;
     if ((names.get(number) ?? name) === name) give(place, number);
   }
-  const gone = new Map(
-    decisions.filter(({ now }) => now === null).map(({ number, listed }) => [number, listed]),
-  );
+  pair(lineOf);
+  pair(nameAndTown);
+
   const fresh = listed.filter((place) => !numbers.has(place));
-  const lost = before.filter(({ number, name }) => !taken.has(number) && gone.get(number) !== name);
+  const lost = before.filter((place) => !taken.has(place.number) && !isGone(place));
   let last = Math.max(0, ...[...before, ...decisions].map(({ number }) => number));
   for (const place of fresh) numbers.set(place, ++last);
   return {

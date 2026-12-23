@@ -7,6 +7,12 @@ const SEPARATORS = /[/\\,;&]|\bto\b|local|loc/i;
 /** "253-9891-99" lists the lines 9891 to 9899. The first one is enough. */
 const LAST_LINES = /(\d{3}[\s-]*\d{4})\s*-\s*\d{2,3}\s*$/;
 
+/**
+ * Outside Metro Manila a number begins with a 0, or its area code stands apart, or nothing does. In
+ * "756-2522-23" there is no area code, though it has as many digits as a number with one.
+ */
+const WITH_AREA = /^\D*(0|[3-8]\d(\D|\d{7}\D*$))/;
+
 const mobile = (digits: string): Phone | null =>
   /^09\d{9}$/.test(digits)
     ? {
@@ -44,6 +50,7 @@ const beginnings = (part: string) =>
 export function phoneOf(raw: string, metroManila: boolean): Phone | null {
   for (const part of raw.split(SEPARATORS))
     for (const one of [part, part.replace(LAST_LINES, "$1"), ...beginnings(part)]) {
+      if (!metroManila && !WITH_AREA.test(one)) continue;
       const digits = one.replace(/\D/g, "");
       const phone = mobile(digits) ?? landline(digits, metroManila);
       if (phone) return phone;

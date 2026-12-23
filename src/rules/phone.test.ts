@@ -36,6 +36,8 @@ test.each([
   ["043 0778-48-88", false],
   ["529-1909/099915378570", false],
   ["756-2522 756-2523", false],
+  ["756-2522-23", false],
+  ["753-9891 99", false],
   ["(02)808-3392", false],
   ["8246-21111 / 426-2701", true],
 ])("does not guess the digits of '%s'", (raw, metroManila) => {
