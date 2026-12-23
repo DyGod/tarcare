@@ -384,6 +384,7 @@ const deployed = test.extend<{ site: Site }>({
       down: false,
       slow: 0,
       half: false,
+      fault: false,
       missing: null,
       asked: [],
     };
@@ -409,6 +410,7 @@ const deployed = test.extend<{ site: Site }>({
         }
         const file = path.endsWith("/") ? `${path}index.html` : path;
         if (extname(file) === ".html") await new Promise((done) => setTimeout(done, site.slow));
+        if (site.fault && extname(file) === ".html") return response.writeHead(503).end();
         try {
           if (site.missing?.test(path)) throw new Error("Not there yet");
           const body = readFileSync(join(site.files, file));
@@ -440,6 +442,8 @@ interface Site {
   slow: number;
   /** Pages stop halfway, as when the signal dies. */
   half: boolean;
+  /** Pages answer that something went wrong. */
+  fault: boolean;
   missing: RegExp | null;
   asked: string[];
 }
@@ -577,6 +581,51 @@ deployed.describe("on any screen", () => {
         await expectAlive(page);
       },
     );
+
+  deployed(
+    "a fault of the server opens the saved page, and a fault of the storage does not matter",
+    async ({ page, site }) => {
+      await page.goto(site.url);
+      await kept(page);
+      site.fault = true;
+      await page.goto(site.url);
+      await isOld(page);
+      await expectAlive(page);
+
+      site.fault = false;
+      const worker = join(site.files, "sw.js");
+      const broken = 'caches.match = () => Promise.reject(new Error("Broken"));\n';
+      writeFileSync(
+        worker,
+        broken + readFileSync(worker, "utf8").replace(/\b[0-9a-f]{16}\b/, "next"),
+      );
+      await page.goto(site.url);
+      await expect
+        .poll(async () => (await versions(page)).includes("next"), { timeout: 15_000 })
+        .toBe(true);
+      await page.waitForTimeout(500);
+      site.asked = [];
+      await page.goto(site.url);
+      await isOld(page);
+      await expectAlive(page);
+      expect(site.asked).toContain("/");
+    },
+  );
+
+  deployed(
+    "a tab that is still open on the version before keeps its files",
+    async ({ page, site }) => {
+      await page.goto(site.url);
+      await kept(page);
+      const open = await page.context().newPage();
+      await open.goto(site.url);
+      site.files = newVersion(site);
+      await page.goto(site.url);
+      await expectNewKept(page);
+      const file = await open.locator("script[src^='/_astro/']").first().getAttribute("src");
+      expect(await open.evaluate(async (src) => (await fetch(src ?? "")).status, file)).toBe(200);
+    },
+  );
 
   deployed(
     "a signal that dies halfway through a page opens the saved one",
