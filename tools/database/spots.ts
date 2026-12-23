@@ -57,7 +57,9 @@ function areaNames(rows: Row[]): (area: string) => string[] {
   return (area) => {
     // Such as "Ermita, Manila, Metro Manila", and "Lapu-Lapu City (Opon)".
     const parts = area.replace(/ \(.*?\)/g, "").split(", ");
-    return [area, ...(towns.get(parts.slice(-2).map(plain).join(", ")) ?? [])];
+    const all = [area, ...(towns.get(parts.slice(-2).map(plain).join(", ")) ?? [])];
+    // People add the word to tell "Quezon Province" from Quezon City.
+    return area.endsWith("Metro Manila") ? all : [...all, "Province"];
   };
 }
 
