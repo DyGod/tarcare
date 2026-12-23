@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Point } from "../../src/rules/distance.ts";
 import { matcher, settleClaims, type MappedPlace } from "./match.ts";
-import { keepNumbers } from "./numbers.ts";
+import { keepNumbers, lineOf, readDecisions } from "./numbers.ts";
 import { readHospitalTable, type ListedPlace, type Word } from "./philhealth.ts";
 import { townFinder } from "./towns.ts";
 
@@ -66,10 +66,24 @@ const mapped: MappedPlace[] = map
   }));
 
 const find = matcher(mapped);
-const listed = keepNumbers(
+const readData = (name: string): unknown => JSON.parse(readFileSync(`data/${name}`, "utf8"));
+const {
+  places: listed,
+  fresh,
+  lost,
+} = keepNumbers(
   readHospitalTable(readTable(tablePath)).filter(covered),
-  JSON.parse(readFileSync("data/places.json", "utf8")) as ListedPlace[],
+  readData("places.json") as ListedPlace[],
+  readDecisions(readData("place-numbers.json")),
 );
+for (const place of fresh) console.log(`New: ${lineOf(place)}`);
+if (lost.length) {
+  for (const place of lost) console.error(`Not in the new list: ${place.number} ${lineOf(place)}`);
+  console.error(
+    "Nothing was written. Say in data/place-numbers.json what became of each one. data/README.md says how.",
+  );
+  process.exit(1);
+}
 const townPoints = listed.map((place) => townOf(place.town, place.province));
 const matches = settleClaims(
   listed.map((place, i) => {

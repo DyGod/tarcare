@@ -6,7 +6,16 @@
 - Coordinates come from OpenStreetMap, extracted on 22 December 2026. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - The file is shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
-`number` is ours, and it is in the address of the page. It began as the one in PhilHealth's list, which counts anew each time. `pnpm places` keeps the number that a place already has. A new place, or one that PhilHealth gave another name, gets a new number.
+`number` is ours, and it is in the address of the page. It began as the one in PhilHealth's list, which counts anew each time. `pnpm places` keeps the number that a place already has, and gives a new place a number that was never used.
+
+`place-numbers.json` is written by hand. When a place is no longer in PhilHealth's list as it was, `pnpm places` names it, writes nothing, and stops until this file says what became of its number:
+
+```json
+{ "number": 12, "listed": "OLD NAME", "now": "NEW NAME | STREET | TOWN | PROVINCE" }
+```
+
+- `now` is the same place under its new name, copied from what `pnpm places` printed after "New:". The page and the listings then go on with it.
+- `"now": null` says that the place is gone. Never delete such a line, or its number could be used again and an old link would show another hospital.
 
 `position` says how far to trust the coordinates:
 
