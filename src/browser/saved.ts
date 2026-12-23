@@ -67,7 +67,7 @@ export interface Hospital {
   area: string;
 }
 
-const isHospital = (value: unknown): value is Hospital =>
+export const isHospital = (value: unknown): value is Hospital =>
   isObject(value) &&
   typeof value.place === "number" &&
   typeof value.name === "string" &&

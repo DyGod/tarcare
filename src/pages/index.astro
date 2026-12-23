@@ -117,6 +117,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <div class="card">
           <p>TarCare needs JavaScript to find hospitals near you.</p>
           <a class="act solid" href={googleMaps}>Search Google Maps</a>
+          <a class="act" href="/hospitals/">See all hospitals and the HMOs they list</a>
         </div>
       </noscript>
     </section>
@@ -222,7 +223,10 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             <span data-town></span>
             <small>
               <span data-checked></span> <span data-phone></span>
-              <a class="tap" data-report href="/report/#from-card">Report a change</a>
+              <span class="more">
+                <a class="tap" data-page href="/hospitals/">Details</a>
+                <a class="tap" data-report href="/report/#from-card">Report a change</a>
+              </span>
             </small>
           </p>
         </div>

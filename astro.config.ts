@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
+import { builtFrom, BUILT_FROM } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
@@ -84,8 +85,40 @@ const offline: AstroIntegration = {
   },
 };
 
+const SITE = "https://tarcare.com";
+
+/** Lists every page for search engines, straight from the build, so that none is forgotten. */
+const forSearch: AstroIntegration = {
+  name: "for-search",
+  hooks: {
+    "astro:build:done": ({ dir, pages }) => {
+      const addresses = pages
+        .filter(({ pathname }) => !pathname.startsWith("404"))
+        .map(({ pathname }) => `<url><loc>${new URL(pathname, SITE).href}</loc></url>\n`);
+      writeFileSync(
+        new URL("sitemap.xml", dir),
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.join("")}</urlset>\n`,
+      );
+      writeFileSync(
+        new URL("robots.txt", dir),
+        `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
+      );
+    },
+  },
+};
+
+/** Marks the build with the data in its pages. tools/built/deployable.ts checks that. */
+const marked: AstroIntegration = {
+  name: "marked",
+  hooks: {
+    "astro:build:done": ({ dir }) => {
+      writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(builtFrom()));
+    },
+  },
+};
+
 export default defineConfig({
-  site: "https://tarcare.com",
+  site: SITE,
   // The content security policy allows no inline script or style.
   build: { inlineStylesheets: "never" },
   vite: {
@@ -95,5 +128,5 @@ export default defineConfig({
       rolldownOptions: { output: { comments: { legal: true } } },
     },
   },
-  integrations: [turnstilePolicy, offline],
+  integrations: [turnstilePolicy, offline, forSearch, marked],
 });

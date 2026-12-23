@@ -1,0 +1,53 @@
+---
+import Icon from "../../components/Icon.astro";
+import Layout from "../../components/Layout.astro";
+import { hospitals } from "../../data/hospitals.ts";
+import { count } from "../../rules/hospital.ts";
+import { PARTS, slugOf } from "../../rules/province.ts";
+import "../../styles/hospitals.css";
+
+const parts = PARTS.map((part) => ({
+  part,
+  provinces: [
+    ...Map.groupBy(
+      hospitals.filter((one) => one.part === part),
+      ({ province }) => province,
+    ),
+  ].sort(([a], [b]) => a.localeCompare(b)),
+}));
+const infirmaries = hospitals.filter(({ kind }) => kind === "infirmary").length;
+---
+
+<Layout
+  title="All hospitals in Luzon, Cebu and Davao: TarCare"
+  description="Every hospital and infirmary that TarCare knows, by province and city. Each has a page with its phone number, directions and the HMOs we know it lists."
+  wide
+>
+  <header><a class="brand" href="/">TarCare</a></header>
+  <main>
+    <div class="card">
+      <h1>All hospitals</h1>
+      <p>
+        We know {count(hospitals.length - infirmaries, "hospital")} and{" "}
+        {count(infirmaries, "infirmary", "infirmaries")}. Each has a page that says how to reach it and
+        which HMOs we know it lists. Choose a province or a city.
+      </p>
+      <a class="act solid nearest" href="/"><Icon name="hospital" size={30} />Find the nearest one</a>
+      {
+        parts.map(({ part, provinces }) => (
+          <section>
+            <h2>{part}</h2>
+            <ul class="provinces">
+              {provinces.map(([province, all]) => (
+                <li>
+                  <a class="tap" href={`/hospitals/${slugOf(province)}/`}>{province}</a>{" "}
+                  <span class="small">{all.length}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </main>
+</Layout>

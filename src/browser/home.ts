@@ -9,6 +9,7 @@ import {
   type Last,
   type Named,
 } from "../rules/last.ts";
+import { directionsTo, linkedIn, pageOf } from "../rules/hospital.ts";
 import { formatDay } from "../rules/listings.ts";
 import {
   isMatch,
@@ -22,6 +23,7 @@ import {
 } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
+import { linkedHospital } from "./linked.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import {
   ask,
@@ -176,7 +178,7 @@ function fillForm() {
 
 function fillWays(within: ParentNode, place: NearbyPlace) {
   const directions = find("[data-directions]", HTMLAnchorElement, within);
-  directions.href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat}%2C${place.lon}`;
+  directions.href = directionsTo(place);
   directions.ariaLabel = `Directions to ${place.name}`;
   const call = find("[data-call]", HTMLAnchorElement, within);
   const phone = find("[data-phone]", HTMLElement, within);
@@ -196,6 +198,9 @@ function rowFor(place: NearbyPlace, shown: Shown) {
   const { hmo, answer } = shown;
   const row = document.importNode(placeTemplate.content, true);
   find("h3", HTMLElement, row).textContent = place.name;
+  const page = find("[data-page]", HTMLAnchorElement, row);
+  page.href = pageOf(place.id);
+  page.ariaLabel = `Details of ${place.name}`;
   find("[data-er]", HTMLElement, row).hidden = place.id !== answer.er.id;
   find("[data-km]", HTMLElement, row).textContent = kmOf(place.km, shown);
   find("[data-kind]", HTMLElement, row).textContent = kindLabel(place);
@@ -599,11 +604,20 @@ addEventListener("popstate", ({ state }) => {
 /** A refresh lands on the same step. A new visit may already have both answers. */
 async function start() {
   const step = isNewVisit() ? null : readStep(history.state);
+  const { hash, pathname } = location;
+  // The address loses the hospital it came with, so a copy of it opens the start.
+  if (hash) history.replaceState(history.state, "", pathname);
   go(step ?? {}, "replaceState");
   started();
-  if (!step && now.hmo && (await isLocationAllowed())) {
-    // By now the person may have tapped something themselves.
-    if (now.step === "start" && !now.spot) go({ step: "near", spot: "here" }, "pushState");
+  // By now the person may have tapped something themselves.
+  const isUntouched = () => now.step === "start" && !now.spot;
+  const linked = step ? null : await linkedHospital(hash);
+  if (isSpot(linked)) {
+    if (!isUntouched()) return;
+    now.spot = linked;
+    goOn("pushState");
+  } else if (!step && linkedIn(hash) === null && now.hmo && (await isLocationAllowed())) {
+    if (isUntouched()) go({ step: "near", spot: "here" }, "pushState");
   } else if (savedLast()) {
     // The page itself may have come from the phone.
     const fault = await cutOff();

@@ -1,0 +1,28 @@
+---
+import Data from "./Data.astro";
+
+interface Props {
+  /** From the top down, without the page itself. */
+  above: { name: string; href: string }[];
+  /** This page, whose title is right under it. */
+  here: string;
+}
+const { above, here } = Astro.props;
+const data = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [...above, { name: here, href: Astro.url.pathname }].map(({ name, href }, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name,
+    item: new URL(href, Astro.site).href,
+  })),
+};
+---
+
+<nav class="crumbs" aria-label="Where this page is">
+  <ol>
+    {above.map(({ name, href }) => <li><a class="tap" href={href}>{name}</a></li>)}
+  </ol>
+</nav>
+<Data {data} />

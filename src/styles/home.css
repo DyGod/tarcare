@@ -198,7 +198,8 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
 }
 
 [data-checked]:not(:empty),
-[data-phone]:not(:empty) {
+[data-phone]:not(:empty),
+[data-page] {
   margin-right: var(--gap-small);
 }
 
@@ -305,24 +306,14 @@ h3 {
   font-weight: 800;
 }
 
+/* The two links go to the next line together. */
+.more {
+  display: inline-block;
+}
+
 .meta small {
   flex-basis: 100%;
   font-size: var(--text-small);
-}
-
-.ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-small);
-}
-
-.ways > .small {
-  align-self: center;
-  text-align: center;
-}
-
-.ways > * {
-  flex: 1 1 min(8rem, 100%);
 }
 
 /* The frame of the map. What is in it comes later, with its own styles: map.css. On a small screen,

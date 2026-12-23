@@ -19,6 +19,10 @@ test("the year is the one in Manila, 8 hours ahead", () => {
   expect(formatDay("2026-12-22", new Date("2026-12-31T17:00:00Z"))).toBe("22 Dec 2026");
 });
 
+test("a page that was built earlier always gives the year", () => {
+  expect(formatDay("2026-12-22", null)).toBe("22 Dec 2026");
+});
+
 test("accepts a listing from each kind of source", () => {
   const others = ["hmo", "call", "report"].map((source, i) => ({
     ...good,

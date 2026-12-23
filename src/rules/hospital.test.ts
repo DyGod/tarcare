@@ -1,0 +1,164 @@
+import { expect, test } from "vitest";
+import {
+  aboutProvince,
+  dataOf,
+  descriptionOf,
+  hospitalFrom,
+  labelsOf,
+  linkedIn,
+  linkTo,
+  pageOf,
+  sourceOf,
+  titleOf,
+} from "./hospital.ts";
+import type { ListedPlace } from "./listed.ts";
+import type { Listing } from "./listings.ts";
+
+const listed: ListedPlace = {
+  number: 652,
+  name: "ANA'S GENERAL HOSPITAL, INC.",
+  kind: "hospital",
+  level: 2,
+  phone: "8123-4567",
+  street: "12 MABINI ST.,, ERMITA,",
+  town: "PASIG CITY",
+  province: "PASIG CITY",
+  region: "NATIONAL CAPITAL REGION & RIZAL",
+  lat: 14.5,
+  lon: 121,
+  osm: "w1",
+  osmName: "Ana's",
+  position: "sure",
+};
+const listing = (hmo: string, place = 652): Listing => ({
+  place,
+  hmo,
+  source: "website",
+  page: "https://example.com/hmos",
+  checked: "2026-12-22",
+});
+const from = (change: Partial<ListedPlace> = {}, hmos: string[] = []) =>
+  hospitalFrom(
+    { ...listed, ...change },
+    hmos.map((hmo) => listing(hmo)),
+  );
+const missing = { position: "missing", lat: null, lon: null } as const;
+
+test("a corrected name keeps the address of the page", () => {
+  const [before, after] = [from(), from({ name: "Anna's General Hospital" })];
+  expect(after.name).not.toBe(before.name);
+  expect(pageOf(after.id)).toBe(pageOf(before.id));
+});
+
+test("shows only its own HMOs, in the order people pick them from", () => {
+  const all = [listing("avega"), listing("etiqa", 7), listing("maxicare")];
+  expect(hospitalFrom(listed, all).listings.map(({ hmo }) => hmo)).toEqual(["maxicare", "avega"]);
+});
+
+test("has a point only when there is one, and says when nobody checked it", () => {
+  expect(from()).toMatchObject({ at: { lat: 14.5, lon: 121 }, isSure: true });
+  expect(from({ position: "check" })).toMatchObject({ at: { lat: 14.5 }, isSure: false });
+  expect(from(missing)).toMatchObject({ at: null, isSure: false });
+  // A place that is not on the map must never get directions to an old point.
+  expect(from({ position: "missing" }).at).toBeNull();
+});
+
+test("a link names a hospital by number, and nothing else gets through", () => {
+  expect(linkedIn(linkTo(652))).toBe(652);
+  for (const odd of [
+    "",
+    "#hospital-",
+    "#hospital-0",
+    "#hospital-../terms",
+    "#hospital-1e9",
+    "#from-card",
+  ])
+    expect(linkedIn(odd)).toBeNull();
+});
+
+test("says where each kind of listing came from", () => {
+  const words = (["website", "hmo", "call", "report"] as const).map((source) =>
+    sourceOf({ hmo: "maxicare", source }),
+  );
+  expect(words).toEqual([
+    "the hospital's website",
+    "Maxicare's own list",
+    "a call to the hospital",
+    "a visitor's report",
+  ]);
+});
+
+test("the title and description say only what the page has", () => {
+  const label = "Ana's General Hospital, Pasig City, Metro Manila";
+  const many = from({}, ["maxicare", "intellicare", "medicard", "philcare", "icare"]);
+  expect(titleOf(many, label)).toBe(`${label}: HMOs, phone and directions`);
+  expect(descriptionOf(many)).toBe(
+    "Ana's General Hospital in Pasig City, Metro Manila lists 5 HMOs: Maxicare, Intellicare, MediCard and 2 more. See where each one comes from and the day we checked.",
+  );
+  expect(descriptionOf(from({}, ["maxicare"]))).toContain("lists 1 HMO: Maxicare. See");
+  const none = from({ ...missing, phone: null, kind: "infirmary", level: null });
+  expect(titleOf(none, label)).toBe(`${label}: address`);
+  expect(descriptionOf(none)).toBe(
+    "Ana's General Hospital is an infirmary in Pasig City, Metro Manila. We do not know yet which HMOs it takes, so call and ask.",
+  );
+  expect(descriptionOf(from())).toMatch(
+    / is a Level 2 hospital in .* call and ask: \(02\) 8123 4567\.$/,
+  );
+});
+
+test("two buildings with one name are told apart by their street", () => {
+  const labels = labelsOf([
+    from(),
+    from({ number: 1, street: "MOJON," }),
+    from({ number: 2, name: "OTHER" }),
+  ]);
+  expect([...labels.values()]).toEqual([
+    "Ana's General Hospital, 12 Mabini St., Ermita, Pasig City, Metro Manila",
+    "Ana's General Hospital, Mojon, Pasig City, Metro Manila",
+    "Other, Pasig City, Metro Manila",
+  ]);
+});
+
+test("the data for search engines never calls an infirmary a hospital", () => {
+  const site = new URL("https://tarcare.com");
+  expect(dataOf(from(), site)).toEqual({
+    "@context": "https://schema.org",
+    "@type": "Hospital",
+    name: "Ana's General Hospital",
+    url: "https://tarcare.com/hospitals/652/",
+    telephone: "+63281234567",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "12 Mabini St., Ermita",
+      addressLocality: "Pasig City",
+      addressRegion: "Metro Manila",
+      addressCountry: "PH",
+    },
+  });
+  expect(dataOf(from({ kind: "infirmary", level: null }), site)).toMatchObject({
+    "@type": "MedicalOrganization",
+  });
+  const city = { town: "CEBU CITY", province: "CEBU CITY", region: "REGION VII" };
+  const { telephone, address } = dataOf(from({ ...city, phone: null, street: null }), site);
+  expect({ telephone, address }).toEqual({
+    address: { "@type": "PostalAddress", addressLocality: "Cebu City", addressCountry: "PH" },
+  });
+});
+
+test("tells how much there is in a province, and its highest level", () => {
+  const small = { kind: "infirmary", level: null } as const;
+  const about = (...places: Partial<ListedPlace>[]) =>
+    aboutProvince(
+      "Bataan",
+      places.map((place) => from(place)),
+    );
+  expect(about({}, { level: 1, town: "ORANI" }, small)).toBe(
+    "We list 2 hospitals and 1 infirmary in Bataan, in 2 cities and towns. The highest level is Level 2: Ana's General Hospital in Pasig City.",
+  );
+  expect(about({ town: "ERMITA, MANILA" }, { town: "TONDO, MANILA" })).not.toContain("towns");
+  expect(about({ level: 3 })).toBe("We list 1 hospital in Bataan. It is Level 3.");
+  expect(about(...Array.from({ length: 4 }, () => ({ level: 3 })), { level: 1 })).toBe(
+    "We list 5 hospitals in Bataan. 4 of the hospitals are Level 3, the highest level here.",
+  );
+  expect(about(small, small)).toBe("We list 2 infirmaries in Bataan, and no hospital.");
+});

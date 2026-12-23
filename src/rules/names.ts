@@ -1,5 +1,5 @@
 const KEEP_UPPER =
-  /^(ACE|BMCC|BMMG|MBP|MMG|OFW|PMMGMPC|PRI|RPHS|RTN|SDS|UP|UPH|UHBI|UST|MCU|UERM|UERMMMC|FEU|VRP|AFP|PNP|II|III|IV|(\p{L}\.)+)$/u;
+  /^(ACE|BMCC|BMMG|EDSA|MBP|MMG|OFW|PMMGMPC|PRI|RPHS|RTN|SDS|UP|UPH|UHBI|UST|MCU|UERM|UERMMMC|FEU|VRP|AFP|PNP|II|III|IV|(\p{L}\.)+)$/u;
 const SMALL = /^(of|the|and|de|del|la|ng|sa|at|for|y)$/i;
 
 function readablePart(part: string): string {

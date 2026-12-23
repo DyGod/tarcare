@@ -1,7 +1,6 @@
+import { createHash } from "node:crypto";
+import { asShown, type MappedPlace } from "../../src/rules/listed.ts";
 import type { Listing } from "../../src/rules/listings.ts";
-import { readableName } from "../../src/rules/names.ts";
-import { phoneOf } from "../../src/rules/phone.ts";
-import type { MappedPlace } from "./listed.ts";
 import { hospitalSpots } from "./spots.ts";
 
 type Cell = string | number | null;
@@ -17,30 +16,18 @@ export interface Table {
   rows: Cell[][];
 }
 
-/**
- * Everything that changes when a place or a listing does. The hospitals among the spots are here
- * too, so that a corrected pin or name is never right in one table and wrong in another.
- */
-export function tablesOf(places: MappedPlace[], listings: Listing[]): Table[] {
+/** What the pages of the hospitals show too. */
+export function shownTables(places: MappedPlace[], listings: Listing[]): Table[] {
   const mapped = new Set(places.map(({ number }) => number));
   return [
     {
       name: "places",
       columns: "id name kind level town phone_show phone_dial lat lon".split(" "),
       keys: 1,
-      rows: places.map(({ number, name, kind, level, town, phone, region, lat, lon }) => {
-        const call = phoneOf(phone ?? "", region.startsWith("NATIONAL"));
-        return [
-          number,
-          readableName(name),
-          kind,
-          level,
-          readableName(town),
-          call?.show ?? null,
-          call?.dial ?? null,
-          lat,
-          lon,
-        ];
+      rows: places.map((place) => {
+        const { id, name, kind, level, town, phone } = asShown(place);
+        const [show, dial] = [phone?.show ?? null, phone?.dial ?? null];
+        return [id, name, kind, level, town, show, dial, place.lat, place.lon];
       }),
     },
     {
@@ -51,6 +38,20 @@ export function tablesOf(places: MappedPlace[], listings: Listing[]): Table[] {
         mapped.has(place) ? [[place, hmo, source, page, checked]] : [],
       ),
     },
-    { name: "spots", keys: 1, ...hospitalSpots(places) },
   ];
 }
+
+/** The same for the same rows, whatever their order, and for no others. */
+export const markOf = (rows: Cell[][][]) =>
+  createHash("sha256")
+    .update(JSON.stringify(rows.map((table) => table.map((row) => JSON.stringify(row)).sort())))
+    .digest("hex");
+
+/**
+ * Everything that changes when a place or a listing does. The hospitals among the spots are here
+ * too, so that a corrected pin or name is never right in one table and wrong in another.
+ */
+export const tablesOf = (places: MappedPlace[], listings: Listing[]): Table[] => [
+  ...shownTables(places, listings),
+  { name: "spots", keys: 1, ...hospitalSpots(places) },
+];

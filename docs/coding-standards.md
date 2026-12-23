@@ -29,20 +29,21 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 
 One package. No monorepo until there is a second app to share with.
 
-| Folder            | Holds                                                    | May import                         |
-| ----------------- | -------------------------------------------------------- | ---------------------------------- |
-| `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here                  |
-| `src/pages/`      | One file per address                                     | Components, browser, styles, rules |
-| `src/components/` | Astro components                                         | Styles, rules                      |
-| `src/browser/`    | The TypeScript that runs on the phone                    | Rules, and the map's styles        |
-| `src/offline/`    | The service worker, which runs outside any page          | Nothing                            |
-| `src/styles/`     | Tokens, base styles                                      | Nothing                            |
-| `worker/`         | The API and its tests                                    | Rules                              |
-| `e2e/`            | Browser tests                                            | Nothing from the app               |
-| `tools/`          | Scripts run by hand                                      | Rules                              |
-| `migrations/`     | Changes to the database, in order                        | Nothing                            |
+| Folder            | Holds                                                    | May import                               |
+| ----------------- | -------------------------------------------------------- | ---------------------------------------- |
+| `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here                        |
+| `src/data/`       | What the pages show, read from files at build time       | Rules                                    |
+| `src/pages/`      | One file per address, or per kind of address             | Components, browser, data, styles, rules |
+| `src/components/` | Astro components                                         | Styles, rules                            |
+| `src/browser/`    | The TypeScript that runs on the phone                    | Rules, and the map's styles              |
+| `src/offline/`    | The service worker, which runs outside any page          | Nothing                                  |
+| `src/styles/`     | Tokens, base styles                                      | Nothing                                  |
+| `worker/`         | The API and its tests                                    | Rules                                    |
+| `e2e/`            | Browser tests                                            | Nothing from the app                     |
+| `tools/`          | Scripts run by hand, and tests of the built pages        | Rules, data                              |
+| `migrations/`     | Changes to the database, in order                        | Nothing                                  |
 
-The website reaches data through the API, or at build time through one module. A new folder needs a reason.
+The website reaches data through the API, or at build time through `src/data/`. The phone never gets that folder, because it holds every listing. A new folder needs a reason.
 
 ## Code
 
@@ -85,12 +86,13 @@ The website reaches data through the API, or at build time through one module. A
 
 - Fonts, scripts and styles come from our own address. Preload only the one font the first screen needs, and give it a fallback of the same size.
 - Every image, map and late piece has its space reserved, so nothing jumps.
+- A page of a hospital or a province has no script.
 - Built files with a hash in their name are cached for a year. HTML is checked each time. A missing file is never cached.
 - The service worker never mixes two versions, and never keeps an answer of the API. [plan.md](plan.md#offline) says how to switch it off.
 
 **Safety and privacy**
 
-- A strict content security policy, with no inline script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
+- A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types.
 - A report holds only the fields of its form and the time it came. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.

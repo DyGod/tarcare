@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
+import type { MappedPlace } from "../../src/rules/listed.ts";
 import { readableName } from "../../src/rules/names.ts";
+import { areaOf } from "../../src/rules/province.ts";
 import { spotKeys, TIER, type Spot, type Tier } from "../../src/rules/spots.ts";
 import { words } from "../../src/rules/words.ts";
 import { CALLED } from "./called.ts";
-import { readData, sql, type MappedPlace } from "./listed.ts";
+import { readData, sql } from "./listed.ts";
 
 type SavedSpot = [
   name: string,
@@ -13,19 +15,6 @@ type SavedSpot = [
   lon: number,
   ...others: string[],
 ];
-
-export function hospitalArea({
-  town,
-  province,
-  region,
-}: Pick<MappedPlace, "town" | "province" | "region">): string {
-  const inManila = region.startsWith("NATIONAL") && province !== "PROVINCE OF RIZAL";
-  const wider = inManila
-    ? "Metro Manila"
-    : readableName(province.replace(/PROVINCE( OF)?/, "").trim());
-  // An independent city is listed as its own province.
-  return [readableName(town), ...(wider.endsWith("City") ? [] : [wider])].join(", ");
-}
 
 interface Row extends Spot {
   /** Its row in the database. They are in order of importance. */
@@ -78,7 +67,7 @@ export function spotRows(places: MappedPlace[]): SpotRow[] {
       id: tier * ONE_TIER + place.number,
       tier,
       name,
-      area: hospitalArea(place),
+      area: areaOf(place),
       kind: "hospital" as const,
       place: place.number,
       lat: place.lat,

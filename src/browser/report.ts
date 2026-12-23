@@ -9,8 +9,9 @@ import {
   yearBefore,
   type Problems,
 } from "../rules/report.ts";
+import { linkedHospital } from "./linked.ts";
 import { ask, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
-import { readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
+import { isHospital, readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 
 declare global {
@@ -212,6 +213,15 @@ const draft = !isNewVisit()
     ? passed
     : null;
 if (draft) fill(draft);
+if (isNewVisit())
+  void linkedHospital(location.hash).then((linked) => {
+    // By now the person may have chosen one themselves.
+    if (!isHospital(linked) || hospital) return;
+    const { place, name, area } = linked;
+    showHospital({ place, name, area });
+    tell("place");
+    save();
+  });
 save(!isNewVisit() && isSheet(history.state));
 if (isSheet(history.state)) openPlaces("");
 started();

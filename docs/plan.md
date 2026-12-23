@@ -31,6 +31,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 | Page            | Astro, static, with plain TypeScript                                                                                  |
 | API             | One Cloudflare Worker with Hono: nearby, place search, report                                                         |
 | Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory |
+| Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                 |
 | Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap                                                      |
 | Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                               |
 | Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                             |
@@ -51,7 +52,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 7   | Report a change                                                                        | Done  |
 | 8   | Still get help when the signal drops                                                   | Done  |
 | 9   | Open the map                                                                           | Done  |
-| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |       |
+| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                | Done  |
 | 11  | Use the site at its own address                                                        | Owner |
 
 Update the state in the pull request that changes it. Steps 3 to 10 can be built without the owner. Step 6 comes after 7, because the admin reads reports.
@@ -59,11 +60,21 @@ Update the state in the pull request that changes it. Steps 3 to 10 can be built
 ## Before launch
 
 - Check the map positions marked `check`, or leave them out. Place the hospitals that have none. The admin lists and counts both.
+- When unchecked positions are left out of the live database, leave them out of the pages too, in `src/rules/hospital.ts` and `tools/built/data.ts`. The deploy stops until both agree.
 - Decide about [Turnstile](#turnstile).
 - Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day.
 - Have the terms and the emergency wording checked by someone qualified.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
+
+## Hospital pages
+
+- `/hospitals/652/` is the page of place 652. A corrected name does not change it. Neither does a new list from PhilHealth, because `pnpm places` keeps the number that a place has.
+- Every place has a page, also one that is not on the map yet. That page says so, and offers a search on Google Maps in place of directions. A place whose position nobody has checked gets directions, and the page says that nobody checked it.
+- `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO.
+- `src/data/` reads `data/` and the file of listings that `LISTINGS` names. Without `LISTINGS` that is the made-up sample.
+
+The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. The build has a mark of its data in `built-from.json`. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. It refuses the sample, and pages that do not have the data of the database.
 
 ## Turnstile
 
@@ -76,7 +87,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network. The page itself keeps the last results (`src/rules/last.ts`).
+`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals. The page itself keeps the last results (`src/rules/last.ts`).
 
 To switch it off for everyone:
 

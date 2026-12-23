@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm knip && pnpm test && pnpm build && pnpm budget",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm knip && pnpm build && pnpm test && pnpm budget",
     "format": "prettier --write .",
     "format:check": "prettier --check --log-level warn .",
     "typecheck": "wrangler types && tsc && astro check --tsconfig src/tsconfig.json --minimumFailingSeverity hint && tsc -p src/offline && tsc -p worker",
@@ -20,10 +20,11 @@
     "prepare": "husky",
     "dev": "pnpm build && pnpm db:local && wrangler dev",
     "build": "astro build",
+    "build:real": "LISTINGS=admin/data/listings.json sh -c 'astro build && vitest run tools/built/pages.test.ts && pnpm budget'",
     "lint:css": "stylelint --max-warnings 0 \"src/**/*.css\"",
     "budget": "node tools/built/first-load.ts",
     "e2e": "playwright test",
-    "deploy:dev": "pnpm check && pnpm db:dev && wrangler deploy --env dev",
+    "deploy:dev": "pnpm check && pnpm build:real && pnpm db:dev && wrangler deploy --env dev",
     "db:dev": "mkdir -p .cache && node tools/database/seed.ts --unchecked admin/data/listings.json > .cache/places.sql && wrangler d1 migrations apply DB --remote --env dev && node tools/database/load-spots.ts --remote --env dev && wrangler d1 execute DB --remote --env dev --yes --file .cache/places.sql",
     "db:local": "mkdir -p .cache && node tools/database/seed.ts --unchecked data/sample-listings.json > .cache/places.sql && wrangler d1 migrations apply DB --local && node tools/database/load-spots.ts --local && wrangler d1 execute DB --local --file .cache/places.sql"
   },
