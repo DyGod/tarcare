@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { hmoOf } from "../src/rules/hmos.ts";
-import { findNearby, isObject, isPoint, type Place } from "../src/rules/nearby.ts";
+import { findNearby, isObject, isPoint } from "../src/rules/nearby.ts";
 import type { ReportAnswer } from "../src/rules/report.ts";
 import {
   isEnough,
@@ -14,28 +14,13 @@ import {
   type SpotsAnswer,
   type Typed,
 } from "../src/rules/spots.ts";
+import { remembered } from "./known.ts";
 import { limited } from "./limit.ts";
 import { takeReport, type ReportEnv } from "./report.ts";
 
-interface PlaceRow {
-  id: number;
-  name: string;
-  kind: Place["kind"];
-  level: number | null;
-  town: string;
-  phone_show: string | null;
-  phone_dial: string | null;
-  lat: number;
-  lon: number;
-  checked: string | null;
-}
-
-const toPlace = ({ phone_show: show, phone_dial: dial, ...row }: PlaceRow): Place => ({
-  ...row,
-  phone: show && dial ? { show, dial } : null,
-});
-
 const app = new Hono<{ Bindings: ReportEnv }>();
+
+const known = remembered();
 
 app.use("/api/*", async (c, next) => {
   await next();
@@ -51,20 +36,13 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   const wanted = "hmo" in at ? hmoOf(at.hmo) : undefined;
   if (wanted === null)
     return c.json({ error: "Send an HMO we know as hmo, or leave it out." }, 400);
-  const read = async (where: string, ...values: number[]) => {
-    const { results } = await c.env.DB.prepare(
-      `SELECT places.*, checked FROM places LEFT JOIN listings ON place = id AND hmo = ? WHERE ${where}`,
-    )
-      .bind(wanted?.id ?? null, ...values)
-      .all<PlaceRow>();
-    return results.map(toPlace);
-  };
+  const { places, checkedFor } = await known(c.env.DB, c.executionCtx);
+  const checked = wanted && checkedFor.get(wanted.id);
   return c.json(
-    await findNearby(at, {
-      inBox: ({ south, north, west, east }) =>
-        read("lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", south, north, west, east),
-      everyPlace: () => read("TRUE"),
-    }),
+    findNearby(
+      at,
+      places.map((place) => ({ ...place, checked: checked?.get(place.id) ?? null })),
+    ),
   );
 });
 

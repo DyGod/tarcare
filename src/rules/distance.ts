@@ -16,13 +16,6 @@ export function distanceKm(a: Point, b: Point): number {
   return 2 * EARTH_KM * Math.asin(Math.sqrt(h));
 }
 
-/** The smallest box of degrees that holds everything within `km`. */
-export function boxAround({ lat, lon }: Point, km: number) {
-  const dLat = km / (EARTH_KM * RADIANS);
-  const dLon = dLat / Math.cos((Math.abs(lat) + dLat) * RADIANS);
-  return { south: lat - dLat, north: lat + dLat, west: lon - dLon, east: lon + dLon };
-}
-
 /** The space in it never breaks, so a number is not cut off from its unit. */
 export function formatKm(km: number): string {
   return km < 0.975

@@ -26,13 +26,13 @@ When a request fails, the page shows the last results saved on the phone and a l
 
 ## How it is built
 
-| Part            | Choice                                                        |
-| --------------- | ------------------------------------------------------------- |
-| Page            | Astro, static, with plain TypeScript                          |
-| API             | One Cloudflare Worker with Hono: nearby, place search, report |
-| Data            | Cloudflare D1                                                 |
-| Map             | MapLibre with OpenFreeMap                                     |
-| Spam protection | Rate limits and quiet checks. Turnstile is built, but off     |
+| Part            | Choice                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Page            | Astro, static, with plain TypeScript                                                                                  |
+| API             | One Cloudflare Worker with Hono: nearby, place search, report                                                         |
+| Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory |
+| Map             | MapLibre with OpenFreeMap                                                                                             |
+| Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                             |
 
 First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
 
@@ -59,6 +59,7 @@ Update the state in the pull request that changes it. Steps 3 to 10 can be built
 
 - Check the 232 map positions marked `check`, or leave them out.
 - Decide about [Turnstile](#turnstile).
+- Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day.
 - Have the terms and the emergency wording checked by someone qualified.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
