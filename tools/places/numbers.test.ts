@@ -58,6 +58,24 @@ test("a person says which place a number goes on with, or that it is gone", () =
   expect(keepNumbers(listed, before, old).lost).toHaveLength(2);
 });
 
+test("what a person decided goes before a name that looks the same", () => {
+  const before = [place(1, "A", "NORTH ST."), place(2, "A ANNEX", "SOUTH ST.")];
+  // The first building closed, and the annex took its name.
+  const listed = [place(1, "A", "SOUTH ST.")];
+  const decisions = [
+    { number: 1, listed: "A", now: null },
+    { number: 2, listed: "A ANNEX", now: lineOf(place(1, "A", "SOUTH ST.")) },
+  ];
+  const { places, lost } = keepNumbers(listed, before, decisions);
+  expect([numbersOf(places), lost]).toEqual([{ A: 2 }, []]);
+  // Without the annex, it is a new place that only has the name of the one that closed.
+  expect(numbersOf(keepNumbers(listed, before.slice(0, 1), decisions.slice(0, 1)).places)).toEqual({
+    A: 2,
+  });
+  // The next list says the same, and the decisions are still there.
+  expect(numbersOf(keepNumbers(listed, places, decisions).places)).toEqual({ A: 2 });
+});
+
 test("the number of a place that is gone is never used again, except for that place", () => {
   const gone = { number: 7, listed: "GONE", now: null };
   const before = [place(1, "A")];
