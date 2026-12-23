@@ -210,13 +210,17 @@ find("#report-more", HTMLButtonElement).addEventListener("click", () => {
   find("#report-hmo", HTMLSelectElement).focus();
 });
 
-const today = manilaDay(new Date());
 const day = find("#report-day", HTMLInputElement);
-day.max = today;
-day.min = yearBefore(today);
+/** Again each time they come to the day, because a form can stay open past midnight. */
+const limitDay = () => {
+  day.max = manilaDay(new Date());
+  day.min = yearBefore(day.max);
+};
+limitDay();
+day.addEventListener("focus", limitDay);
 // On a slow signal, people answer before this script is here. Their answers stay.
 const answered = Object.entries(typed()).filter(([, value]) => value);
-day.value ||= today;
+day.value ||= day.max;
 // A draft that nobody came for is dropped here.
 const passed = takeDraft();
 if (passed) Object.assign(passed.fields, Object.fromEntries(answered));

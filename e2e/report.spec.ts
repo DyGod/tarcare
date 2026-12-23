@@ -265,6 +265,18 @@ test("what is answered before the script is there stays", async ({ page }) => {
   await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("philcare");
 });
 
+test("a form left open past midnight in Manila takes the new day", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-22T15:58:00Z") });
+  await page.goto("/report/");
+  const day = page.getByLabel("When?");
+  await expect(day).toHaveValue("2026-12-22");
+  await expect(day).toHaveAttribute("max", "2026-12-22");
+  await page.clock.fastForward("05:00");
+  await day.focus();
+  await expect(day).toHaveAttribute("max", "2026-12-23");
+  await expect(day).toHaveValue("2026-12-22");
+});
+
 test("Back closes the hospital sheet and stays on the form", async ({ page }) => {
   await comeBack(page);
   await page.locator("#places a", { hasText: "Report a change" }).first().click();
