@@ -100,9 +100,15 @@ function setChosen(pin: Pin | null) {
   chosen = pin;
   for (const row of rows())
     find(".num", HTMLButtonElement, row).ariaCurrent = String(row === rowOf(pin));
-  find("#chosen-place", HTMLElement).replaceChildren(
-    ...(pin && wanted ? [wanted.card(pin.place)] : []),
-  );
+  const place = find("#chosen-place", HTMLElement);
+  place.replaceChildren(...(pin && wanted ? [wanted.card(pin.place)] : []));
+  if (pin) {
+    // In the row it is a button. Here it only says which pin this is.
+    const number = document.createElement("span");
+    number.className = pin.number ? "num" : "num er";
+    number.textContent = pin.number ? String(pin.number) : pin.isEr ? "ER" : "";
+    find(".num", HTMLElement, place).replaceWith(number);
+  }
   card.classList.toggle("er", Boolean(pin?.isEr));
   card.hidden = !pin;
   measure();

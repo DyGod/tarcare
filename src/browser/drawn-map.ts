@@ -179,7 +179,16 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
   // Without it, the library calls every pin an image.
   button.role = "button";
   button.className = isEr ? "pin er" : "pin";
-  button.textContent = pinText(pin);
+  if (isEr) {
+    // Its number stands beside the mark.
+    for (const part of [pin.number, "ER"]) {
+      if (part === null) continue;
+      const element = document.createElement(part === "ER" ? "b" : "span");
+      element.textContent = String(part);
+      if (button.firstChild) button.append(" ");
+      button.append(element);
+    }
+  } else button.textContent = pinText(pin);
   button.ariaLabel = `${pinText(pin)}. ${place.name}, ${formatKm(place.km)}, ${kindLabel(place)}`;
   // The nearest ends up on top.
   button.style.setProperty("--above", String(isEr ? 99 : 50 - (pin.number ?? 0)));

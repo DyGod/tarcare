@@ -504,8 +504,9 @@ h3 {
     display: none;
   }
 
-  #places .num {
-    display: block;
+  .num:not(:empty) {
+    display: grid;
+    place-items: center;
     width: 2rem;
     height: 2rem;
     padding: 0;
@@ -523,9 +524,27 @@ h3 {
     content: "";
   }
 
-  #places .num[aria-current="true"] {
+  .chosen li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--gap-small);
+  }
+
+  .chosen .ways {
+    grid-column: 1 / -1;
+  }
+
+  .num[aria-current="true"],
+  .chosen .num {
     background: var(--plum);
     color: var(--white);
+  }
+
+  /* An ER that is not in the list. */
+  .chosen .num.er {
+    border-color: var(--red);
+    border-radius: 0.5rem;
+    background: var(--red);
   }
 
   #places li:has(.num[aria-current="true"]) {

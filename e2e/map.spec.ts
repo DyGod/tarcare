@@ -182,6 +182,7 @@ test("a pin and its row are marked together, by pointer and by keyboard", async 
   await expect(chosen(page).getByRole("link", { name: `Directions to ${name}` })).toBeVisible();
   await expect(chosen(page).getByRole("link", { name: `Call ${name}` })).toBeVisible();
   await expect(chosen(page)).toContainText(/Checked \d+ \w+/);
+  await expect(chosen(page).locator(".num")).toHaveText("2");
   await expect(rows(page).nth(1)).toBeInViewport();
   await expect.poll(() => isOnTop(page, /^2\. /)).toBe(true);
   await expectSound(page);
@@ -216,6 +217,7 @@ test("the ER that is not in the list opens from its pin", async ({ page }) => {
   await pins(page).filter({ hasText: /^ER$/ }).click();
   expect(await marked(page)).toEqual(["ER"]);
   await expect(chosen(page).getByText("Nearest ER")).toBeVisible();
+  await expect(chosen(page).locator(".num")).toHaveText("ER");
   await expect(chosen(page).getByRole("link", { name: `Directions to ${PASIG_ER}` })).toBeVisible();
 });
 
@@ -1025,4 +1027,21 @@ test("at the end of a page beside the map, the map is not behind the nearest ER"
   await expectBoth(page, chosenPin(page));
   for (const button of await boxes(controls(page)))
     expect(touch(button, await box(page.locator("#stay")))).toBe(false);
+});
+
+test("the pin of the nearest ER is a square, larger than the others", async ({ page }) => {
+  await openMap(page);
+  const { left, right, top, bottom } = await box(erPin(page));
+  expect(Math.abs(right - left - (bottom - top))).toBeLessThan(1);
+  const other = await box(pins(page).first());
+  expect(bottom - top).toBeGreaterThan(other.bottom - other.top);
+});
+
+test("the pin and the card of an ER in the list say its number", async ({ page }) => {
+  await openMap(page, EL_NIDO);
+  await expect(erPin(page)).toHaveText("2 ER");
+  await expect(erPin(page)).toHaveAccessibleName(/^2 ER\. .+, 4\d\.\d\skm, Level 1$/);
+  await settled(page);
+  await erPin(page).click();
+  await expect(chosen(page).locator(".num")).toHaveText("2");
 });
