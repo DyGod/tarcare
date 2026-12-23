@@ -141,7 +141,7 @@ svg {
   gap: var(--gap-small);
   width: 100%;
   min-height: 3.25rem;
-  padding: var(--gap-small) var(--gap);
+  padding: var(--gap-small) var(--inset-act);
   border: 2px solid var(--plum);
   border-radius: var(--round-small);
   background: var(--white);

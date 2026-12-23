@@ -30,7 +30,7 @@ function show(name: keyof typeof screens) {
   find("#perch", HTMLElement).hidden = name === "results";
   document.body.classList.toggle("looking", name === "wait");
   scrollTo(0, 0);
-  if (name !== "wait") find("h2", HTMLElement, screens[name]).focus({ preventScroll: true });
+  find("h2", HTMLElement, screens[name]).focus({ preventScroll: true });
 }
 
 const locate = () =>

@@ -54,11 +54,11 @@ main:has(#results:not([hidden])) {
 
 .list h2,
 .list > .small {
-  padding: var(--gap-big);
+  padding: var(--gap-big) var(--inset);
 }
 
 #places li {
-  padding: var(--gap) var(--gap-big) var(--gap-big);
+  padding: var(--gap) var(--inset) var(--gap-big);
   border-top: 1px solid var(--rule);
 }
 

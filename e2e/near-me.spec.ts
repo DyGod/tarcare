@@ -65,6 +65,12 @@ test("fits a small screen with text at twice the size", async ({ page }) => {
   await useMyLocation(page);
   await expect(page.getByRole("heading", { name: "Nearest to you" })).toBeVisible();
   await expectSound(page);
+  const cutOff = await page
+    .locator(".act:visible")
+    .evaluateAll((all) =>
+      all.filter((one) => one.scrollWidth > one.clientWidth).map(({ textContent }) => textContent),
+    );
+  expect(cutOff).toEqual([]);
 });
 
 test("lists the hospitals around Pasig City Hall", async ({ page }) => {
@@ -130,7 +136,7 @@ test("offers another way while the browser still waits for permission", async ({
   });
   await page.goto("/");
   await useMyLocation(page);
-  await expect(page.getByText("Finding you", { exact: true })).toBeVisible();
+  await expect(page.getByText("Finding you", { exact: true })).toBeFocused();
   await page.clock.runFor(5_000);
   await expect(page.getByText("Still finding you.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
