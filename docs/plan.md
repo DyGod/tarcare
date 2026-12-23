@@ -46,7 +46,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 3   | Type a place instead of using GPS                                                      | Done  |
 | 4   | Pick an HMO and see matches with dates, Directions and Call                            | Done  |
 | 5   | See the nearest ER whatever the HMO                                                    | Done  |
-| 6   | Edit and publish listings from the admin                                               | Next  |
+| 6   | Edit and publish listings from the admin                                               | Done  |
 | 7   | Report a change                                                                        | Done  |
 | 8   | Still get help when the signal drops                                                   |       |
 | 9   | Open the map                                                                           |       |
@@ -57,7 +57,7 @@ Update the state in the pull request that changes it. Steps 3 to 10 can be built
 
 ## Before launch
 
-- Check the 232 map positions marked `check`, or leave them out.
+- Check the 262 map positions marked `check`, or leave them out. Place the 93 hospitals that have none. The admin lists both.
 - Decide about [Turnstile](#turnstile).
 - Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day.
 - Have the terms and the emergency wording checked by someone qualified.

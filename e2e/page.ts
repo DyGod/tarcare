@@ -3,6 +3,8 @@ import { expect, type Page } from "@playwright/test";
 
 // Pasig City Hall
 export const PASIG = { latitude: 14.5605, longitude: 121.0765 };
+/** The closest hospital to it. A corrected position in data/place-edits.json can change this. */
+export const PASIG_ER = "Prime Hospital and Medical Center - Pasig";
 
 export async function allowLocation(
   page: Page,

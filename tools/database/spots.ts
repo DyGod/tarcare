@@ -1,10 +1,11 @@
+import { createHash } from "node:crypto";
 import { readableName } from "../../src/rules/names.ts";
 import { spotKeys, TIER, type Spot, type Tier } from "../../src/rules/spots.ts";
 import { words } from "../../src/rules/words.ts";
 import { CALLED } from "./called.ts";
-import { mappedPlaces, readData, sql, type ListedPlace } from "./listed.ts";
+import { readData, sql, type MappedPlace } from "./listed.ts";
 
-type SpotRow = [
+type SavedSpot = [
   name: string,
   area: string,
   tier: Tier,
@@ -17,7 +18,7 @@ export function hospitalArea({
   town,
   province,
   region,
-}: Pick<ListedPlace, "town" | "province" | "region">): string {
+}: Pick<MappedPlace, "town" | "province" | "region">): string {
   const inManila = region.startsWith("NATIONAL") && province !== "PROVINCE OF RIZAL";
   const wider = inManila
     ? "Metro Manila"
@@ -27,10 +28,13 @@ export function hospitalArea({
 }
 
 interface Row extends Spot {
+  /** Its row in the database. They are in order of importance. */
+  id: number;
   place: number | null;
   tier: Tier;
   names: string[];
 }
+type SpotRow = Row & { areas: string[] };
 
 /** Every name a spot goes by. "Las Piñas" is also typed as "laspinas". */
 function allNames({ name, area, tier, names }: Row): string[] {
@@ -59,12 +63,20 @@ function areaNames(rows: Row[]): (area: string) => string[] {
   };
 }
 
+/** More than any number a place has. */
+const HOSPITALS = 10_000;
+/** More than all the spots of one tier. */
+const ONE_TIER = 100_000;
+
 /** Everything a person can type, most important first. */
-export function spotRows(unchecked: boolean): (Row & { areas: string[] })[] {
-  const hospitals = mappedPlaces(unchecked).map((place) => {
+export function spotRows(places: MappedPlace[]): SpotRow[] {
+  const hospitals = places.map((place) => {
     const name = readableName(place.name);
+    const tier = place.level === 3 ? TIER.known : TIER.other;
     return {
-      tier: place.level === 3 ? TIER.known : TIER.other,
+      // Its row stays the same whatever happens to the others, so that one can be changed alone.
+      id: tier * ONE_TIER + place.number,
+      tier,
       name,
       area: hospitalArea(place),
       kind: "hospital" as const,
@@ -74,8 +86,9 @@ export function spotRows(unchecked: boolean): (Row & { areas: string[] })[] {
       names: [name, place.osmName ?? name],
     };
   });
-  const spots = (readData("spots.json") as SpotRow[]).map(
-    ([name, area, tier, lat, lon, ...others]) => ({
+  const spots = (readData("spots.json") as SavedSpot[]).map(
+    ([name, area, tier, lat, lon, ...others], i) => ({
+      id: tier * ONE_TIER + HOSPITALS + i,
       tier,
       name,
       area,
@@ -90,28 +103,48 @@ export function spotRows(unchecked: boolean): (Row & { areas: string[] })[] {
   const once = Map.groupBy(hospitals, ({ name, area }) => `${name}, ${area}`);
   const rows = [...[...once.values()].flatMap(([first]) => first ?? []), ...spots]
     .map((row) => ({ ...row, names: allNames(row) }))
-    .sort((a, b) => a.tier - b.tier);
+    .sort((a, b) => a.id - b.id);
   const areas = areaNames(rows);
   return rows.map((row) => ({ ...row, areas: areas(row.area) }));
 }
 
+const COLUMNS = "rowid keys area_keys name area tier kind place lat lon".split(" ");
+const cells = ({ id, names, areas, name, area, tier, kind, place, lat, lon }: SpotRow) => [
+  id,
+  spotKeys(names),
+  spotKeys(areas),
+  name,
+  area,
+  tier,
+  kind,
+  place,
+  lat,
+  lon,
+];
+
+/** The hospitals among the spots. They change with the places, and the other spots with the map. */
+export const hospitalSpots = (places: MappedPlace[]) => ({
+  columns: COLUMNS,
+  only: "spots MATCH 'kind : hospital'",
+  rows: spotRows(places)
+    .filter(({ kind }) => kind === "hospital")
+    .map(cells),
+});
+
 const ROWS_AT_ONCE = 200;
 
 /**
- * Makes the table again from nothing, because emptying it would count as writing every row. Its row
- * numbers are the order of importance, so a search can stop at the first matches. The kind can be
+ * Makes the table again from nothing, because emptying it would count as writing every row. A search
+ * can stop at the first matches, because the rows are in order of importance. The kind can be
  * searched, so that finding only hospitals does not read every spot.
  */
-export function spotsSql(unchecked: boolean): string {
-  const rows = spotRows(unchecked).map(
-    ({ name, area, areas, tier, kind, place, lat, lon, names }, i) =>
-      `(${[i + 1, spotKeys(names), spotKeys(areas), name, area, tier, kind, place, lat, lon].map(sql).join(",")})`,
-  );
+export function mapSpots(): { version: string; fill: string } {
+  const rows = spotRows([]).map((row) => `(${cells(row).map(sql).join(",")})`);
   const inserts = Array.from({ length: Math.ceil(rows.length / ROWS_AT_ONCE) }, (_, i) => {
     const some = rows.slice(i * ROWS_AT_ONCE, (i + 1) * ROWS_AT_ONCE);
-    return `INSERT INTO spots (rowid, keys, area_keys, name, area, tier, kind, place, lat, lon) VALUES\n${some.join(",\n")};`;
+    return `INSERT INTO spots (${COLUMNS.join(", ")}) VALUES\n${some.join(",\n")};`;
   });
-  return [
+  const fill = [
     "DROP TABLE IF EXISTS spots;",
     `CREATE VIRTUAL TABLE spots USING fts5(
   keys, area_keys, name UNINDEXED, area UNINDEXED, tier UNINDEXED, kind,
@@ -120,4 +153,5 @@ export function spotsSql(unchecked: boolean): string {
 );`,
     ...inserts,
   ].join("\n");
+  return { version: createHash("sha256").update(fill).digest("hex"), fill };
 }

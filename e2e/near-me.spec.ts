@@ -6,6 +6,7 @@ import {
   expectSound,
   near,
   PASIG,
+  PASIG_ER,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -70,7 +71,7 @@ test("without an HMO, the API lists every hospital around Pasig City Hall", asyn
   const response = await request.post("/api/nearby", { data: at });
   const { places } = (await response.json()) as { places: { name: string }[] };
   const names = places.map(({ name }) => name);
-  expect(names[0]).toBe("Rizal Medical Center");
+  expect(names[0]).toBe(PASIG_ER);
   expect(names).toContain("Pasig City General Hospital");
 });
 

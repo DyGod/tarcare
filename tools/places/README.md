@@ -9,7 +9,7 @@
    .venv/bin/python tools/places/extract.py philippines-latest.osm.pbf .cache/osm.jsonl
    ```
 
-4. Match the two: `pnpm places .cache/hospitals.tsv .cache/osm.jsonl`. This writes `data/places.json` and prints how many matched.
+4. Match the two: `pnpm places .cache/hospitals.tsv .cache/osm.jsonl`. This writes `data/places.json` and prints how many matched. What people changed by hand is in `data/place-edits.json`, which this leaves alone.
 5. Pick what people can type: `pnpm spots .cache/osm.jsonl`. This writes `data/spots.json` and prints how many of each kind there are. It needs only steps 2 and 3.
 
 A match needs a similar name within 25 km of the listed town. Rare words count for more than common ones, so "Cardinal Santos" matters and "Medical Center" barely does.
@@ -18,4 +18,4 @@ A match needs a similar name within 25 km of the listed town. Rare words count f
 
 Nicknames, short names and names spelled as they sound, such as "MOA" and "kyapo", are written by hand in [`called.ts`](../database/called.ts). Add one there when people type a name the map does not have.
 
-`pnpm db:local` and `pnpm db:dev` put the spots in the database. They skip it when the database already has the same list, because writing it uses more than a third of the free plan's daily row writes.
+`pnpm db:local` and `pnpm db:dev` put the spots in the database, then the places, the listings and the hospitals that people can type. They skip the spots when the database already has the same list, because writing it uses more than a third of the free plan's daily row writes.
