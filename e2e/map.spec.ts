@@ -130,6 +130,8 @@ const touch = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 test.beforeEach(({ context }) => answerTiles(context));
+// The library can still be asking for something when a test ends.
+test.afterEach(({ context }) => context.unrouteAll({ behavior: "ignoreErrors" }));
 
 test("nothing of the map loads before the tap, and then all pins match the list", async ({
   page,
