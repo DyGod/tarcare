@@ -628,8 +628,9 @@ test("a tile that never comes leaves a gap, and the rest of the map shows", asyn
   browserName,
 }) => {
   test.skip(browserName === "webkit", "See answerTiles");
-  await comeBack(page);
-  await expect(near(page, "you")).toBeVisible();
+  // In Pasig, one tile can be all of the map.
+  await comeBack(page, EL_NIDO);
+  await expect(show(page)).toBeVisible();
   let tiles = 0;
   await context.route(`${TILES}/planet/**`, (route) => {
     tiles += 1;
