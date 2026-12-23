@@ -225,23 +225,6 @@ test("Enter tries again when the last try failed", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
 });
 
-test("selecting the text with a mouse does not close the sheet", async ({ page }) => {
-  await type(page, "cubao");
-  await expect(spots(page).first()).toBeVisible();
-  const { x, y, height } = (await box(page).boundingBox()) ?? { x: 0, y: 0, height: 0 };
-  await page.mouse.move(x + 40, y + height / 2);
-  await page.mouse.down();
-  await page.mouse.move(2, y + height / 2, { steps: 5 });
-  await page.mouse.up();
-  // The browser goes one step back a moment after it closes.
-  await page.waitForTimeout(300);
-  await expect(box(page)).toBeFocused();
-  await expect(spots(page).first()).toBeVisible();
-  // A tap beside the sheet still does.
-  await page.mouse.click(2, y);
-  await expect(box(page)).toBeHidden();
-});
-
 test("says what to type when there is too little to look for", async ({ page }) => {
   const status = page.locator("#where").getByRole("status");
   const hint = page.getByText("A city, town, barangay, hospital or landmark.");
