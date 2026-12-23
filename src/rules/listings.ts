@@ -30,12 +30,14 @@ const isListing = (value: unknown): value is Listing =>
     : ["hmo", "call", "report"].includes(String(value.source)) && value.page === null);
 
 /** Checks a file of listings. A wrong one could send someone to the wrong hospital, so it stops. */
-export function readListings(file: unknown): Listing[] {
+export function readListings(file: unknown, now = new Date()): Listing[] {
   if (!Array.isArray(file)) throw new Error("A file of listings must be a list.");
   const seen = new Set<string>();
+  // A later day can only be a typing mistake, and would make an old listing look new for years.
+  const today = now.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
   return file.map((one: unknown, i) => {
     const pair = isListing(one) ? `${one.place} ${one.hmo}` : "";
-    if (!isListing(one) || seen.has(pair))
+    if (!isListing(one) || one.checked > today || seen.has(pair))
       throw new Error(
         `This is wrong or twice in the file, at listing ${i + 1}: ${JSON.stringify(one)}`,
       );

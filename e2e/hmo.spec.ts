@@ -66,6 +66,28 @@ test("a returning visitor sees the matches without a tap", async ({ page }) => {
   await expect(near(page, "you")).toBeVisible();
 });
 
+test("a late answer for one HMO never shows under another", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/api/nearby", async (route) => {
+    if (route.request().postData()?.includes("maxicare")) await held;
+    await route.continue();
+  });
+  const first = page.waitForRequest("**/api/nearby");
+  await comeBack(page);
+  await first;
+  await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
+  await myHmo(page, "Maxicare").click();
+  await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await expect(near(page, "you")).toBeVisible();
+  const shown = await page.locator("#places").innerText();
+  const late = page.waitForResponse("**/api/nearby");
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(100);
+  expect(await page.locator("#places").innerText()).toBe(shown);
+});
+
 test("a returning visitor who has not allowed their location starts at the form", async ({
   page,
 }) => {
@@ -138,6 +160,24 @@ test("a tap beside the sheet closes it, and a tap between two buttons does not",
   await expect(startTitle(page)).toBeVisible();
 });
 
+test("selecting what was typed does not close the sheet", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "My place Choose" }).click();
+  await expect(page.locator(".settling")).toHaveCount(0);
+  const input = placeSheet(page).getByRole("textbox");
+  await input.fill("Pasig");
+  const box = await input.boundingBox();
+  if (!box) throw new Error("The text box has no size.");
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(2, box.y + box.height / 2, { steps: 3 });
+  await page.mouse.up();
+  // Closing goes one step back, which takes a moment.
+  await page.waitForTimeout(300);
+  await expect(input).toHaveValue("Pasig");
+  await expect(placeSheet(page)).toBeVisible();
+});
+
 for (const gap of [150, 300])
   test(`a double tap ${gap} ms apart chooses nothing on what just opened`, async ({ page }) => {
     await allowLocation(page, PASIG);
@@ -171,6 +211,20 @@ for (const gap of [150, 300])
     await doubleTap(placeSheet(page).getByRole("button", { name: "Use my location" }));
     await expect(near(page, "you")).toBeVisible();
     await doubleTap(page.getByRole("button", { name: /Change HMO or place$/ }));
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    // Both answers are there, so the button under the sheet would show the hospitals.
+    const go = page.getByRole("button", { name: "Show hospitals" });
+    await go.click({ trial: true });
+    const under = await go.boundingBox();
+    if (!under) throw new Error("The button has no size.");
+    const [x, y] = [under.x + under.width - 10, under.y + under.height / 2];
+    await page.getByRole("button", { name: "My place My location" }).click();
+    await expect(page.locator(".settling")).toHaveCount(0);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(gap);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(600);
     await expect(startTitle(page)).toBeVisible();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     expect(opened).toBe(0);

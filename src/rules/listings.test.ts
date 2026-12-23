@@ -42,6 +42,12 @@ test.each([
   expect(() => readListings([{ ...good, ...wrong }])).toThrow("listing 1");
 });
 
+test("refuses a day that has not come yet in Manila", () => {
+  const read = (now: string) => () => readListings([good], new Date(now));
+  expect(read("2026-12-21T15:59:00Z")).toThrow("listing 1");
+  expect(read("2026-12-21T16:00:00Z")).not.toThrow();
+});
+
 test("refuses the same place and HMO twice", () => {
   expect(() => readListings([good, { ...good, checked: "2026-12-01" }])).toThrow("listing 2");
   expect(() => readListings({ listings: [good] })).toThrow();
