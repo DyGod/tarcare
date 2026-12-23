@@ -400,8 +400,8 @@ h3 {
   margin-top: var(--gap-small);
 }
 
-/* The row has it too, once the map is closed. */
-.chosen .tap {
+/* The row has this too, once the map is closed. */
+.chosen [data-report] {
   display: none;
 }
 
