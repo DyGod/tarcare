@@ -37,6 +37,7 @@ for (const [typed, name, area] of [
   ["brgy san roque marikina city", "San Roque", "Marikina, Metro Manila"],
   ["san isidro antipolo city", "San Isidro", "Antipolo, Rizal"],
   ["cubao qc", "Cubao", "Quezon City, Metro Manila"],
+  ["san antonio quezon province", "San Antonio", "Quezon"],
   ["malapit ako sa kyapo", "Quiapo", "Manila, Metro Manila"],
   ["moa", "SM Mall of Asia", "Pasay, Metro Manila"],
   ["pgh", "UP-Philippine General Hospital", "Ermita, Manila, Metro Manila"],
@@ -213,6 +214,32 @@ test("Enter waits for the answer to what is typed now", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(near(page, "Quiapo")).toBeVisible();
+});
+
+test("Enter tries again when the last try failed", async ({ page }) => {
+  await page.route("**/api/places", (route) => route.abort());
+  await type(page, "cubao");
+  await expect(page.locator("#where").getByRole("status")).toHaveText(/^No connection/);
+  await page.unroute("**/api/places");
+  await page.keyboard.press("Enter");
+  await expect(spots(page).first()).toBeFocused();
+});
+
+test("selecting the text with a mouse does not close the sheet", async ({ page }) => {
+  await type(page, "cubao");
+  await expect(spots(page).first()).toBeVisible();
+  const { x, y, height } = (await box(page).boundingBox()) ?? { x: 0, y: 0, height: 0 };
+  await page.mouse.move(x + 40, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(2, y + height / 2, { steps: 5 });
+  await page.mouse.up();
+  // The browser goes one step back a moment after it closes.
+  await page.waitForTimeout(300);
+  await expect(box(page)).toBeFocused();
+  await expect(spots(page).first()).toBeVisible();
+  // A tap beside the sheet still does.
+  await page.mouse.click(2, y);
+  await expect(box(page)).toBeHidden();
 });
 
 test("says what to type when there is too little to look for", async ({ page }) => {

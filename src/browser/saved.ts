@@ -38,8 +38,11 @@ export function savedLast(): Last | null {
  */
 export function saveLast(last: Last, chosen: number) {
   try {
-    if (chosen > Number(localStorage.getItem(CLEARED)))
-      localStorage.setItem(LAST, JSON.stringify(last));
+    const cleared = Number(localStorage.getItem(CLEARED));
+    const now = Date.now();
+    // The clock may have been ahead when they cleared. That must not stop every choice after it.
+    const isFromBefore = chosen <= cleared && (cleared <= now || chosen > now);
+    if (!isFromBefore) localStorage.setItem(LAST, JSON.stringify(last));
   } catch {
     // An older answer may stay. It says itself when it came and what it was for.
   }

@@ -73,6 +73,8 @@ const offline: AstroIntegration = {
         VERSION: hash(
           code,
           JSON.stringify(pages),
+          // A saved page also keeps the headers it came with, such as the security policy.
+          readFileSync(new URL("_headers", dir)),
           ...names.map((name) => readFileSync(new URL(name, dir))),
         ),
         PAGES: Object.fromEntries(pages),

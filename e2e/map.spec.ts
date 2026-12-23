@@ -140,6 +140,8 @@ test("nothing of the map loads before the tap, and then all pins match the list"
   await expect(map(page).getByText("You", { exact: true })).toBeInViewport();
   for (const name of ["OpenStreetMap", "OpenMapTiles", "OpenFreeMap"])
     await expect(map(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+  // Its licence asks for the sign too.
+  await expect(map(page)).toContainText("© OpenMapTiles");
   await expectSound(page);
 
   // Only OpenFreeMap is asked, and not for the exact position. Our own rules block nothing we need.
@@ -265,7 +267,11 @@ for (const [what, broken] of [
 ] as const)
   test(`when ${what}, the list works and the map can be tried again`, async ({ page, context }) => {
     await comeBack(page);
-    await context.route(broken, (route) => route.abort());
+    await context.route(broken, async (route) => {
+      // On a real network it fails after the map has drawn its last frame.
+      await new Promise((done) => setTimeout(done, 1_000));
+      await route.abort();
+    });
     await show(page).click();
     await expect(page.getByText(FAILED)).toBeVisible();
     await expect(pins(page)).toHaveCount(0);
@@ -578,6 +584,52 @@ test("a slow connection gets the time it needs for the library", async ({ page, 
   await expect(page.getByText("Still loading the map. The list works without it.")).toBeVisible();
   send(undefined);
   await isDrawn(page);
+});
+
+test("a tile that never comes leaves a gap, and the rest of the map shows", async ({
+  page,
+  context,
+}) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  let tiles = 0;
+  await context.route(`${TILES}/planet/**`, (route) => {
+    tiles += 1;
+    return tiles === 1 ? undefined : route.fallback();
+  });
+  await page.clock.install();
+  await show(page).click();
+  await expect.poll(() => tiles).toBeGreaterThan(1);
+  await page.clock.runFor(10_000);
+  await expect(page.getByText("Still loading the map.")).toBeVisible();
+  // The library and the other tiles still need real time, so not all of it is skipped.
+  await expect(page.locator("#map-text")).not.toContainText("loading", { timeout: 10_000 });
+  await isDrawn(page);
+});
+
+test("a map closed while it loads leaves nothing behind", async ({ page, context }) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  const { promise: slow, resolve: send } = Promise.withResolvers<undefined>();
+  await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
+    await slow;
+    await route.continue();
+  });
+  for (let i = 0; i < 2; i += 1) {
+    await settled(page);
+    const asked = page.waitForRequest("**/_astro/maplibre-gl-worker*");
+    await show(page).click();
+    await asked;
+    await settled(page);
+    await page.goBack();
+  }
+  await page.goForward();
+  send(undefined);
+  await isDrawn(page);
+  expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(1);
+  await page.goBack();
+  await expect(page.locator("#map-box")).toBeEmpty();
+  await expect.poll(() => page.workers().length).toBe(0);
 });
 
 test("after a refresh without a location, Back does not ask for the place again", async ({

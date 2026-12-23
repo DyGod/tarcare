@@ -94,7 +94,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 
 - A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types.
-- A report holds only the fields of its form and the time it came. An IP address is used only to count requests, and is never stored or logged.
+- A report holds only the fields of its form and the time it came. Until it is sent, it stays in that tab's history. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.
 - The HMO someone picked is kept on the phone, and goes only in the body of a request.
 - The last results are kept on the phone too, with the name of the place but not its position. For a position from the phone, the distances and the order are worked out from a point on a grid of about 1 km, because exact distances to a few hospitals give the position away. The nearest ER is still the true one. The terms page lists what is kept and clears it.

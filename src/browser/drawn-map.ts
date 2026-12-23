@@ -12,6 +12,7 @@ import { formatKm, type Point } from "../rules/distance.ts";
 import { kindLabel } from "../rules/nearby.ts";
 import { firstView, pinText, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
+import { GIVE_UP_MS } from "./page.ts";
 
 /** What to draw, and where. */
 interface Wanted {
@@ -131,27 +132,24 @@ function mapStyle(): StyleSpecification {
   };
 }
 
-let ready = false;
+// Here and not in prepare(), which can run twice at once when the map is closed and opened again.
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(styles);
+document.adoptedStyleSheets.push(sheet);
+setWorkerUrl(workerUrl);
+
 /** Everything that is ours to send, so that only the map's own server is left to wait for. */
 export async function prepare() {
-  if (ready) return;
   // The library asks for it again, and then it is already here.
   const response = await fetch(workerUrl);
   if (!response.ok) throw new Error("The map has no worker");
   await response.arrayBuffer();
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(styles);
-  document.adoptedStyleSheets.push(sheet);
-  setWorkerUrl(workerUrl);
-  ready = true;
 }
 
 function pinFor(pin: Pin, choose: Wanted["choose"]) {
   const { place, isEr } = pin;
   const button = document.createElement("button");
   button.type = "button";
-  // Without it, the library calls every pin an image.
-  button.role = "button";
   button.className = isEr ? "pin er" : "pin";
   button.textContent = pinText(pin);
   button.ariaLabel = `${pinText(pin)}. ${place.name}, ${formatKm(place.km)}, ${kindLabel(place)}`;
@@ -273,9 +271,12 @@ export async function drawMap(
   new Marker({ element: mark }).setLngLat(at).addTo(map);
   frame(firstView(at, pins), Math.max(...pins.map(rise)), 0);
 
-  // One missing tile only leaves a gap. The check below tells if there is anything at all.
-  map.on("error", () => undefined);
-  await map.once("load");
+  // One missing or slow tile only leaves a gap. The check below tells if there is anything at all.
+  // The library only tells that it is done in a new frame, and a failure alone does not ask for one.
+  map.on("error", () => {
+    map.triggerRepaint();
+  });
+  await Promise.race([map.once("load"), new Promise((done) => setTimeout(done, GIVE_UP_MS))]);
   if (!map.queryRenderedFeatures().length) throw new Error("The map is empty");
 
   let shown: Pin | null = null;

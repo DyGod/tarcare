@@ -51,16 +51,20 @@ test.each([true, false])(
 
 test("is pinned or the first card for every HMO", () => {
   const listings = readListings(readData("sample-listings.json"));
-  const points = grid(0.4);
+  const hospitals = placesFor(true).filter(({ level }) => level !== null);
+  const points = grid(0.4).map((at) => ({
+    ...at,
+    closest: Math.min(...hospitals.map((place) => distanceKm(at, place))),
+  }));
   for (const { id } of HMOS) {
     const own = listings.filter(({ hmo }) => hmo === id);
     const places = placesFor(true, new Map(own.map(({ place, checked }) => [place, checked])));
     for (const at of points) {
       const { places: shown, er } = findNearby(at, places);
       if (!er) throw new Error(`There is no ER at ${at.lat}, ${at.lon}.`);
-      const [first] = shown;
-      expect(isPinned(er, shown) || first?.id === er.id).toBe(true);
-      if (first && er.km < first.km) expect(isPinned(er, shown)).toBe(true);
+      const onTop = isPinned(er, shown) ? er : shown[0];
+      expect(onTop?.kind).toBe("hospital");
+      expect(onTop?.km, `${id} at ${at.lat}, ${at.lon}`).toBe(at.closest);
     }
   }
 });
