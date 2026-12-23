@@ -37,6 +37,7 @@ for (const [typed, name, area] of [
   ["brgy san roque marikina city", "San Roque", "Marikina, Metro Manila"],
   ["san isidro antipolo city", "San Isidro", "Antipolo, Rizal"],
   ["cubao qc", "Cubao", "Quezon City, Metro Manila"],
+  ["san antonio quezon province", "San Antonio", "Quezon"],
   ["malapit ako sa kyapo", "Quiapo", "Manila, Metro Manila"],
   ["moa", "SM Mall of Asia", "Pasay, Metro Manila"],
   ["pgh", "UP-Philippine General Hospital", "Ermita, Manila, Metro Manila"],
@@ -213,6 +214,15 @@ test("Enter waits for the answer to what is typed now", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(near(page, "Quiapo")).toBeVisible();
+});
+
+test("Enter tries again when the last try failed", async ({ page }) => {
+  await page.route("**/api/places", (route) => route.abort());
+  await type(page, "cubao");
+  await expect(page.locator("#where").getByRole("status")).toHaveText(/^No connection/);
+  await page.unroute("**/api/places");
+  await page.keyboard.press("Enter");
+  await expect(spots(page).first()).toBeFocused();
 });
 
 test("says what to type when there is too little to look for", async ({ page }) => {

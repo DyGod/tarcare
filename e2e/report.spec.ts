@@ -219,6 +219,64 @@ test("a report that is sent does not come back after a refresh", async ({ page }
   await expect(page.getByLabel("Yes", { exact: true })).not.toBeChecked();
 });
 
+test("an answer that comes while the hospital sheet is open closes it", async ({ page }) => {
+  await fillIn(page);
+  let answer = () => {};
+  const waiting = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/report", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { sent: true } });
+  });
+  await send(page).click();
+  await chooseHospital(page, "Makati Medical Center");
+  await place(page).click();
+  const sheet = page.getByRole("dialog", { name: "Which hospital?" });
+  await expect(sheet).toBeVisible();
+  answer();
+  await expect(thanks(page)).toBeFocused();
+  await expect(sheet).toBeHidden();
+  // What was sent, and not what was chosen later.
+  await expect(page.getByText("PhilCare at The Medical City")).toBeVisible();
+  await page.waitForFunction(() => history.state === null);
+  await page.reload();
+  await expect(place(page)).toContainText("Choose");
+});
+
+test("what is answered before the script is there stays", async ({ page }) => {
+  // As someone who comes from a card.
+  await page.addInitScript(() => {
+    const hospital = { place: 1, name: "Some Hospital", area: "" };
+    sessionStorage.setItem("report", JSON.stringify({ hospital, fields: { hmo: "maxicare" } }));
+  });
+  let load = () => {};
+  const waiting = new Promise<void>((done) => (load = done));
+  await page.route(/report\.astro.*\.js$/, async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto("/report/#from-card", { waitUntil: "commit" });
+  const yesterday = new Date(Date.now() - 24 * 60 * 60_000).toISOString().slice(0, 10);
+  await page.getByLabel("When?").fill(yesterday);
+  await page.getByLabel("HMO", { exact: true }).selectOption("PhilCare");
+  await expect(place(page)).toContainText("Choose");
+  load();
+  await expect(place(page)).toContainText("Some Hospital");
+  await expect(page.getByLabel("When?")).toHaveValue(yesterday);
+  await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("philcare");
+});
+
+test("a form left open past midnight in Manila takes the new day", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-22T15:58:00Z") });
+  await page.goto("/report/");
+  const day = page.getByLabel("When?");
+  await expect(day).toHaveValue("2026-12-22");
+  await expect(day).toHaveAttribute("max", "2026-12-22");
+  await page.clock.fastForward("05:00");
+  await day.focus();
+  await expect(day).toHaveAttribute("max", "2026-12-23");
+  await expect(day).toHaveValue("2026-12-22");
+});
+
 test("Back closes the hospital sheet and stays on the form", async ({ page }) => {
   await comeBack(page);
   await page.locator("#places a", { hasText: "Report a change" }).first().click();

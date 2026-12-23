@@ -18,6 +18,14 @@ test.each([
   ["San Jose, Romblon", 12.062, 121.959],
   ["Bulalacao, Mindoro", 12.259, 121.384],
   ["Pilar, Cebu", 10.807, 124.565],
+  ["Mangsee, Balabac", 7.511, 117.314],
+  ["Sapatos, Masbate", 11.756, 123.023],
+  ["Carnaza, Cebu", 11.509, 124.098],
+  ["Caubian, Cebu", 10.277, 124.169],
+  ["Balangonan, Davao Occidental", 5.571, 125.354],
+  ["Tacul, Davao del Sur", 6.808, 125.087],
+  ["Buda, Davao City", 7.52, 125.237],
+  ["Il Papa, Davao de Oro", 7.996, 125.834],
 ])("covers %s", (_, lat, lon) => {
   expect(isCovered({ lat, lon })).toBe(true);
 });
@@ -40,6 +48,11 @@ test.each([
   ["Semirara, Antique", 12.065, 121.391],
   ["Boracay", 11.967, 121.925],
   ["Kidapawan", 7.008, 125.089],
+  ["New Israel, Cotabato", 6.923, 125.191],
+  ["Talus, Sarangani", 6.434, 125.306],
+  ["Kalagangan, Bukidnon", 7.691, 125.39],
+  ["San Roque, Surigao del Sur", 7.916, 126.366],
+  ["Cabul-an, Bohol", 10.156, 124.045],
   ["General Santos", 6.113, 125.172],
   ["Bislig", 8.21, 126.32],
   ["Hong Kong", 22.3, 114.17],

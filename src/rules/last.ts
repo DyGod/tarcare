@@ -27,10 +27,11 @@ export interface Last {
 /** About 1 km. */
 const coarse = (degrees: number) => Math.round(degrees * 100) / 100;
 /**
- * Which places a search shows at the end of its list depends on the exact position. So only half of
- * them are kept, and none at the edge of its reach, unless it is the only one.
+ * Which places a search shows at the end of its list depends on the exact position. So only the first
+ * ones are kept, and none at the edge of its reach, unless it is the only one. With 9, which
+ * ones they are can point to a few streets in Manila, where hospitals stand close together.
  */
-const MOST_KEPT = 10;
+const MOST_KEPT = 8;
 const FARTHEST_KEPT_KM = REACH_KM - 1;
 
 /**

@@ -78,7 +78,7 @@ The pages change only with a deploy, so publishing from the admin leaves them be
 
 - the sample
 - not what the listings and `data/` say now, down to a street
-- another commit than the one that is checked out
+- other code than what is here now, in the commit or not yet in one
 - not the data of the database
 
 To go back to an older version, check out its commit and run `pnpm deploy:dev`. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.

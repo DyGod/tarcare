@@ -288,6 +288,45 @@ test("Nearest ER now outside the area leads to another place, then the ER", asyn
   await expect(marks(page)).toBeVisible();
 });
 
+test("a late position or answer changes nothing for someone who went back", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (found) => {
+      addEventListener("found", () => {
+        found({ coords: { latitude: 14.5605, longitude: 121.0765 } } as GeolocationPosition);
+      });
+    };
+  });
+  let asked = 0;
+  let answer = () => {};
+  await page.route("**/api/nearby", async (route) => {
+    asked += 1;
+    await new Promise<void>((done) => (answer = done));
+    await route.continue();
+  });
+  const find = () => page.evaluate(() => dispatchEvent(new Event("found")));
+  await page.goto("/");
+  await erButton(page).click();
+  await expect(page.getByText("Finding you")).toBeVisible();
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+  await find();
+
+  await erButton(page).click();
+  await expect(page.getByText("Finding you")).toBeVisible();
+  await find();
+  await expect.poll(() => asked).toBe(1);
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+  const arrived = page.waitForResponse("**/api/nearby");
+  answer();
+  await (await arrived).finished();
+  // The page has had time to show it.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+  await expect(startTitle(page)).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  expect(asked).toBe(1);
+});
+
 test("on a phone on its side, the ER needs no scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   await allowLocation(page, PASIG);

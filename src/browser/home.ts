@@ -593,7 +593,12 @@ onClick("#saved-again", () => {
   else follow();
 });
 onClick("#offer-last", () => {
-  go({ step: "last" }, "pushState");
+  if (savedLast()) go({ step: "last" }, "pushState");
+  else {
+    // They were cleared in another tab.
+    offerLast(null);
+    focusTitle("start");
+  }
 });
 // The sheet's own step gives way, so Back from the list does not open it again.
 prepareHmos({
