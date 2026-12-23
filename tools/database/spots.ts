@@ -48,13 +48,18 @@ function areaNames(rows: Row[]): (area: string) => string[] {
       for (const name of names) {
         const all = [...names, area];
         towns.set(`${plain(name)}, ${plain(area)}`, all);
-        // PhilHealth lists a hospital in "Cebu City" without a province.
-        if (tier === TIER.city) towns.set(plain(name), all);
+        // PhilHealth lists a hospital in "Cebu City" without a province. Only "Cebu" is the province.
+        // Of two cities with one name, the more important comes first.
+        const alone = plain(name);
+        if (tier === TIER.city && alone.endsWith(" CITY") && !towns.has(alone))
+          towns.set(alone, all);
       }
   return (area) => {
     // Such as "Ermita, Manila, Metro Manila", and "Lapu-Lapu City (Opon)".
     const parts = area.replace(/ \(.*?\)/g, "").split(", ");
-    return [area, ...(towns.get(parts.slice(-2).map(plain).join(", ")) ?? [])];
+    const all = [area, ...(towns.get(parts.slice(-2).map(plain).join(", ")) ?? [])];
+    // People add the word to tell "Quezon Province" from Quezon City.
+    return area.endsWith("Metro Manila") ? all : [...all, "Province"];
   };
 }
 
