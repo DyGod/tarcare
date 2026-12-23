@@ -69,12 +69,19 @@ Update the state in the pull request that changes it. Steps 3 to 10 can be built
 
 ## Hospital pages
 
-- `/hospitals/652/` is the page of place 652. A corrected name does not change it. Neither does a new list from PhilHealth, because `pnpm places` keeps the number that a place has.
+- `/hospitals/652/` is the page of place 652. A corrected name does not change it. Neither does a new list from PhilHealth, because `pnpm places` keeps the number that a place has and never uses one again.
 - Every place has a page, also one that is not on the map yet. That page says so, and offers a search on Google Maps in place of directions. A place whose position nobody has checked gets directions, and the page says that nobody checked it.
 - `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO.
 - `src/data/` reads `data/` and the file of listings that `LISTINGS` names. Without `LISTINGS` that is the made-up sample.
 
-The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. The build has a mark of its data in `built-from.json`. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. It refuses the sample, and pages that do not have the data of the database.
+The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
+
+- the sample
+- not what the listings and `data/` say now, down to a street
+- another commit than the one that is checked out
+- not the data of the database
+
+To go back to an older version, check out its commit and run `pnpm deploy:dev`. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.
 
 ## Turnstile
 
@@ -87,7 +94,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals. The page itself keeps the last results (`src/rules/last.ts`).
+`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`).
 
 To switch it off for everyone:
 

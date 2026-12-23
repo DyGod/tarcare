@@ -1,6 +1,6 @@
 # Scorecard
 
-How we score TarCare out of 100, and how we use the score to make it better. Nothing has been scored yet.
+How we score TarCare out of 100, and how we use the score to make it better. The first scores are at the end.
 
 ## Must pass
 
@@ -93,5 +93,12 @@ Stop when what is left costs more than it helps the person looking for a hospita
 
 ## Scores
 
-| Date | Commit | Accessible | Fast | Search | Easy | Code | Total |
-| ---- | ------ | ---------- | ---- | ------ | ---- | ---- | ----- |
+| Date       | Commit  | Accessible | Fast | Search | Easy | Code | Total |
+| ---------- | ------- | ---------- | ---- | ------ | ---- | ---- | ----- |
+| 2026-12-23 | e61cadb | 20         | 25   | 17     | 12.5 | 10   | 84.5  |
+
+2026-12-23, e61cadb:
+
+- Not measured, so 0 points: a screen reader (5), watching 5 people (6), and the two validators for structured data (3).
+- "Every wait, empty result and failure" got half (1.5 of 3). "Find other hospitals near here" said nothing while it looked up the hospital, and nothing when that failed. The commits right after this one fix it.
+- Cloudflare adds its own script to each page, about 10.5 KB. `pnpm budget` does not count it. With it, the live home page transfers 59.5 KB of the 60 KB.
