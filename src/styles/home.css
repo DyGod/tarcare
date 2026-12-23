@@ -243,6 +243,14 @@ footer * {
   white-space: nowrap;
 }
 
+/* A small screen has no room for the number of the nearest ER, and is most often a phone, which can
+   call it. */
+@media (width < 48rem) {
+  .risk [data-phone] {
+    display: none;
+  }
+}
+
 [data-checked]:not(:empty),
 [data-phone]:not(:empty),
 [data-page] {

@@ -273,6 +273,7 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const pinned = isPinned(er, places);
   fillWays(riskBox, er);
   find(".small-ways", HTMLElement, riskBox).hidden = !pinned;
+  find("[data-phone]", HTMLElement, riskBox).textContent = (pinned && er.phone?.show) || "";
   // On its own, the ER comes straight after the advice, so its name is not said twice.
   find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
     ? `${nameAndKm(er, shown)}${pinned ? "" : ", marked ER in the list"}.`

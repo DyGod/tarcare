@@ -58,8 +58,10 @@ async function refuseLocation(page: Page) {
 test("pins the nearest ER when it is closer than the first match", async ({ page }) => {
   await comeBack(page);
   await expect(near(page, "you")).toBeFocused();
+  // A computer may have nothing to call with, so there the number can be read.
+  const isWide = (page.viewportSize()?.width ?? 0) >= 768;
   await expect(near(page, "you")).toHaveAccessibleDescription(
-    new RegExp(`^${RISK} ${PASIG_ER}, 1\\.\\d\\skm\\.$`),
+    new RegExp(`^${RISK} ${PASIG_ER}, 1\\.\\d\\skm\\.${isWide ? " \\(02\\) \\d{4} \\d{4}" : ""}$`),
   );
   await expect(pin(page).getByRole("link", { name: `Directions to ${PASIG_ER}` })).toHaveAttribute(
     "href",
