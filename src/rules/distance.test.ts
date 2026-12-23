@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { distanceKm, formatKm } from "./distance.ts";
+import { distanceKm, formatKm, roundKm } from "./distance.ts";
 
 const cubao = { lat: 14.6195, lon: 121.0537 };
 
@@ -16,5 +16,8 @@ describe("shows a distance", () => {
     [12.34, "12.3\u00a0km"],
   ])("%f as %s", (km, shown) => {
     expect(formatKm(km)).toBe(shown);
+    // What is kept says no more than what was shown.
+    expect(formatKm(roundKm(km))).toBe(shown);
+    expect(roundKm(km)).toBeCloseTo(parseFloat(shown) / (shown.endsWith("km") ? 1 : 1000), 10);
   });
 });

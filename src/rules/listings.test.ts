@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatChecked, readListings } from "./listings.ts";
+import { formatDay, readListings } from "./listings.ts";
 
 const good = {
   place: 605,
@@ -11,12 +11,12 @@ const good = {
 
 test("leaves the year out of a date in this year", () => {
   const now = new Date("2026-12-23T04:00:00Z");
-  expect(formatChecked("2026-12-22", now)).toBe("22 Dec");
-  expect(formatChecked("2025-11-03", now)).toBe("3 Nov 2025");
+  expect(formatDay("2026-12-22", now)).toBe("22 Dec");
+  expect(formatDay("2025-11-03", now)).toBe("3 Nov 2025");
 });
 
 test("the year is the one in Manila, 8 hours ahead", () => {
-  expect(formatChecked("2026-12-22", new Date("2026-12-31T17:00:00Z"))).toBe("22 Dec 2026");
+  expect(formatDay("2026-12-22", new Date("2026-12-31T17:00:00Z"))).toBe("22 Dec 2026");
 });
 
 test("accepts a listing from each kind of source", () => {

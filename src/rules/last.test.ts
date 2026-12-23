@@ -1,0 +1,89 @@
+import { expect, test } from "vitest";
+import { formatSaved, isAnswerTo, readLast, toLast } from "./last.ts";
+import { findNearby, type FoundNearby, type Place } from "./nearby.ts";
+
+const at = { lat: 14.56051, lon: 121.07652 };
+const now = new Date("2026-12-22T13:40:00Z");
+const cubao = { name: "Cubao", area: "Quezon City, Metro Manila", kind: "place", ...at } as const;
+const place = (id: number, north: number): Place => ({
+  id,
+  name: `Place ${id}`,
+  kind: "hospital",
+  level: 1,
+  town: "Manila",
+  phone: { show: "(02) 8123 4567", dial: "+63281234567" },
+  lat: 14.5 + north,
+  lon: 121,
+  checked: id === 1 ? null : "2026-12-20",
+});
+const answer = findNearby(at, [place(1, 0.05), place(2, 0.1), place(3, 0.2)]) as FoundNearby;
+const saved = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+test("what is saved comes back, with the nearest ER, what it was for and when", () => {
+  const last = readLast(saved(toLast("maxicare", cubao, answer, now)));
+  expect(last).toMatchObject({
+    at: "2026-12-22T13:40:00.000Z",
+    hmo: "maxicare",
+    spot: { name: "Cubao", area: "Quezon City, Metro Manila" },
+    answer: { er: { id: 1 }, places: [{ id: 2 }, { id: 3 }] },
+  });
+});
+
+test("the position of the person is not saved, nor a distance more exact than was shown", () => {
+  const text = JSON.stringify([
+    toLast("maxicare", "here", answer, now),
+    toLast("maxicare", cubao, answer, now),
+  ]);
+  expect(text).not.toMatch(/14\.5605|121\.0765/);
+  for (const [, km = ""] of text.matchAll(/"km":([\d.]+)/g)) expect(km).toMatch(/^\d+(\.\d)?$/);
+});
+
+test("a search for only the ER saves only the ER", () => {
+  const last = toLast(null, "here", answer, now);
+  expect(last.answer.places).toEqual([]);
+  expect(readLast(saved(last))).toEqual(last);
+});
+
+const good = toLast("maxicare", cubao, answer, now);
+test.each([
+  null,
+  "",
+  [],
+  {},
+  { ...good, at: undefined },
+  { ...good, at: "last night" },
+  { ...good, hmo: "gone-hmo" },
+  { ...good, hmo: undefined },
+  { ...good, spot: null },
+  { ...good, spot: "there" },
+  { ...good, spot: { name: "Cubao" } },
+  { ...good, answer: null },
+  { ...good, answer: { ...answer, er: null } },
+  { ...good, answer: { ...answer, places: [{ ...answer.er, checked: "yesterday" }] } },
+  { ...good, answer: { covered: false, places: [], er: null, infirmary: null } },
+])("does not show broken or older data: %j", (value) => {
+  expect(readLast(value)).toBeNull();
+});
+
+test("an answer is only for the HMO and the place it was asked for", () => {
+  expect(isAnswerTo(good, "maxicare", cubao)).toBe(true);
+  expect(isAnswerTo(good, "philcare", cubao)).toBe(false);
+  expect(isAnswerTo(good, "maxicare", "here")).toBe(false);
+  expect(isAnswerTo(good, "maxicare", { ...cubao, area: "Cavite" })).toBe(false);
+  expect(isAnswerTo(toLast("maxicare", "here", answer, now), "maxicare", cubao)).toBe(false);
+});
+
+test("every answer has the nearest ER of its place", () => {
+  expect(isAnswerTo(good, null, cubao)).toBe(true);
+  expect(isAnswerTo(toLast(null, cubao, answer, now), "maxicare", cubao)).toBe(false);
+});
+
+test("when no place could be typed, only the HMO can differ", () => {
+  expect(isAnswerTo(good, "maxicare", null)).toBe(true);
+  expect(isAnswerTo(good, "philcare", null)).toBe(false);
+});
+
+test("says when it was saved, in Manila", () => {
+  expect(formatSaved("2026-12-22T13:40:00.000Z", now)).toBe("22 Dec, 9:40\u00a0pm");
+  expect(formatSaved("2025-12-22T16:05:00.000Z", now)).toBe("23 Dec 2025, 12:05\u00a0am");
+});

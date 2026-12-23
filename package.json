@@ -11,7 +11,7 @@
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm knip && pnpm test && pnpm build && pnpm budget",
     "format": "prettier --write .",
     "format:check": "prettier --check --log-level warn .",
-    "typecheck": "wrangler types && tsc && astro check --tsconfig src/tsconfig.json --minimumFailingSeverity hint && tsc -p worker",
+    "typecheck": "wrangler types && tsc && astro check --tsconfig src/tsconfig.json --minimumFailingSeverity hint && tsc -p src/offline && tsc -p worker",
     "lint": "eslint --max-warnings 0 .",
     "knip": "knip --no-progress",
     "test": "vitest run",
@@ -21,7 +21,7 @@
     "dev": "pnpm build && pnpm db:local && wrangler dev",
     "build": "astro build",
     "lint:css": "stylelint --max-warnings 0 \"src/**/*.css\"",
-    "budget": "node tools/budget/first-load.ts",
+    "budget": "node tools/built/first-load.ts",
     "e2e": "playwright test",
     "deploy:dev": "pnpm check && pnpm db:dev && wrangler deploy --env dev",
     "db:dev": "mkdir -p .cache && node tools/database/seed.ts --unchecked admin/data/listings.json > .cache/places.sql && wrangler d1 migrations apply DB --remote --env dev && node tools/database/load-spots.ts --remote --env dev && wrangler d1 execute DB --remote --env dev --yes --file .cache/places.sql",
@@ -37,6 +37,11 @@
     "*.css": [
       "stylelint --fix --max-warnings 0",
       "prettier --write"
+    ]
+  },
+  "knip": {
+    "entry": [
+      "src/offline/{on,off}.ts"
     ]
   },
   "devDependencies": {

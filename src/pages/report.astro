@@ -2,6 +2,7 @@
 import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import PlaceSheet from "../components/PlaceSheet.astro";
+import Unstarted from "../components/Unstarted.astro";
 import { HMOS } from "../rules/hmos.ts";
 import { HOW, SUPPORT } from "../rules/report.ts";
 import "../styles/sheets.css";
@@ -28,7 +29,9 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
             and how you heard it.
           </p>
         </noscript>
-        <form class="needs-script" id="report" method="post" autocomplete="off" novalidate>
+        <Unstarted>
+          <p slot="otherwise">Or write to <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.</p>
+        <form id="report" method="post" autocomplete="off" novalidate>
           <div>
             <button
               type="button"
@@ -103,6 +106,7 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
           <button type="submit" class="act solid" id="report-send">Send report</button>
           <p class="problem" id="form-problem" role="status"></p>
         </form>
+        </Unstarted>
       </div>
       <section id="sent" aria-labelledby="sent-title" hidden>
         <h2 id="sent-title" tabindex="-1">Thank you. We have your report.</h2>

@@ -27,10 +27,6 @@ import { SUPPORT } from "../rules/report.ts";
         "Checked 22 Dec" is the last day we saw or heard that the hospital lists that HMO. It may have
         changed since then.
       </p>
-      <p>
-        The HMO you pick is kept only on this phone, so that you do not have to pick it again. We use
-        it to find hospitals and keep no copy.
-      </p>
       <h2>Hospitals and distances</h2>
       <p>
         Some hospitals are missing, and a phone number or map position can be wrong. Distances are in
@@ -42,6 +38,22 @@ import { SUPPORT } from "../rules/report.ts";
         you type. Your browser remembers the place you chose until you close the tab, so that you
         can refresh or go back.
       </p>
+      <h2>What stays on this phone</h2>
+      <ul class="points">
+        <li>The HMO you pick, so that you do not have to pick it again.</li>
+        <li>
+          Your last results, for when you have no signal. They come with the time, the HMO, and the name
+          of the place you typed or "my location". Your exact location is not in them, but the distances
+          to the hospitals are.
+        </li>
+        <li>A copy of this site, so that it opens without a signal. It says nothing about you.</li>
+      </ul>
+      <p>
+        We use your HMO to find hospitals and keep no copy ourselves. If other people use this phone,
+        you can clear your HMO and your last results.
+      </p>
+      <button type="button" class="act" id="clear" hidden>Clear my HMO and last results</button>
+      <p id="cleared" role="status"></p>
       <h2>Reports</h2>
       <p>
         When you <a href="/report/">report a change</a>, we keep what you filled in and the time it
@@ -73,4 +85,7 @@ import { SUPPORT } from "../rules/report.ts";
       </p>
     </div>
   </main>
+  <script>
+    import "../browser/terms.ts";
+  </script>
 </Layout>

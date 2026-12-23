@@ -1,4 +1,5 @@
 import { hmoOf } from "../rules/hmos.ts";
+import { readLast, type Last } from "../rules/last.ts";
 import { isObject } from "../rules/nearby.ts";
 
 const HMO = "hmo";
@@ -17,6 +18,33 @@ export function saveHmo(id: string) {
     localStorage.setItem(HMO, id);
   } catch {
     // Storage can be blocked or full. The choice then lasts until the tab is closed.
+  }
+}
+
+const LAST = "last";
+
+export function savedLast(): Last | null {
+  try {
+    return readLast(JSON.parse(localStorage.getItem(LAST) ?? "null"));
+  } catch {
+    return null;
+  }
+}
+
+export function saveLast(last: Last) {
+  try {
+    localStorage.setItem(LAST, JSON.stringify(last));
+  } catch {
+    // An older answer may stay. It says itself when it came and what it was for.
+  }
+}
+
+/** Forgets everything about the person that outlives the tab. */
+export function forget() {
+  try {
+    for (const key of [HMO, LAST]) localStorage.removeItem(key);
+  } catch {
+    // Storage is blocked, so there was nothing.
   }
 }
 

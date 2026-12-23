@@ -4,6 +4,7 @@ import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import PlaceSheet from "../components/PlaceSheet.astro";
 import Sheet from "../components/Sheet.astro";
+import Unstarted from "../components/Unstarted.astro";
 import Ways from "../components/Ways.astro";
 import Tarsier from "../components/tarsier.svg";
 import { HMOS } from "../rules/hmos.ts";
@@ -26,6 +27,17 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <span><b id="asked-hmo"></b> <span id="asked-near"></span></span>
         <span class="change">Change<span class="unseen">&nbsp;HMO or place</span><Icon name="change" size={24} /></span>
       </button>
+      <div class="notice saved" id="saved">
+        <div id="saved-text">
+          <p>
+            <strong id="saved-why"></strong>{" "}
+            These are the last results saved on this phone. <span id="saved-at"></span>
+          </p>
+          <p id="saved-other"></p>
+        </div>
+        <button type="button" class="act" id="saved-again">Try again</button>
+        <a class="tap" href={googleMaps} target="_blank" rel="noopener">Search Google Maps</a>
+      </div>
       <div class="notice risk" id="risk">
         <Icon name="er" size={40} />
         <p id="risk-text">
@@ -49,7 +61,11 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <h2 id="start-title" tabindex="-1">Find the nearest hospital that lists your HMO</h2>
         <p>In Luzon, Cebu and Davao, with directions and phone numbers.</p>
       </div>
-      <div class="form needs-script">
+      <Unstarted>
+        <a class="act" href={googleMaps} target="_blank" rel="noopener" slot="otherwise">
+          <Icon name="route" size={24} />Search Google Maps
+        </a>
+      <div class="form">
         <button type="button" class="pick" id="my-hmo" aria-haspopup="dialog">
           <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
           <span><small>My HMO</small> <b>Choose</b></span>
@@ -67,6 +83,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           <Icon name="hospital" size={30} />Show hospitals
         </button>
       </div>
+      </Unstarted>
       <noscript>
         <div class="card">
           <p>TarCare needs JavaScript to find hospitals near you.</p>

@@ -1,0 +1,454 @@
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  allowLocation,
+  chooseHmo,
+  comeBack,
+  expectNothingCutOff,
+  expectSound,
+  near,
+  PASIG,
+  PASIG_ER,
+  startTitle,
+  useMyLocation,
+} from "./page.ts";
+
+const bar = (page: Page) => page.locator("#saved");
+const again = (page: Page) => page.getByRole("button", { name: "Try again" });
+const title = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+const OLD_HERE = "Maxicare near where you were";
+/** Until the site is on the phone. */
+const kept = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+const storage = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
+
+async function searchThenLoseSignal(page: Page) {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  await kept(page);
+  await page.context().setOffline(true);
+}
+
+test("without a signal, opening and refreshing show the last results, when and for what", async ({
+  page,
+}) => {
+  await searchThenLoseSignal(page);
+  for (const open of [() => page.goto("/"), () => page.reload()]) {
+    await open();
+    await expect(title(page, OLD_HERE)).toBeFocused();
+    await expect(bar(page)).toContainText(
+      /^\s*No connection\. These are the last results saved on this phone\. Saved \d+ \w+, \d+:\d\d\s[ap]m\./,
+    );
+    await expect(page.locator("#saved-other")).toBeHidden();
+  }
+  await expect(title(page, OLD_HERE)).toHaveAccessibleDescription(/^No connection\..+nearest ER/);
+  await expect(page.getByText("Distances are from where you were then.")).toBeVisible();
+  const er = page.locator("#risk");
+  await expect(er).toContainText(/Rizal Medical Center, 1\.\d\skm from where you were\./);
+  await expect(er.getByRole("link", { name: `Call ${PASIG_ER}` })).toHaveAttribute("href", /^tel:/);
+  expect(
+    await page
+      .locator("#places")
+      .getByRole("link", { name: /^Call / })
+      .count(),
+  ).toBeGreaterThan(3);
+  await expect(bar(page).getByRole("link", { name: "Search Google Maps" })).toBeVisible();
+  await expectSound(page);
+
+  await page.context().setOffline(false);
+  await page.keyboard.press("Shift+Tab");
+  await again(page).press("Enter");
+  await expect(near(page, "you")).toBeFocused();
+  await expect(bar(page)).toBeHidden();
+});
+
+test("the position is not kept, and the API is not in the saved site", async ({ page }) => {
+  await searchThenLoseSignal(page);
+  const all = await storage(page);
+  expect(all).toContain(PASIG_ER);
+  expect(all).not.toMatch(/14\.5605|121\.0765/);
+  const files = await page.evaluate(async () => {
+    const found = [];
+    for (const name of await caches.keys())
+      for (const { url } of await (await caches.open(name)).keys())
+        found.push(new URL(url).pathname);
+    return found;
+  });
+  expect(files).toEqual(expect.arrayContaining(["/", "/report/", "/terms/"]));
+  expect(files.filter((file) => !/^\/(_astro\/.+|report\/|terms\/)?$/.test(file))).toEqual([]);
+});
+
+test("saved results for another HMO or place are not passed off as the answer", async ({
+  page,
+}) => {
+  await searchThenLoseSignal(page);
+  await page.goto("/");
+  await page.locator("#asked").click();
+  await page.getByRole("button", { name: /^My HMO/ }).click();
+  await page.locator("#which").getByRole("button", { name: "PhilCare" }).click();
+  await expect(title(page, OLD_HERE)).toBeVisible();
+  await expect(bar(page)).toContainText(
+    "You asked for PhilCare near you. Nothing is saved for that.",
+  );
+  await expect(page.locator("#asked")).toContainText("Maxicare near where you were");
+  await expectSound(page);
+
+  // The nearest ER is in every answer.
+  await page.locator("#asked").click();
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await expect(title(page, "Nearest ER near where you were")).toBeFocused();
+  await expect(page.locator("#places > li")).toHaveCount(1);
+  await expect(page.locator("#places")).toContainText(PASIG_ER);
+  await expect(page.locator("#places")).not.toContainText("Checked");
+  await expect(page.locator("#saved-other")).toBeHidden();
+  await expectSound(page);
+});
+
+test("a typed place keeps its name, and the last results open from the place sheet", async ({
+  page,
+}) => {
+  await chooseHmo(page);
+  const box = page.getByRole("textbox", { name: "Type a place" });
+  await box.fill("cubao");
+  await page.locator("#spots button").first().click();
+  await expect(near(page, "Cubao")).toBeVisible();
+  await kept(page);
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(title(page, "Maxicare near Cubao")).toBeFocused();
+  await expect(page.locator("#saved-other")).toBeHidden();
+
+  // On a new visit no place can be found, because that needs a signal too.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Show hospitals" }).click();
+  await box.fill("quiapo");
+  const last = page.getByRole("button", { name: "Show the last results" });
+  await expect(last).toBeVisible();
+  await expectSound(page);
+  await last.press("Enter");
+  await expect(title(page, "Maxicare near Cubao")).toBeFocused();
+  await expect(bar(page)).toBeVisible();
+  await again(page).click();
+  await expect(box).toBeVisible();
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+});
+
+test("when the phone cannot be found and has no signal, the last results still show", async ({
+  page,
+}) => {
+  await searchThenLoseSignal(page);
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (_, fail) => {
+      fail?.({ code: 2, message: "" } as GeolocationPositionError);
+    };
+  });
+  await page.goto("/");
+  await expect(title(page, OLD_HERE)).toBeVisible();
+});
+
+test("our own fault also shows the last results, and does not blame the signal", async ({
+  page,
+}) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  await page.route("**/api/nearby", (route) => route.fulfill({ status: 500, body: "Down" }));
+  await page.goto("/");
+  await expect(title(page, OLD_HERE)).toBeVisible();
+  await expect(bar(page)).toContainText("Something went wrong. These are the last results");
+});
+
+for (const [what, broken] of Object.entries({
+  nothing: null,
+  "half a file": '{"at":"2026-12-22T1',
+  "data from another version": '{"at":"2026-12-22T13:40:00Z","hmo":"maxicare","places":[]}',
+}))
+  test(`with ${what} saved, it still explains and offers the next step`, async ({ page }) => {
+    await searchThenLoseSignal(page);
+    await page.evaluate((value) => {
+      if (value === null) localStorage.removeItem("last");
+      else localStorage.setItem("last", value);
+    }, broken);
+    await page.goto("/");
+    await expect(title(page, "No connection")).toBeFocused();
+    await expect(again(page)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
+    await expect(bar(page)).toBeHidden();
+  });
+
+test("with storage full or blocked, a search works, and no signal is explained", async ({
+  page,
+}) => {
+  await allowLocation(page, PASIG);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await chooseHmo(page);
+  await useMyLocation(page);
+  await expect(near(page, "you")).toBeVisible();
+  await kept(page);
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(title(page, "No connection")).toBeFocused();
+});
+
+test("the terms say what is kept, and clear it", async ({ page }) => {
+  await searchThenLoseSignal(page);
+  await page.goto("/terms/");
+  await expect(title(page, "What stays on this phone")).toBeVisible();
+  await expectSound(page);
+  await page.getByRole("button", { name: "Clear my HMO and last results" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText("Cleared.");
+  expect(
+    await page.evaluate(() => ["hmo", "last"].map((key) => localStorage.getItem(key))),
+  ).toEqual([null, null]);
+  await expectSound(page);
+});
+
+test("saved results fit a small screen with text at twice the size", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await searchThenLoseSignal(page);
+  await page.goto("/");
+  await expect(title(page, OLD_HERE)).toBeVisible();
+  for (const size of ["150%", "200%"]) {
+    await page.evaluate((text) => (document.documentElement.style.fontSize = text), size);
+    await expectNothingCutOff(page);
+    const text = await bar(page).locator("p").first().boundingBox();
+    expect(text?.width).toBeGreaterThan(150);
+    await expectSound(page);
+  }
+});
+
+test("a missing file is not kept as missing", async ({ request }) => {
+  const headers = (await request.get("/_astro/not-there-yet.js")).headers();
+  expect(headers["cache-control"]).toBe("no-store");
+});
+
+/** A copy of the built site on a server that can lose its signal, be slow, or get a new version. */
+const deployed = test.extend<{ site: Site }>({
+  site: async ({ baseURL }, use) => {
+    const folder = mkdtempSync(join(tmpdir(), "site-"));
+    const old = join(folder, "old");
+    cpSync("dist", old, { recursive: true });
+    const site: Site = {
+      url: "",
+      folder,
+      files: old,
+      down: false,
+      slow: 0,
+      missing: null,
+      asked: [],
+    };
+    const types: Record<string, string> = {
+      ".html": "text/html",
+      ".js": "text/javascript",
+      ".css": "text/css",
+      ".woff2": "font/woff2",
+    };
+    const server = createServer((request, response) => {
+      void (async () => {
+        const path = new URL(request.url ?? "", "http://site").pathname;
+        if (site.down) return request.destroy();
+        site.asked.push(path);
+        if (path.startsWith("/api/")) {
+          const chunks: Buffer[] = [];
+          for await (const chunk of request) chunks.push(chunk as Buffer);
+          const answer = await fetch(new URL(path, baseURL), {
+            method: "POST",
+            body: Buffer.concat(chunks),
+          });
+          return response.writeHead(answer.status).end(await answer.text());
+        }
+        const file = path.endsWith("/") ? `${path}index.html` : path;
+        if (extname(file) === ".html") await new Promise((done) => setTimeout(done, site.slow));
+        try {
+          if (site.missing?.test(path)) throw new Error("Not there yet");
+          const body = readFileSync(join(site.files, file));
+          return response
+            .writeHead(200, { "Content-Type": types[extname(file)], "Cache-Control": "no-cache" })
+            .end(body);
+        } catch {
+          return response.writeHead(404, { "Cache-Control": "no-store" }).end();
+        }
+      })();
+    });
+    await new Promise<void>((done) => server.listen(0, done));
+    site.url = `http://localhost:${(server.address() as AddressInfo).port}/`;
+    await use(site);
+    server.closeAllConnections();
+    server.close();
+    rmSync(folder, { recursive: true });
+  },
+});
+interface Site {
+  url: string;
+  folder: string;
+  files: string;
+  down: boolean;
+  slow: number;
+  missing: RegExp | null;
+  asked: string[];
+}
+
+/** The same site with other words and other file names, as after a deploy. */
+function newVersion({ folder, files }: Site) {
+  const next = join(folder, "new");
+  cpSync(files, next, { recursive: true });
+  for (const file of globSync("**/*.{html,js,css}", { cwd: next })) {
+    const text = readFileSync(join(next, file), "utf8")
+      .replace(/\.([\w-]{8})\.(js|css|woff2)/g, ".new-$1.$2")
+      .replace(/VERSION = "/, "$&new-")
+      .replace("Find the nearest hospital that lists", "New: the nearest hospital that lists");
+    writeFileSync(join(next, file), text);
+  }
+  for (const file of globSync("_astro/*", { cwd: next }))
+    renameSync(join(next, file), join(next, file.replace(/\.([\w-]{8})\.(\w+)$/, ".new-$1.$2")));
+  return next;
+}
+const isNew = (page: Page) => expect(page.getByRole("heading", { name: /^New: / })).toBeVisible();
+const isOld = (page: Page) => expect(startTitle(page)).toBeVisible();
+/** The buttons work, so the script is there and fits the page. */
+async function expectAlive(page: Page) {
+  await page.getByRole("button", { name: "Show hospitals" }).click();
+  await expect(page.getByRole("dialog", { name: "Which HMO?" })).toBeVisible();
+}
+const versions = (page: Page) => page.evaluate(() => caches.keys());
+async function expectNewKept(page: Page) {
+  const isKept = () =>
+    page.evaluate(async () => {
+      const next = (await caches.keys()).find((name) => name.startsWith("new-"));
+      return Boolean(next && (await caches.match("/", { cacheName: next })));
+    });
+  await expect.poll(isKept, { timeout: 15_000 }).toBe(true);
+  // Then it takes over from the old one.
+  await page.waitForTimeout(500);
+}
+
+deployed(
+  "while a script is not there yet, the page says so and offers a way on",
+  async ({ page, site }) => {
+    await page.goto(site.url);
+    await kept(page);
+    site.files = newVersion(site);
+    site.missing = /\.new-.+\.js$/;
+    for (const [address, other] of [
+      ["", "Search Google Maps"],
+      ["report/", "support@tarcare.com"],
+    ] as const) {
+      await page.goto(site.url + address);
+      await expect(page.getByText("This page did not start.")).toBeVisible({ timeout: 8_000 });
+      await expect(page.locator(".unstarted").getByRole("link", { name: other })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Show hospitals|Send report/ })).toBeHidden();
+      await expectSound(page);
+    }
+    // The saved site is still the whole old one.
+    site.down = true;
+    await page.goto(site.url);
+    await isOld(page);
+    await expectAlive(page);
+
+    site.down = false;
+    await page.goto(site.url);
+    await isNew(page);
+    site.missing = null;
+    await page.getByRole("link", { name: "Load it again" }).click({ timeout: 8_000 });
+    await expectAlive(page);
+    await expect(page.getByText("This page did not start.")).toBeHidden();
+  },
+);
+
+deployed.describe("on any screen", () => {
+  // One of these builds the site, and two builds at once break each other.
+  deployed.skip(({ viewport }) => (viewport?.width ?? 0) > 1_000, "The phone has done it.");
+
+  deployed(
+    "a deploy shows on the next visit, and then also without a signal",
+    async ({ page, site }) => {
+      await page.goto(site.url);
+      await kept(page);
+      site.files = newVersion(site);
+      await page.goto(site.url);
+      await isNew(page);
+      await expectAlive(page);
+      await expectNewKept(page);
+      site.down = true;
+      await page.goto(site.url);
+      await isNew(page);
+      await expectAlive(page);
+      await page.goto(`${site.url}report`);
+      await expect(page.getByRole("heading", { name: "Report a change" })).toBeVisible();
+    },
+  );
+
+  deployed(
+    "a very slow signal opens the saved page, and the next version still comes",
+    async ({ page, site }) => {
+      await page.goto(site.url);
+      await kept(page);
+      site.files = newVersion(site);
+      site.slow = 4_500;
+      await page.goto(site.url, { timeout: 4_000 });
+      await isOld(page);
+      await expectAlive(page);
+      await expectNewKept(page);
+      await page.goto(site.url, { timeout: 5_000 });
+      await isNew(page);
+      await expectAlive(page);
+    },
+  );
+
+  deployed(
+    "a page of another version is not saved with the wrong files",
+    async ({ page, site }) => {
+      await page.goto(site.url);
+      await kept(page);
+      const next = newVersion(site);
+      // The service worker is new, and the pages are still old.
+      cpSync(join(next, "sw.js"), join(site.files, "sw.js"));
+      cpSync(join(next, "_astro"), join(site.files, "_astro"), { recursive: true });
+      site.asked = [];
+      await page.goto(site.url);
+      await expect.poll(() => site.asked.filter((path) => path === "/report/").length).toBe(1);
+      await page.waitForTimeout(500);
+      expect((await versions(page)).filter((one) => one.startsWith("new-"))).toEqual([]);
+      site.down = true;
+      await page.goto(site.url);
+      await isOld(page);
+      await expectAlive(page);
+    },
+  );
+
+  deployed("one deploy switches saving off for everyone", async ({ page, site }) => {
+    await page.goto(site.url);
+    await kept(page);
+    const off = join(site.folder, "off");
+    execFileSync("pnpm", ["exec", "astro", "build", "--outDir", off], {
+      env: { ...process.env, OFFLINE: "off" },
+      stdio: "ignore",
+    });
+    site.files = off;
+    await page.goto(site.url);
+    await expect.poll(() => versions(page)).toEqual([]);
+    await expect
+      .poll(() =>
+        page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
+      )
+      .toBe(0);
+    await page.goto(site.url);
+    await expectAlive(page);
+  });
+});

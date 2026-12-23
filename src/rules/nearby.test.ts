@@ -161,6 +161,13 @@ test("accepts what the API sends and refuses anything else", () => {
   expect(isNearbyAnswer({ error: "Down" })).toBe(false);
   const undated = { ...place(1, 0.1), km: 1, checked: undefined };
   expect(isNearbyAnswer({ ...good, places: [undated] })).toBe(false);
+  for (const wrong of [
+    { kind: "clinic" },
+    { level: "1" },
+    { phone: "(02) 8123 4567" },
+    { phone: { show: "(02) 8123 4567" } },
+  ])
+    expect(isNearbyAnswer({ ...good, places: [{ ...er, ...wrong }] })).toBe(false);
 });
 
 test("an infirmary is never labelled as a hospital level", () => {

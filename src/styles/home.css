@@ -126,6 +126,47 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   grid-column: 1 / -1;
 }
 
+.saved {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--gap);
+  background: var(--plum);
+  color: var(--white);
+}
+
+.saved strong {
+  font-weight: 800;
+}
+
+/* The button stands beside the first of the two texts. */
+#saved-text {
+  display: contents;
+}
+
+#saved-at {
+  display: block;
+}
+
+#saved-other {
+  grid-area: 2 / 1 / auto / -1;
+  margin-top: var(--gap-small);
+}
+
+.saved .act {
+  grid-area: 1 / 2;
+  width: auto;
+  border: 0;
+  color: var(--plum);
+}
+
+.saved .tap {
+  grid-row: 3;
+  justify-self: start;
+}
+
+.saved :focus-visible {
+  outline-color: var(--white);
+}
+
 .risk {
   background: var(--red);
   color: var(--white);
@@ -264,6 +305,21 @@ h3 {
   .ways {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* No room for a button beside the text. */
+@container (width < 16rem) {
+  .saved {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-small);
+  }
+
+  .saved .act,
+  .saved .tap,
+  #saved-other {
+    grid-area: auto;
+    margin: 0;
   }
 }
 
