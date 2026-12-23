@@ -141,7 +141,10 @@ function show(name: keyof typeof screens, shown: Shown | null = null) {
   // These stand before the title, where a screen reader starts.
   const notices = [savedBox, riskBox, closerBox].filter((box) => !box.hidden);
   titleOf(name).setAttribute("aria-describedby", notices.map(({ id }) => `${id}-text`).join(" "));
-  find("#perch", HTMLElement).hidden = name === "results";
+  // The tarsier explains that nothing matched.
+  const isNoMatch = Boolean(shown?.hmo) && !shown?.answer.places.every(isMatch);
+  find("main", HTMLElement).classList.toggle("no-match", name === "results" && isNoMatch);
+  find("#perch", HTMLElement).hidden = name === "results" && !isNoMatch;
   document.body.classList.toggle("looking", name === "wait");
   scrollTo(0, 0);
   settle();

@@ -970,6 +970,7 @@ test("a double click on a pin only chooses it, and the card of the ER is red", a
 });
 
 const risk = (page: Page) => page.locator("#risk");
+const tarsier = (page: Page) => page.locator("#perch");
 
 for (const [width, height, stays] of [
   [360, 740, true],
@@ -1045,3 +1046,36 @@ test("the pin and the card of an ER in the list say its number", async ({ page }
   await erPin(page).click();
   await expect(chosen(page).locator(".num")).toHaveText("2");
 });
+
+test("the tarsier only comes to a list without a match", async ({ page }) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  await expect(tarsier(page)).toBeHidden();
+});
+
+/** How far down the first hospital was before the tarsier came to these lists. */
+for (const [where, at, width, height, limit] of [
+  ["El Nido", NORTH_OF_EL_NIDO, 360, 740, 769],
+  ["El Nido", NORTH_OF_EL_NIDO, 768, 1024, 480],
+  ["El Nido", NORTH_OF_EL_NIDO, 1280, 800, 213],
+  ["Cauayan", CAUAYAN, 360, 740, 494],
+  ["Cauayan", CAUAYAN, 768, 1024, 357],
+  ["Cauayan", CAUAYAN, 1280, 800, 213],
+] as const)
+  test(`in ${where} on ${width} by ${height}, the tarsier pushes nothing down`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await comeBack(page, at);
+    await expect(page.getByRole("heading", { name: /^No Maxicare hospital/ })).toBeVisible();
+    await expect(tarsier(page)).toBeInViewport({ ratio: 1 });
+    await expect(tarsier(page)).toHaveAttribute("aria-hidden", "true");
+    await expect(tarsier(page)).toHaveCSS("pointer-events", "none");
+    expect(await topOf(rows(page).first())).toBeLessThanOrEqual(limit);
+    const sits = await box(tarsier(page));
+    for (const other of await boxes(page.locator("#risk, #closer:visible, header h1")))
+      expect(touch(sits, other)).toBe(false);
+    await show(page).click();
+    await isDrawn(page);
+    await expect(tarsier(page)).toBeHidden();
+  });
