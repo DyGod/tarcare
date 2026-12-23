@@ -138,6 +138,24 @@ test("a tap beside the sheet closes it, and a tap between two buttons does not",
   await expect(startTitle(page)).toBeVisible();
 });
 
+test("selecting what was typed does not close the sheet", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "My place Choose" }).click();
+  await expect(page.locator(".settling")).toHaveCount(0);
+  const input = placeSheet(page).getByRole("textbox");
+  await input.fill("Pasig");
+  const box = await input.boundingBox();
+  if (!box) throw new Error("The text box has no size.");
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(2, box.y + box.height / 2, { steps: 3 });
+  await page.mouse.up();
+  // Closing goes one step back, which takes a moment.
+  await page.waitForTimeout(300);
+  await expect(input).toHaveValue("Pasig");
+  await expect(placeSheet(page)).toBeVisible();
+});
+
 for (const gap of [150, 300])
   test(`a double tap ${gap} ms apart chooses nothing on what just opened`, async ({ page }) => {
     await allowLocation(page, PASIG);
