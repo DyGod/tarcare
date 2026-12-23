@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const CUBAO = { latitude: 14.6195, longitude: 121.0537 };
+// Pasig City Hall
+const PASIG = { latitude: 14.5605, longitude: 121.0765 };
 const ILOILO = { latitude: 10.7202, longitude: 122.5621 };
 
 async function allowLocation(page: Page, geolocation: { latitude: number; longitude: number }) {
@@ -22,7 +23,7 @@ async function expectSound(page: Page) {
 }
 
 test("shows the nearest places, with directions and a number to call", async ({ page }) => {
-  await allowLocation(page, CUBAO);
+  await allowLocation(page, PASIG);
   const problems: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
@@ -55,7 +56,7 @@ test("shows the nearest places, with directions and a number to call", async ({ 
 });
 
 test("fits a small screen with text at twice the size", async ({ page }) => {
-  await allowLocation(page, CUBAO);
+  await allowLocation(page, PASIG);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
@@ -65,19 +66,36 @@ test("fits a small screen with text at twice the size", async ({ page }) => {
   await expectSound(page);
 });
 
+test("lists the hospitals around Pasig City Hall", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await page.goto("/");
+  await useMyLocation(page);
+  const names = page.locator("#places h3");
+  await expect(names.first()).toHaveText("Rizal Medical Center");
+  await expect(names.filter({ hasText: "Pasig City General Hospital" })).toBeVisible();
+});
+
+test("the terms say what a missing HMO means", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { name: "Terms", level: 1 })).toBeVisible();
+  await expect(page.getByText("It does not mean the hospital refuses it.")).toBeVisible();
+  await expectSound(page);
+});
+
 test("never puts the location in an address", async ({ page }) => {
-  await allowLocation(page, CUBAO);
+  await allowLocation(page, PASIG);
   const addresses: string[] = [];
   page.on("request", (request) => addresses.push(request.url()));
   await page.goto("/");
   await useMyLocation(page);
   await expect(page.getByRole("heading", { name: "Nearest to you" })).toBeVisible();
-  expect(addresses.filter((address) => /14\.6|121\.0/.test(address))).toEqual([]);
-  expect(page.url()).not.toMatch(/14\.6|121\.0/);
+  expect(addresses.filter((address) => /14\.56|121\.07/.test(address))).toEqual([]);
+  expect(page.url()).not.toMatch(/14\.56|121\.07/);
 });
 
 test("goes back to the start, and a refresh keeps the list", async ({ page }) => {
-  await allowLocation(page, CUBAO);
+  await allowLocation(page, PASIG);
   await page.goto("/");
   await useMyLocation(page);
   await expect(page.getByRole("heading", { name: "Nearest to you" })).toBeVisible();
@@ -104,7 +122,7 @@ test("says so outside the area", async ({ page }) => {
 });
 
 test("can try again after the signal drops", async ({ page }) => {
-  await allowLocation(page, CUBAO);
+  await allowLocation(page, PASIG);
   await page.route("**/api/nearby", (route) => route.abort());
   await page.goto("/");
   await useMyLocation(page);

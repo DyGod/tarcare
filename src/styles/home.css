@@ -1,36 +1,3 @@
-.scene {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background: var(--land);
-  color: var(--sketch);
-}
-
-.scene .w {
-  fill: var(--land);
-}
-
-.scene svg {
-  width: 100%;
-  height: 100%;
-}
-
-.page {
-  display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr);
-  gap: var(--gap);
-  max-width: 30rem;
-  min-height: 100svh;
-  margin: 0 auto;
-  padding: max(var(--gap), env(safe-area-inset-top)) var(--gap)
-    max(var(--gap), env(safe-area-inset-bottom));
-}
-
-h1 {
-  padding: var(--gap-small);
-  font-size: var(--text-brand);
-}
-
 h2 {
   font-size: var(--text-title);
   letter-spacing: -0.02em;
@@ -54,29 +21,9 @@ main:has(#results:not([hidden])) {
   height: auto;
 }
 
-.card,
-.list {
-  border-radius: var(--round);
-  background: var(--white);
-  box-shadow: var(--lift);
-}
-
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap);
-  padding: var(--gap-big);
-}
-
 .card .small,
 .list > .small {
   color: var(--soft);
-}
-
-footer {
-  padding: var(--gap-small) var(--gap);
-  border-radius: var(--round-small);
-  background: var(--land);
 }
 
 .back {

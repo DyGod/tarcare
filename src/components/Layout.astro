@@ -1,0 +1,40 @@
+---
+import font from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/page.css";
+import Scene from "./scene.svg";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true"><Scene /></div>
+    <div class="page">
+      <slot />
+      <footer class="small">
+        <p>TarCare is not an HMO, a hospital or a government service. <a href="/terms/">Terms</a></p>
+        <p>
+          Hospital locations ©{" "}
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+        </p>
+      </footer>
+    </div>
+    <slot name="after" />
+  </body>
+</html>
