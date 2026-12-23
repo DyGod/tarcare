@@ -36,12 +36,14 @@ h1,
 h2,
 h3,
 p,
-ol {
+ol,
+ul {
   margin: 0;
   padding: 0;
 }
 
-ol {
+ol,
+ul {
   list-style: none;
 }
 
@@ -192,8 +194,12 @@ svg {
   fill: none;
 }
 
+.solid .red-line {
+  stroke: currentcolor;
+}
+
 @media (scripting: none) {
   .needs-script {
-    display: none;
+    display: none !important;
   }
 }

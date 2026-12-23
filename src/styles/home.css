@@ -1,19 +1,18 @@
 h2 {
   font-size: var(--text-title);
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 main {
-  align-self: end;
-}
-
-main:has(#results:not([hidden])) {
-  align-self: start;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
 }
 
 .perch {
   width: min(12rem, 100%);
-  margin: 0 auto -2px;
+  margin: auto auto -2px;
 }
 
 .perch svg {
@@ -21,34 +20,150 @@ main:has(#results:not([hidden])) {
   height: auto;
 }
 
+@media (max-height: 45rem) {
+  .perch {
+    width: min(9rem, 100%);
+  }
+}
+
+/* The tarsier looks at what is still to be answered. */
+.look {
+  transition: transform 0.25s;
+}
+
+main:has(#my-hmo.filled) .look {
+  transform: translate(-2px, 3px);
+}
+
+main:has(#my-hmo.filled):has(#my-place.filled) .look {
+  transform: translate(2px, 5px);
+}
+
 .card .small,
 .list .small {
   color: var(--soft);
 }
 
-.moves {
+/* The title goes above the tarsier, who sits on the form. */
+#start {
+  display: contents;
+}
+
+.intro {
+  display: grid;
+  gap: var(--gap-small);
+  margin-bottom: var(--gap-big);
+  padding: 0 var(--gap-small);
+  background: var(--land);
+  /* The drawing behind fades out around the words. */
+  box-shadow: 0 0 1rem 0.75rem var(--land);
+  order: -1;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.form > * {
+  box-shadow: var(--lift);
+}
+
+.form .act {
+  min-height: 3.75rem;
+}
+
+.pick {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--inset-act);
+  min-height: 4rem;
+  padding: var(--gap-small) var(--inset);
+  border-radius: var(--round-small);
+  background: var(--white);
+  text-align: left;
+}
+
+.pick > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.pick small,
+.pick b {
+  display: block;
+  line-height: 1.2;
+}
+
+.pick small {
+  font-size: var(--text-small);
+}
+
+.pick b {
+  font-size: var(--text-brand);
+  font-weight: 800;
+}
+
+.pick.filled {
+  background: var(--mint);
+}
+
+.pick.filled .f {
+  fill: var(--white);
+}
+
+.pick:not(.filled) > :last-child,
+.pick.filled > :nth-last-child(2) {
+  display: none;
+}
+
+.hmo-card {
+  width: min(2.5rem, 12vw);
+  height: 2.375rem;
+}
+
+/* Large text on a small screen needs the room more than these signs do. */
+@container (width < 12rem) {
+  .pick > .hmo-card ~ .icon,
+  .pick > .icon ~ .icon,
+  .asked > .icon {
+    display: none;
+  }
+}
+
+/* What was asked, and the one risk line. The map goes under them. */
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-small);
   margin-bottom: var(--gap-small);
 }
 
-.move {
-  display: inline-flex;
+.asked {
+  display: flex;
   align-items: center;
-  gap: var(--gap-small);
-  min-height: 3rem;
-  padding: 0 var(--gap);
+  gap: var(--inset-act);
+  min-height: 3.25rem;
+  padding: var(--gap-small) var(--inset);
   border-radius: var(--round-small);
   background: var(--white);
   box-shadow: var(--lift);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.asked > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.asked b {
   font-weight: 800;
 }
 
 .risk {
-  margin-bottom: var(--gap-small);
-  padding: var(--gap) var(--gap-big);
+  padding: var(--gap) var(--inset);
   border-radius: var(--round-small);
   background: var(--red);
   color: var(--white);
@@ -59,12 +174,22 @@ main:has(#results:not([hidden])) {
   font-weight: 800;
 }
 
+.list {
+  container-type: inline-size;
+}
+
 .list > .title,
 .list > .small {
   padding: var(--gap-big) var(--inset);
 }
 
+#results-note {
+  margin-top: 0.25rem;
+}
+
 #places li {
+  display: grid;
+  gap: var(--gap);
   padding: var(--gap) var(--inset) var(--gap-big);
   border-top: 1px solid var(--rule);
 }
@@ -80,8 +205,9 @@ h3 {
 .meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 var(--gap);
-  margin: 0.25rem 0 var(--gap);
+  margin-top: 0.25rem;
   color: var(--soft);
 }
 
@@ -89,6 +215,11 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.meta small {
+  flex-basis: 100%;
+  font-size: var(--text-small);
 }
 
 .ways {
@@ -101,128 +232,77 @@ h3 {
   flex: 1 1 min(8rem, 100%);
 }
 
-/* The sheet hangs from the top, so the text box stays put while the list under it grows. */
-#where {
-  width: min(28.5rem, 100% - 2 * var(--gap));
-  max-height: calc(var(--seen, 100dvh) - 2 * var(--gap));
-  margin: var(--gap) auto auto;
-  border: 0;
-  color: inherit;
+/* With room, the buttons stand beside the name, so that more hospitals fit. */
+@container (width >= 36rem) {
+  #places li {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: center;
+    padding-block: var(--gap);
+  }
+
+  .ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
-#where:not([open]) {
-  display: none;
+@media (width >= 48rem) {
+  .side {
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    margin-bottom: var(--gap);
+  }
+
+  main > .card {
+    width: min(30rem, 100%);
+    margin: 0 auto;
+  }
+
+  .side:not([hidden]) + .perch {
+    margin-top: 8vh;
+  }
+
+  main:has(#start:not([hidden])) {
+    display: grid;
+    grid-template: 1fr auto 1fr / minmax(0, 1fr) minmax(0, 25rem);
+    column-gap: 3rem;
+  }
+
+  .intro {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    margin: 0;
+    box-shadow: 0 0 3rem 3rem var(--land);
+  }
+
+  .intro h2 {
+    font-size: var(--text-big);
+    line-height: 1.05;
+  }
+
+  .intro p {
+    font-size: var(--text-brand);
+  }
 }
 
-#where[open] {
-  display: flex;
-  flex-direction: column;
-}
+@media (width >= 64rem) {
+  main:not(:has(#start:not([hidden]))) {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 42rem);
+    column-gap: var(--gap-big);
+    align-items: start;
+  }
 
-#where::backdrop {
-  background: var(--veil);
-}
+  .side {
+    position: sticky;
+    top: var(--gap);
+    grid-area: 1 / 1 / -1 / 2;
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-#where > * {
-  flex: none;
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.close {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin: -0.5rem -0.625rem -0.5rem 0;
-}
-
-.note {
-  font-weight: 700;
-}
-
-.field {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-small);
-  min-height: 3.5rem;
-  padding: 0 var(--gap);
-  border: 2px solid var(--plum);
-  border-radius: var(--round-small);
-  cursor: text;
-}
-
-.field:focus-within {
-  outline: 3px solid var(--plum);
-  outline-offset: 2px;
-}
-
-.field input {
-  flex: 1;
-  min-width: 0;
-  min-height: 3rem;
-  padding: 0;
-  outline: none;
-  font-size: var(--text-action);
-}
-
-.field input::placeholder {
-  color: var(--soft);
-  opacity: 1;
-}
-
-.typing .idle,
-#spots:empty {
-  display: none;
-}
-
-/* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
-#where-status:empty {
-  position: absolute;
-}
-
-/* The only part that scrolls, so the text box is always in reach. */
-#where > #spots {
-  flex: 0 1 auto;
-  min-height: 7rem;
-  margin: 0 calc(-1 * var(--inset)) calc(-1 * var(--gap-big));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-#spots li + li {
-  border-top: 1px solid var(--rule);
-}
-
-#spots button {
-  display: flex;
-  align-items: center;
-  gap: var(--gap);
-  width: 100%;
-  min-height: 3.5rem;
-  padding: var(--gap-small) var(--inset);
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: left;
-}
-
-#spots button:focus-visible {
-  outline-offset: -3px;
-}
-
-#spots span {
-  min-width: 0;
-}
-
-#spots small {
-  display: block;
-  color: var(--soft);
-  font-size: var(--text-small);
-  font-weight: 500;
+  main > .card,
+  main > .list {
+    grid-column: 2;
+  }
 }
 
 .ghosts li {
@@ -261,6 +341,10 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .look {
+    transition: none;
+  }
+
   .ghosts li,
   .looking .look {
     animation: none;

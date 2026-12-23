@@ -1,0 +1,17 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+---
+
+<dialog class="card sheet" id={id} aria-labelledby={`${id}-title`}>
+  <div class="top">
+    <h2 id={`${id}-title`} tabindex="-1">{title}</h2>
+    <button type="button" class="close" aria-label="Close"><Icon name="close" size={28} /></button>
+  </div>
+  <slot />
+</dialog>
