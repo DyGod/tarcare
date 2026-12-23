@@ -157,8 +157,13 @@ export function prepareSheet(on: { choose: (spot: Spot) => void; leave: () => vo
     void look(input.value.trim());
   });
   find("#where-close", HTMLButtonElement).addEventListener("click", leave);
+  // Selecting text with a mouse can end beside the sheet, and the click then counts as on the sheet.
+  let pressed: EventTarget | null = null;
+  sheet.addEventListener("pointerdown", ({ target }) => {
+    pressed = target;
+  });
   sheet.addEventListener("click", ({ target }) => {
-    if (target === sheet) leave();
+    if (target === sheet && pressed === sheet) leave();
   });
   sheet.addEventListener("cancel", leave);
 
