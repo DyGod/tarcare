@@ -154,8 +154,11 @@ export function preparePlaces(on: Use) {
   input.addEventListener("keydown", ({ key, isComposing }) => {
     if (key !== "Enter" || isComposing) return;
     if (answered) toList();
-    else if (isEnough(input.value)) hurried = true;
-    else if (input.value.trim()) askForMore();
+    else if (isEnough(input.value)) {
+      hurried = true;
+      // The last try failed. While new text waits to be asked, `asked` is empty.
+      if (asked && !again.hidden) void look(asked);
+    } else if (input.value.trim()) askForMore();
   });
   again.addEventListener("click", () => {
     input.focus();
