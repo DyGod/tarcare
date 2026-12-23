@@ -177,6 +177,20 @@ test("when the phone cannot be found and has no signal, the last results still s
   await expect(title(page, OLD_HERE)).toBeVisible();
 });
 
+test("last results that were cleared in another tab are no longer offered", async ({ page }) => {
+  await searchThenLoseSignal(page);
+  await page.context().clearPermissions();
+  await page.goto("/");
+  const show = page.getByRole("button", { name: "Show the last results" });
+  await expect(show).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.removeItem("last");
+  });
+  await show.press("Enter");
+  await expect(show).toBeHidden();
+  await expect(startTitle(page)).toBeFocused();
+});
+
 test("our own fault also shows the last results, and does not blame the signal", async ({
   page,
 }) => {
