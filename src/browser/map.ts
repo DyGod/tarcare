@@ -127,6 +127,8 @@ function choose(pin: Pin, from: HTMLElement) {
   keep({ place: pin.place.id, top: chosenTop });
   drawn?.frame("slide");
   headingOf(card).focus({ preventScroll: true });
+  // The card can stand where the pin or the row was.
+  settle();
 }
 
 function unchoose() {

@@ -1018,7 +1018,18 @@ test("a double click on a pin only chooses it, and the card of the ER is red", a
   });
   await expect(directions).toHaveCSS("background-color", red);
   await page.getByRole("button", { name: "Close this hospital" }).click();
-  await erPin(page).dblclick();
+  // Without the card, the map has another size.
+  await expect(chosen(page)).toBeHidden();
+  await page.waitForTimeout(300);
+  await settled(page);
+  // The map moves away under the second click.
+  const { left, right, top, bottom } = await box(erPin(page));
+  await page.mouse.move((left + right) / 2, (top + bottom) / 2);
+  for (const clickCount of [1, 2]) {
+    await page.mouse.down({ clickCount });
+    await page.mouse.up({ clickCount });
+    await page.waitForTimeout(250);
+  }
   await page.waitForTimeout(700);
   await expectBoth(page, chosenPin(page));
   expect(Math.abs((await apart(page, chosenPin(page))) - once)).toBeLessThan(3);
