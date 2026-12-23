@@ -568,7 +568,8 @@ h3 {
 
     .map {
       position: sticky;
-      top: var(--stay, 0px);
+      /* A map with a card that is too tall for what is left keeps its end on screen, for the buttons. */
+      top: min(var(--stay, 0px), 100svh - var(--map, 0px));
       /* Above the tallest card there is still room for the buttons, the person and a pin. */
       grid-template-rows: minmax(8rem, 1fr) auto;
       /* The list keeps a good part of what is left under the nearest ER. */
@@ -750,6 +751,8 @@ h3 {
   .with-map .map {
     top: calc(var(--stay, 0px) + var(--gap-small));
     height: min(30rem, 100svh - var(--stay, 0px) - 2 * var(--gap-small));
+    /* The card can take nearly all of a phone on its side. Its buttons matter most. */
+    grid-template-rows: minmax(0, 1fr) auto;
     min-height: 0;
     margin: 0;
     overflow: hidden;
@@ -762,10 +765,10 @@ h3 {
   }
 }
 
-/* The tallest card only just fits a phone on its side. */
-@media (height <= 30rem) {
-  .with-map .map {
-    grid-template-rows: minmax(7rem, 1fr) auto;
+/* On a small phone on its side, the card needs the width to leave some of the map. */
+@media (36rem <= width < 48rem) and (height <= 30rem) {
+  main.with-map {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   }
 }
 

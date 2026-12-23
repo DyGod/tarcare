@@ -1167,3 +1167,24 @@ for (const [width, height] of [
         await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
     }
   });
+
+for (const [width, height] of [
+  [667, 331],
+  [640, 360],
+  // An ER with a long name takes much of a narrow screen, and so does its card.
+  [320, 640],
+] as const)
+  test(`on ${width} by ${height}, the buttons of a tall card are on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/nearby", async (route) => {
+      const response = await route.fetch();
+      const answer = (await response.json()) as { er: { name: string }; places: object[] };
+      answer.er.name = "Rizal Provincial Hospital System Casimiro A. Ynares Sr. Memorial Hospital";
+      await route.fulfill({ response, json: answer });
+    });
+    await openMap(page);
+    await settled(page);
+    await erPin(page).click();
+    for (const name of [/^Directions to /, /^Call /])
+      await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+  });
