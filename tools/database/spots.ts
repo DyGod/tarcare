@@ -27,6 +27,7 @@ export function hospitalArea({
 }
 
 interface Row extends Spot {
+  place: number | null;
   tier: Tier;
   names: string[];
 }
@@ -67,6 +68,7 @@ export function spotRows(unchecked: boolean): (Row & { areas: string[] })[] {
       name,
       area: hospitalArea(place),
       kind: "hospital" as const,
+      place: place.number,
       lat: place.lat,
       lon: place.lon,
       names: [name, place.osmName ?? name],
@@ -78,6 +80,7 @@ export function spotRows(unchecked: boolean): (Row & { areas: string[] })[] {
       name,
       area,
       kind: "place" as const,
+      place: null,
       lat,
       lon,
       names: [name, ...others],
@@ -96,22 +99,23 @@ const ROWS_AT_ONCE = 200;
 
 /**
  * Makes the table again from nothing, because emptying it would count as writing every row. Its row
- * numbers are the order of importance, so a search can stop at the first matches.
+ * numbers are the order of importance, so a search can stop at the first matches. The kind can be
+ * searched, so that finding only hospitals does not read every spot.
  */
 export function spotsSql(unchecked: boolean): string {
   const rows = spotRows(unchecked).map(
-    ({ name, area, areas, tier, kind, lat, lon, names }, i) =>
-      `(${[i + 1, spotKeys(names), spotKeys(areas), name, area, tier, kind, lat, lon].map(sql).join(",")})`,
+    ({ name, area, areas, tier, kind, place, lat, lon, names }, i) =>
+      `(${[i + 1, spotKeys(names), spotKeys(areas), name, area, tier, kind, place, lat, lon].map(sql).join(",")})`,
   );
   const inserts = Array.from({ length: Math.ceil(rows.length / ROWS_AT_ONCE) }, (_, i) => {
     const some = rows.slice(i * ROWS_AT_ONCE, (i + 1) * ROWS_AT_ONCE);
-    return `INSERT INTO spots (rowid, keys, area_keys, name, area, tier, kind, lat, lon) VALUES\n${some.join(",\n")};`;
+    return `INSERT INTO spots (rowid, keys, area_keys, name, area, tier, kind, place, lat, lon) VALUES\n${some.join(",\n")};`;
   });
   return [
     "DROP TABLE IF EXISTS spots;",
     `CREATE VIRTUAL TABLE spots USING fts5(
-  keys, area_keys, name UNINDEXED, area UNINDEXED, tier UNINDEXED, kind UNINDEXED,
-  lat UNINDEXED, lon UNINDEXED,
+  keys, area_keys, name UNINDEXED, area UNINDEXED, tier UNINDEXED, kind,
+  place UNINDEXED, lat UNINDEXED, lon UNINDEXED,
   detail = column, columnsize = 0
 );`,
     ...inserts,

@@ -33,6 +33,10 @@
   }
 }
 
+main {
+  container-type: inline-size;
+}
+
 .brand {
   display: inline-block;
   padding: var(--gap-small);
@@ -63,4 +67,15 @@ footer {
   padding: var(--gap-small) var(--gap);
   border-radius: var(--round-small);
   background: var(--land);
+}
+
+h2 {
+  font-size: var(--text-title);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.card .small,
+.list .small {
+  color: var(--soft);
 }

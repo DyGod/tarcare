@@ -179,6 +179,16 @@ svg {
   font-size: var(--text-small);
 }
 
+/* A link in small text that is tall enough to tap. */
+.tap {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+footer .tap {
+  margin-right: var(--gap);
+}
+
 .act {
   display: flex;
   align-items: center;

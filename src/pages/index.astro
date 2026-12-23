@@ -2,11 +2,11 @@
 import HmoCards from "../components/HmoCards.astro";
 import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
+import PlaceSheet from "../components/PlaceSheet.astro";
 import Sheet from "../components/Sheet.astro";
 import Ways from "../components/Ways.astro";
 import Tarsier from "../components/tarsier.svg";
 import { HMOS } from "../rules/hmos.ts";
-import { MOST_TYPED } from "../rules/spots.ts";
 import "../styles/home.css";
 import "../styles/sheets.css";
 
@@ -144,44 +144,19 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <button type="button" class="act solid" id="which-use" hidden></button>
       </div>
     </Sheet>
-    <Sheet id="where" title="Where are you?">
-      <p class="note" id="where-note" hidden></p>
-      <button type="button" class="act solid idle" id="where-locate">
+    <PlaceSheet
+      title="Where are you?"
+      label="Type a place"
+      hint="A city, town, barangay, hospital or landmark."
+    >
+      <button type="button" class="act solid idle" id="where-locate" slot="first">
         <Icon name="here" size={34} />Use my location
       </button>
-      <label class="field">
-        <span class="unseen">Type a place</span>
-        <Icon name="search" size={26} />
-        <input
-          id="where-input"
-          type="text"
-          placeholder="Type a place"
-          maxlength={MOST_TYPED}
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          enterkeyhint="search"
-          aria-describedby="where-note where-hint"
-        />
-      </label>
-      <p class="small idle" id="where-hint">A city, town, barangay, hospital or landmark.</p>
-      <p id="where-status" role="status"></p>
-      <ol id="spots"></ol>
-      <button type="button" class="act solid" id="where-again" hidden>Try again</button>
-      <a class="act" id="where-maps" href={googleMaps} target="_blank" rel="noopener" hidden>
+      <a class="act" id="where-else" href={googleMaps} target="_blank" rel="noopener" hidden>
         <Icon name="route" size={24} />Search Google Maps
       </a>
       <p class="small idle">We use your location once to find hospitals. We do not store it.</p>
-    </Sheet>
-    <template id="spot">
-      <li>
-        <button type="button">
-          <Icon name="pin" size={28} data-pin />
-          <Icon name="hospital" size={28} data-hospital />
-          <span><span data-name></span><small data-area></small></span>
-        </button>
-      </li>
-    </template>
+    </PlaceSheet>
     <template id="place">
       <li>
         <div>
@@ -191,7 +166,10 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             <span data-km></span>
             <span><Icon name="level" size={18} /><span data-kind></span></span>
             <span data-town></span>
-            <small><span data-checked></span> <span data-phone></span></small>
+            <small>
+              <span data-checked></span> <span data-phone></span>
+              <a class="tap" data-report href="/report/">Report a change</a>
+            </small>
           </p>
         </div>
         <Ways />

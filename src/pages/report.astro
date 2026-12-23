@@ -1,0 +1,133 @@
+---
+import Icon from "../components/Icon.astro";
+import Layout from "../components/Layout.astro";
+import PlaceSheet from "../components/PlaceSheet.astro";
+import { HMOS } from "../rules/hmos.ts";
+import { HOW, SUPPORT } from "../rules/report.ts";
+import "../styles/sheets.css";
+import "../styles/report.css";
+
+/** Without it, nothing is loaded from another site. See "Turnstile" in docs/plan.md. */
+const siteKey = process.env.TURNSTILE_SITE_KEY;
+---
+
+<Layout
+  title="Report a change: TarCare"
+  description="Tell TarCare that a hospital accepts your HMO, or no longer does. We do not ask for your name."
+>
+  <header><a class="brand" href="/">TarCare</a></header>
+  <main>
+    <div class="card" id="ask">
+      <h1>Report a change</h1>
+      <p>Did you hear that a hospital accepts an HMO, or no longer does? Tell us.</p>
+      <noscript>
+        <p>
+          This form needs JavaScript. You can write to{" "}
+          <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a> instead. Tell us the hospital, the HMO, and when
+          and how you heard it.
+        </p>
+      </noscript>
+      <form class="needs-script" id="report" method="post" autocomplete="off" novalidate>
+        <div>
+          <button
+            type="button"
+            class="pick"
+            id="report-place"
+            aria-haspopup="dialog"
+            aria-describedby="place-problem"
+          >
+            <Icon name="hospital" size={34} />
+            <span><small>Hospital</small> <b>Choose</b> <small data-area></small></span>
+            <Icon name="next" size={24} /><Icon name="change" size={24} />
+          </button>
+          <p class="problem" id="place-problem"></p>
+        </div>
+        <div>
+          <label for="report-hmo">HMO</label>
+          <div class="other">
+            <select id="report-hmo" name="hmo" aria-describedby="hmo-problem">
+              <option value="">Choose</option>
+              {HMOS.map(({ id, name }) => <option value={id}>{name}</option>)}
+            </select>
+            <Icon name="drop" size={24} />
+          </div>
+          <p class="problem" id="hmo-problem"></p>
+        </div>
+        <fieldset aria-describedby="accepted-problem">
+          <legend>Is this HMO accepted there?</legend>
+          <div class="two">
+            <label><input type="radio" name="accepted" value="yes" />Yes</label>
+            <label><input type="radio" name="accepted" value="no" />No</label>
+          </div>
+          <p class="problem" id="accepted-problem"></p>
+        </fieldset>
+        <fieldset aria-describedby="how-problem">
+          <legend>How do you know?</legend>
+          {
+            Object.entries(HOW).map(([id, label]) => (
+              <label>
+                <input type="radio" name="how" value={id} />
+                {label}
+              </label>
+            ))
+          }
+          <p class="problem" id="how-problem"></p>
+        </fieldset>
+        <div>
+          <label for="report-day">When?</label>
+          <input type="date" id="report-day" name="day" aria-describedby="day-problem" />
+          <p class="problem" id="day-problem"></p>
+        </div>
+        <div>
+          <label for="report-link">Link to a page that says so (optional)</label>
+          <input
+            type="url"
+            id="report-link"
+            name="link"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="link-problem"
+          />
+          <p class="problem" id="link-problem"></p>
+        </div>
+        {/* Robots fill this in. People cannot see it or reach it. */}
+        <div class="unseen" aria-hidden="true">
+          <label>Leave this empty <input name="comments" tabindex="-1" /></label>
+        </div>
+        {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} />}
+        <p class="small">
+          Reports go into TarCare's own data. We do not ask for your name. A person checks each report
+          before anything changes on the site.
+        </p>
+        <button type="submit" class="act solid" id="report-send">Send report</button>
+        <p class="problem" id="form-problem" role="status"></p>
+      </form>
+    </div>
+    <section class="card" id="sent" aria-labelledby="sent-title" hidden>
+      <h2 id="sent-title" tabindex="-1">Thank you. We have your report.</h2>
+      <p><b data-about></b></p>
+      <p>
+        A person checks it before anything changes on the site. Until then, the list stays as it is. We
+        cannot write back, because we do not ask who you are.
+      </p>
+      <a class="act solid" href="/"><Icon name="hospital" size={30} />Find a hospital</a>
+      <button type="button" class="act" id="report-more">Report another HMO</button>
+    </section>
+  </main>
+  <Fragment slot="after">
+    <PlaceSheet title="Which hospital?" label="Type a hospital" hint="Its name, or its city or town.">
+      <p class="small" id="where-else" hidden>
+        Some hospitals are missing from our list. If yours is, write to{" "}
+        <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.
+      </p>
+    </PlaceSheet>
+    {
+      siteKey && (
+        <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+      )
+    }
+    <script>
+      import "../browser/report.ts";
+    </script>
+  </Fragment>
+</Layout>

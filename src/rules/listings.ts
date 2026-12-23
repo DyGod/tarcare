@@ -13,7 +13,7 @@ export type Listing = Source & {
   checked: string;
 };
 
-function isDay(value: unknown): boolean {
+export function isDay(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const day = new Date(`${value}T00:00:00Z`);
   // 30 February becomes 2 March, so the day must come back as it went in.

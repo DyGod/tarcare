@@ -13,8 +13,8 @@ import {
   type NearbyPlace,
 } from "../rules/nearby.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
-import { ask, find, GIVE_UP_MS, ServerFault, settle, SLOW_MS } from "./page.ts";
-import { savedHmo, saveHmo } from "./saved.ts";
+import { ask, faultOf, find, GIVE_UP_MS, isNewVisit, settle, SLOW_MS } from "./page.ts";
+import { passDraft, savedHmo, saveHmo } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, openHmos, prepareHmos } from "./which.ts";
 
@@ -138,7 +138,7 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
   call.ariaLabel = `Call ${place.name}, ${place.phone.show}`;
 }
 
-function rowFor(place: NearbyPlace, isEr: boolean) {
+function rowFor(place: NearbyPlace, isEr: boolean, hmo: Hmo | null) {
   const row = document.importNode(placeTemplate.content, true);
   find("h3", HTMLElement, row).textContent = place.name;
   find("[data-er]", HTMLElement, row).hidden = !isEr;
@@ -147,6 +147,12 @@ function rowFor(place: NearbyPlace, isEr: boolean) {
   find("[data-town]", HTMLElement, row).textContent = place.town;
   const checked = find("[data-checked]", HTMLElement, row);
   if (place.checked) checked.textContent = `Checked ${formatChecked(place.checked, new Date())}`;
+  const report = find("[data-report]", HTMLAnchorElement, row);
+  report.ariaLabel = `Report a change at ${place.name}`;
+  report.addEventListener("click", () => {
+    const { id, name, town: area } = place;
+    passDraft({ hospital: { place: id, name, area }, fields: hmo ? { hmo: hmo.id } : {} });
+  });
   fillWays(row, place);
   return row;
 }
@@ -190,7 +196,7 @@ function showResults(answer: Found, hmo: Hmo | null, spot: Spot | "here") {
   find("#more-may", HTMLElement).hidden = Boolean(unlisted);
   fillNotices(answer, shown, !hmo);
   screens.results.classList.toggle("er", !hmo);
-  list.replaceChildren(...shown.map((place) => rowFor(place, place.id === answer.er.id)));
+  list.replaceChildren(...shown.map((place) => rowFor(place, place.id === answer.er.id, hmo)));
   show("results", answer);
 }
 
@@ -281,13 +287,8 @@ async function search(hmo: Hmo | null, spot: Spot | "here") {
     } else showResults(answer, hmo, spot);
   } catch (error) {
     if (stale()) return;
-    if (error instanceof ServerFault)
-      showProblem(
-        "Something went wrong",
-        "The problem is ours. Try again, or search Google Maps.",
-        "again",
-      );
-    else showProblem("No connection", "Check your signal, then try again.", "again");
+    const { title, text } = faultOf(error);
+    showProblem(title, text, "again");
   } finally {
     clearTimeout(slow);
   }
@@ -361,12 +362,13 @@ prepareHmos({
   },
   leave: back,
 });
-preparePlaces({
-  choose: (spot) => {
-    now.spot = spot;
-    goOn("replaceState");
-  },
-  leave: back,
+const choosePlace = (spot: Spot | "here") => {
+  now.spot = spot;
+  goOn("replaceState");
+};
+preparePlaces({ choose: choosePlace, leave: back });
+onClick("#where-locate", () => {
+  choosePlace("here");
 });
 
 addEventListener("popstate", ({ state }) => {
@@ -383,12 +385,6 @@ addEventListener("popstate", ({ state }) => {
   // After a refresh, a closed sheet has no button to give the focus back to.
   if (now.step === "start" && document.activeElement === document.body) focusTitle("start");
 });
-
-/** Typing our address again in the same tab is a new visit, though the browser keeps the old step. */
-const isNewVisit = () =>
-  performance
-    .getEntriesByType("navigation")
-    .some((one) => one instanceof PerformanceNavigationTiming && one.type === "navigate");
 
 /** A refresh lands on the same step. A new visit may already have both answers. */
 async function start() {

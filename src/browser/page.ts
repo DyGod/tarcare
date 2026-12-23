@@ -21,6 +21,12 @@ document.addEventListener("mousedown", (event) => {
   if (document.documentElement.classList.contains("settling")) event.preventDefault();
 });
 
+/** Opening our address again in the same tab is a new visit, though the browser keeps the old state. */
+export const isNewVisit = () =>
+  performance
+    .getEntriesByType("navigation")
+    .some((one) => one instanceof PerformanceNavigationTiming && one.type === "navigate");
+
 export function find<T extends Element>(
   selector: string,
   kind: new () => T,
@@ -32,7 +38,24 @@ export function find<T extends Element>(
 }
 
 /** We were reached but could not answer, so the person's signal is not the problem. */
-export class ServerFault extends Error {}
+class ServerFault extends Error {}
+
+class TooMany extends Error {}
+
+/** Says what went wrong, and what the person can do besides trying again. */
+export function faultOf(error: unknown, elsewhere = "search Google Maps") {
+  if (error instanceof TooMany)
+    return {
+      title: "Too busy right now",
+      text: `Too many requests came from your network. Wait a minute, then try again, or ${elsewhere}.`,
+    };
+  if (error instanceof ServerFault)
+    return {
+      title: "Something went wrong",
+      text: `The problem is ours. Try again, or ${elsewhere}.`,
+    };
+  return { title: "No connection", text: "Check your signal, then try again." };
+}
 
 /** Asks the API. What is sent goes in the body, because addresses end up in logs. */
 export async function ask<T>(
@@ -46,10 +69,12 @@ export async function ask<T>(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(GIVE_UP_MS),
   });
+  if (response.status === 429) throw new TooMany();
   const answer: unknown = await response.json().catch((error: unknown) => {
     // A dropped or timed out connection also lands here. Only unreadable text is our fault.
     throw error instanceof SyntaxError ? new ServerFault() : error;
   });
-  if (!response.ok || !isAnswer(answer)) throw new ServerFault();
+  // A refusal is also an answer when it says what to change.
+  if (!isAnswer(answer)) throw new ServerFault();
   return answer;
 }
