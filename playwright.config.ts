@@ -1,0 +1,20 @@
+import { defineConfig } from "@playwright/test";
+
+const url = "http://localhost:8788";
+
+export default defineConfig({
+  testDir: "e2e",
+  forbidOnly: true,
+  use: { baseURL: url, trace: "retain-on-failure" },
+  projects: [
+    { name: "phone", use: { viewport: { width: 360, height: 740 }, hasTouch: true } },
+    { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+  ],
+  // The built site and the real API, on a local database.
+  webServer: {
+    command: "pnpm build && pnpm db:local && pnpm exec wrangler dev --port 8788",
+    url,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});

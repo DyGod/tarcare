@@ -1,4 +1,5 @@
-import { distanceKm, words, type Point } from "./match.ts";
+import { distanceKm, type Point } from "../../src/rules/distance.ts";
+import { words } from "./match.ts";
 
 export interface Named extends Point {
   names: string[];

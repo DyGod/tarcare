@@ -1,0 +1,4 @@
+# Both run without their install scripts: pnpm fetches the ready-made file for each machine.
+allowBuilds:
+  esbuild: false
+  workerd: false

@@ -8,26 +8,22 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 
 `pnpm check` runs all of these and must pass before anything is called done. The commit hook lints and formats staged files.
 
-| Guardrail  | What it stops                                                                                 |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| Prettier   | Arguments about formatting                                                                    |
-| TypeScript | Type errors, unchecked array reads, missing returns, confusing "absent" with "undefined"      |
-| ESLint     | `any` leaking in, `!` assertions, forgotten promises, unhandled cases, TODOs without an issue |
-| knip       | Unused files, exports and packages                                                            |
-| Vitest     | Broken rules                                                                                  |
+| Guardrail     | What it stops                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| Prettier      | Arguments about formatting                                                                    |
+| TypeScript    | Type errors, unchecked array reads, missing returns, confusing "absent" with "undefined"      |
+| ESLint        | `any` leaking in, `!` assertions, forgotten promises, unhandled cases, TODOs without an issue |
+| knip          | Unused files, exports and packages                                                            |
+| Vitest        | Broken rules                                                                                  |
+| Astro check   | Type errors in pages, and ESLint's accessibility rules cover their HTML                       |
+| Stylelint     | Colours and text sizes that do not come from `tokens.css`                                     |
+| Import limits | A folder that imports from one the table below does not allow                                 |
+| Budget        | A first load over 60 KB compressed                                                            |
 
 - Switching a lint rule off needs a reason beside it. One that silences nothing fails.
 - Never loosen a rule, a type setting or a budget to make a change pass. Ask first.
 
-These join `pnpm check` in the pull request that first needs them:
-
-| Guardrail                                                        | Arrives with                  |
-| ---------------------------------------------------------------- | ----------------------------- |
-| `astro check`, and ESLint for Astro with its accessibility rules | The first page                |
-| Stylelint: colours and text sizes only from tokens               | The first stylesheet          |
-| Lint limits on imports between folders                           | The first page                |
-| A test that fails when the first load passes 60 KB               | The first page                |
-| Playwright with axe, at 360px and 1280px                         | The first page, as `pnpm e2e` |
+`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API.
 
 ## Where code goes
 
@@ -43,6 +39,7 @@ One package. No monorepo until there is a second app to share with.
 | `worker/`         | The API                                                  | Rules                |
 | `e2e/`            | Browser tests                                            | Nothing from the app |
 | `tools/`          | Scripts run by hand                                      | Rules                |
+| `migrations/`     | Changes to the database, in order                        | Nothing              |
 
 The website reaches data through the API, or at build time through one module. A new folder needs a reason.
 
