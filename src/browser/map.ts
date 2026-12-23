@@ -1,7 +1,7 @@
 import type { Point } from "../rules/distance.ts";
 import type { NearbyPlace } from "../rules/nearby.ts";
 import type { Pin } from "../rules/pins.ts";
-import { find, GIVE_UP_MS, settle, SLOW_MS } from "./page.ts";
+import { find, settle, SLOW_MS } from "./page.ts";
 
 /** The part of the map that is there before the library: its frame, its messages and the choice. */
 const page = find("main", HTMLElement);
@@ -13,7 +13,7 @@ const again = find("#map-again", HTMLButtonElement);
 const card = find("#chosen", HTMLElement);
 const list = find("#places", HTMLElement);
 
-/** For what comes from us: about 420 KB. The map's own server then has GIVE_UP_MS. */
+/** For what comes from us: about 420 KB. drawMap() has its own limit for the map's server. */
 const LIBRARY_MS = 60_000;
 
 export interface Wanted {
@@ -109,15 +109,13 @@ async function draw({ at, you, pins }: Wanted) {
   const slow = setTimeout(() => {
     text.textContent = "Still loading the map. The list works without it.";
   }, SLOW_MS);
-  const giveUp = () => {
+  const limit = setTimeout(() => {
     mine.abort();
-  };
-  let limit = setTimeout(giveUp, LIBRARY_MS);
+  }, LIBRARY_MS);
   const load = async () => {
     const { prepare, drawMap } = await import("./drawn-map.ts");
     await prepare();
     clearTimeout(limit);
-    limit = setTimeout(giveUp, GIVE_UP_MS);
     const [box, foot] = [find("#map-box", HTMLElement), find(".map-foot", HTMLElement)];
     return drawMap({ box, foot, at, you, pins, choose }, signal);
   };
