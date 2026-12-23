@@ -66,6 +66,28 @@ test("a returning visitor sees the matches without a tap", async ({ page }) => {
   await expect(near(page, "you")).toBeVisible();
 });
 
+test("a late answer for one HMO never shows under another", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/api/nearby", async (route) => {
+    if (route.request().postData()?.includes("maxicare")) await held;
+    await route.continue();
+  });
+  const first = page.waitForRequest("**/api/nearby");
+  await comeBack(page);
+  await first;
+  await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
+  await myHmo(page, "Maxicare").click();
+  await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await expect(near(page, "you")).toBeVisible();
+  const shown = await page.locator("#places").innerText();
+  const late = page.waitForResponse("**/api/nearby");
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(100);
+  expect(await page.locator("#places").innerText()).toBe(shown);
+});
+
 test("a returning visitor who has not allowed their location starts at the form", async ({
   page,
 }) => {
