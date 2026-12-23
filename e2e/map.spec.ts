@@ -580,6 +580,27 @@ test("a slow connection gets the time it needs for the library", async ({ page, 
   await isDrawn(page);
 });
 
+test("a tile that never comes leaves a gap, and the rest of the map shows", async ({
+  page,
+  context,
+}) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  let tiles = 0;
+  await context.route(`${TILES}/planet/**`, (route) => {
+    tiles += 1;
+    return tiles === 1 ? undefined : route.fallback();
+  });
+  await page.clock.install();
+  await show(page).click();
+  await expect.poll(() => tiles).toBeGreaterThan(1);
+  await page.clock.runFor(10_000);
+  await expect(page.getByText("Still loading the map.")).toBeVisible();
+  // The library and the other tiles still need real time, so not all of it is skipped.
+  await expect(page.locator("#map-text")).not.toContainText("loading", { timeout: 10_000 });
+  await isDrawn(page);
+});
+
 test("after a refresh without a location, Back does not ask for the place again", async ({
   page,
   context,

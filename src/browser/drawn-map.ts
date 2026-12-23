@@ -12,6 +12,7 @@ import { formatKm, type Point } from "../rules/distance.ts";
 import { kindLabel } from "../rules/nearby.ts";
 import { firstView, pinText, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
+import { GIVE_UP_MS } from "./page.ts";
 
 /** What to draw, and where. */
 interface Wanted {
@@ -273,9 +274,9 @@ export async function drawMap(
   new Marker({ element: mark }).setLngLat(at).addTo(map);
   frame(firstView(at, pins), Math.max(...pins.map(rise)), 0);
 
-  // One missing tile only leaves a gap. The check below tells if there is anything at all.
+  // One missing or slow tile only leaves a gap. The check below tells if there is anything at all.
   map.on("error", () => undefined);
-  await map.once("load");
+  await Promise.race([map.once("load"), new Promise((done) => setTimeout(done, GIVE_UP_MS))]);
   if (!map.queryRenderedFeatures().length) throw new Error("The map is empty");
 
   let shown: Pin | null = null;
