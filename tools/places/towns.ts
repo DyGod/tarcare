@@ -1,5 +1,5 @@
 import { distanceKm, type Point } from "../../src/rules/distance.ts";
-import { words } from "./match.ts";
+import { telling } from "./match.ts";
 
 export interface Named extends Point {
   names: string[];
@@ -8,7 +8,7 @@ export interface Named extends Point {
 const EXTRA = new Set(["PROVINCE", "MUNICIPALITY"]);
 
 function fullKey(name: string): string {
-  const all = words(name.replace(/\(.*?\)/g, " ")).filter((word) => !EXTRA.has(word));
+  const all = telling(name.replace(/\(.*?\)/g, " ")).filter((word) => !EXTRA.has(word));
   const plain = all.filter((word) => word !== "CITY");
   return (plain.length < all.length ? [...plain, "CITY"] : plain).join(" ");
 }

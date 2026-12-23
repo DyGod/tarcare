@@ -1,4 +1,5 @@
 import { distanceKm, type Point } from "../../src/rules/distance.ts";
+import { words } from "../../src/rules/words.ts";
 
 export interface MappedPlace extends Point {
   id: string;
@@ -13,46 +14,14 @@ export interface Match {
   trust: "sure" | "check";
 }
 
-const SPELLED_OUT: Record<string, string> = {
-  ST: "SAINT",
-  STA: "SANTA",
-  STO: "SANTO",
-  DR: "DOCTOR",
-  DRA: "DOCTOR",
-  DOCTORS: "DOCTOR",
-  HOSP: "HOSPITAL",
-  MED: "MEDICAL",
-  CTR: "CENTER",
-  CENTRE: "CENTER",
-  GEN: "GENERAL",
-  MEM: "MEMORIAL",
-  MEML: "MEMORIAL",
-  PROV: "PROVINCIAL",
-  DIST: "DISTRICT",
-  MUN: "MUNICIPAL",
-  NTRA: "NUESTRA",
-  SRA: "SENORA",
-  MT: "MOUNT",
-};
 const NO_MEANING = new Set(
   "THE OF AND A AN IN INC INCORPORATED CORP CORPORATION CO COMPANY LTD DE DEL LA LAS LOS NG SA".split(
     " ",
   ),
 );
 
-export function words(name: string): string[] {
-  return name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toUpperCase()
-    .replace(/['’`]S\b/g, "S")
-    .replace(/['’`]/g, "")
-    .replace(/&/g, " AND ")
-    .split(/[^A-Z0-9]+/)
-    .filter(Boolean)
-    .map((word) => SPELLED_OUT[word] ?? word)
-    .filter((word) => !NO_MEANING.has(word));
-}
+/** The words that tell one hospital's name from another. */
+export const telling = (name: string) => words(name).filter((word) => !NO_MEANING.has(word));
 
 function oneLetterApart(a: string, b: string): boolean {
   if (a === b) return true;
@@ -75,7 +44,11 @@ function readings(name: string): string[][] {
   );
   const outside = name.replace(/\(.*?\)/g, " ");
   // One word in brackets is an acronym or a branch, too little to match on.
-  return [words(name), words(outside), ...inside.map(words).filter((list) => list.length > 1)];
+  return [
+    telling(name),
+    telling(outside),
+    ...inside.map(telling).filter((list) => list.length > 1),
+  ];
 }
 
 const NEAR_KM = 25;
@@ -84,7 +57,7 @@ const CHECK = 0.6;
 
 /** Finds the mapped place that is most likely the listed one, near the town it is listed in. */
 export function matcher(mapped: MappedPlace[]) {
-  const candidates = mapped.map((place) => ({ place, names: place.names.map(words) }));
+  const candidates = mapped.map((place) => ({ place, names: place.names.map(telling) }));
   const seenIn = new Map<string, number>();
   for (const { names } of candidates)
     for (const word of new Set(names.flat())) seenIn.set(word, (seenIn.get(word) ?? 0) + 1);

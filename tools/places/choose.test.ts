@@ -1,0 +1,130 @@
+import { describe, expect, test } from "vitest";
+import { chooseSpots, type MappedSpot } from "./choose.ts";
+
+const PASIG = { lat: 14.5605, lon: 121.0765 };
+const mapped = (tags: Record<string, string>, rest: Partial<MappedSpot> = {}): MappedSpot => ({
+  id: "n1",
+  kind: "place" in tags && tags.place !== "square" ? "settlement" : "landmark",
+  ...PASIG,
+  metres: 0,
+  in: { town: "Pasig", province: "Metro Manila" },
+  tags,
+  ...rest,
+});
+const barangay = (
+  name: string,
+  rest: Partial<MappedSpot> = {},
+  more: Record<string, string> = {},
+) => mapped({ name, place: "quarter", admin_level: "10", ...more }, rest);
+const names = (...all: MappedSpot[]) => chooseSpots(all).map(({ name }) => name);
+
+describe("keeps what people would type", () => {
+  test.each([
+    { name: "SM Center Pasig", shop: "mall" },
+    { name: "Kapasigan", place: "quarter", admin_level: "10" },
+    { name: "Greenwoods", place: "neighbourhood" },
+    { name: "Immaculate Conception Cathedral", amenity: "place_of_worship" },
+    { name: "Pasig City Hall", amenity: "townhall" },
+    { name: "Pasig Mega Market", amenity: "marketplace" },
+    { name: "Plaza Rizal", leisure: "park" },
+    { name: "Rizal Park", wikipedia: "en:Rizal Park" },
+    { name: "Camp Crame", landuse: "commercial" },
+    { name: "Rizal High School", amenity: "school", wikidata: "Q1" },
+  ])("$name", (tags) => {
+    expect(names(mapped(tags, { metres: 400 }))).toEqual([tags.name]);
+  });
+});
+
+describe("drops what nobody would", () => {
+  test.each([
+    { name: "Purok 2", place: "neighbourhood", admin_level: "11" },
+    { name: "Ugong Barangay Hall", amenity: "townhall" },
+    { name: "Bagong Ilog Elementary School", amenity: "school" },
+    { name: "Santo Niño Chapel", amenity: "place_of_worship" },
+    { name: "Pocket Garden", leisure: "park" },
+    { name: "Building 3", amenity: "marketplace" },
+    { name: "Rosario UV Express Terminal", amenity: "bus_station" },
+    { name: "Corner Stores", landuse: "retail" },
+  ])("$name", (tags) => {
+    expect(names(mapped(tags))).toEqual([]);
+  });
+});
+
+test("covers cities and towns everywhere, and the rest only where we list hospitals", () => {
+  const iloilo = { lat: 10.72, lon: 122.562, in: { town: "Iloilo City", province: "Iloilo" } };
+  expect(
+    chooseSpots([
+      mapped({ name: "Iloilo City", place: "city", admin_level: "6" }, iloilo),
+      barangay("Jaro", iloilo),
+      mapped({ name: "SM City Iloilo", shop: "mall", wikidata: "Q1" }, iloilo),
+    ]),
+  ).toMatchObject([{ name: "Iloilo City", area: "Iloilo" }]);
+  const abroad = { in: { town: null, province: null } };
+  expect(names(mapped({ name: "Sandakan", place: "city" }, abroad))).toEqual([]);
+});
+
+test("says which town and province a spot is in, or only the province when the town is not sure", () => {
+  const abra = { lat: 17.6, lon: 120.6, in: { town: null, province: "Abra" } };
+  expect(
+    chooseSpots([barangay("Ugong"), barangay("Calaba", abra)]).map(({ area }) => area),
+  ).toEqual(["Pasig, Metro Manila", "Abra"]);
+});
+
+test("puts cities first, then towns, well-known spots, barangays and the rest", () => {
+  expect(
+    names(
+      mapped({ name: "Greenwoods", place: "neighbourhood" }),
+      barangay("Oranbo", {}, { population: "3000" }),
+      barangay("Pinagbuhatan", {}, { population: "160000" }),
+      mapped({ name: "Ortigas", railway: "station" }),
+      mapped({ name: "Pateros", place: "town", admin_level: "6" }),
+      mapped({ name: "Pasig", place: "city", admin_level: "6" }),
+    ),
+  ).toEqual(["Pasig", "Pateros", "Ortigas Station", "Pinagbuhatan", "Oranbo", "Greenwoods"]);
+});
+
+test("puts towns where we list hospitals before the others", () => {
+  const town = (province: string, at: { lat: number; lon: number }, population: string) =>
+    mapped(
+      { name: "San Isidro", place: "town", population },
+      { ...at, in: { town: "San Isidro", province } },
+    );
+  const bohol = town("Bohol", { lat: 9.86, lon: 123.95 }, "90000");
+  const isabela = town("Isabela", { lat: 16.73, lon: 121.63 }, "30000");
+  expect(chooseSpots([bohol, isabela]).map(({ area }) => area)).toEqual(["Isabela", "Bohol"]);
+});
+
+test("keeps one of a point and a border for the same barangay, at the point", () => {
+  const border = barangay(
+    "Ugong",
+    { id: "r1", kind: "barangay", lat: 14.58 },
+    { population: "28000" },
+  );
+  expect(chooseSpots([border, barangay("Ugong")])).toMatchObject([{ name: "Ugong", lat: 14.5605 }]);
+});
+
+test("drops landmarks that the same town has twice, because nobody could tell them apart", () => {
+  const far = { lat: 14.6 };
+  const college = { name: "STI College", amenity: "college" };
+  expect(names(mapped(college), mapped(college, far))).toEqual([]);
+  expect(names(mapped(college), mapped(college, { lat: 14.561 }))).toEqual(["STI College"]);
+  expect(names(mapped(college), mapped({ ...college, wikidata: "Q1" }, far))).toEqual([
+    "STI College",
+  ]);
+});
+
+test("keeps the other names that say something new", () => {
+  const [pasig] = chooseSpots([
+    mapped({
+      name: "Pasig",
+      place: "city",
+      official_name: "City of Pasig",
+      alt_name: "Pasig City",
+    }),
+  ]);
+  expect(pasig?.others).toEqual(["Pasig City"]);
+  const [city] = chooseSpots([mapped({ name: "Quezon City", place: "city", short_name: "QC" })]);
+  expect(city?.others).toEqual(["Quezon", "QC"]);
+  const [ugong] = chooseSpots([barangay("Ugong", {}, { official_name: "Barangay Ugong" })]);
+  expect(ugong?.others).toEqual([]);
+});
