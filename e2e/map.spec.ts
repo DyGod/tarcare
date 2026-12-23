@@ -115,7 +115,7 @@ const isOnTop = (page: Page, name: RegExp) =>
     .and(page.getByRole("button", { name }))
     .evaluate((pin) => {
       const { x, y, width, height } = pin.getBoundingClientRect();
-      return document.elementFromPoint(x + width / 2, y + height / 2) === pin;
+      return pin.contains(document.elementFromPoint(x + width / 2, y + height / 2));
     });
 
 /** New screens take no tap for a moment, and a click that waits would scroll the page. */
@@ -545,30 +545,34 @@ test("no pin hides who is where, or the buttons of the map", async ({ page }) =>
   }
 });
 
-test("going back with the keyboard never lands behind the map", async ({ page, browserName }) => {
-  await openMap(page);
-  await settled(page);
-  await page.locator("footer a").last().focus();
-  for (let i = 0; i < 40; i += 1) {
-    const stop = await page.evaluate(() => {
-      const focused = document.activeElement;
-      if (!focused || focused.closest(".side")) return "done";
-      // A link can go on to a second line.
-      const [first = new DOMRect()] = focused.getClientRects();
-      const { x, y, width, height } = first;
-      const top = document.elementFromPoint(x + width / 2, y + height / 2);
-      return focused.contains(top) ? "seen" : focused.outerHTML;
-    });
-    if (stop === "done") {
-      expect(i).toBeGreaterThan(8);
-      return;
+const going = "going back with the keyboard never lands behind the ";
+for (const what of ["nearest ER", "map"])
+  test(going + what, async ({ page, browserName }) => {
+    if (what === "map") await openMap(page);
+    else await comeBack(page);
+    await expect(near(page, "you")).toBeVisible();
+    await settled(page);
+    await page.locator("footer a").last().focus();
+    for (let i = 0; i < 100; i += 1) {
+      const stop = await page.evaluate(() => {
+        const focused = document.activeElement;
+        if (!focused || focused.closest(".side")) return "done";
+        // A link can go on to a second line.
+        const [first = new DOMRect()] = focused.getClientRects();
+        const { x, y, width, height } = first;
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+        return focused.contains(top) ? "seen" : focused.outerHTML;
+      });
+      if (stop === "done") {
+        expect(i).toBeGreaterThan(8);
+        return;
+      }
+      expect(stop).toBe("seen");
+      // Safari goes past links without Option.
+      await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
     }
-    expect(stop).toBe("seen");
-    // Safari goes past links without Option.
-    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
-  }
-  throw new Error("The keyboard never got back to the map");
-});
+    throw new Error("The keyboard never got back to the top");
+  });
 
 test("a map that gives up leaves the list where it was, and says so there", async ({
   page,
@@ -643,7 +647,8 @@ test("the chosen row stays in view when the phone is turned", async ({ page }) =
 });
 
 /** What may not be covered, and what covers. The credit and the card stand at the bottom of the map. */
-const COVERS = "#map-close, #map-me, .maplibregl-ctrl-group, .map-foot > p, #chosen:not([hidden])";
+const COVERS =
+  "#stay, #map-close, #map-me, .maplibregl-ctrl-group, .map-foot > p, #chosen:not([hidden])";
 const controls = (page: Page) => page.locator("#map-close, #map-me, .maplibregl-ctrl-group");
 const dot = (page: Page) => map(page).locator(".you");
 const word = (page: Page) => map(page).getByText("You", { exact: true });
@@ -828,8 +833,8 @@ test("the number of a pin and the word at the person can both be read", async ({
       const you = document.querySelector<HTMLElement>(".you");
       if (you) you.style.pointerEvents = "auto";
       const { left, top, height } = pin.getBoundingClientRect();
-      const seen = [6, 12, 18].every(
-        (x) => document.elementFromPoint(left + x, top + height / 2) === pin,
+      const seen = [6, 12, 18].every((x) =>
+        pin.contains(document.elementFromPoint(left + x, top + height / 2)),
       );
       if (you) you.style.pointerEvents = "";
       return seen;
@@ -876,31 +881,46 @@ for (const [width, height] of [
 test("the first view comes back when the screen changes, unless the person moved it", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 740, height: 360 });
   await openMap(page, NORTH_OF_EL_NIDO);
   for (const [width, height] of [
-    [760, 800],
     [360, 640],
+    [760, 800],
     [740, 360],
     [1280, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.locator("#map-box").evaluate((one) => {
-      one.scrollIntoView({ block: "end" });
-    });
-    await expectBoth(page, erPin(page));
+    // The map gets its new size a moment after the screen does.
+    await expect(async () => {
+      await page.locator("#map-box").evaluate((one) => {
+        one.scrollIntoView({ block: "end" });
+      });
+      expect(await hidden(page, erPin(page))).toBe("");
+    }).toPass({ timeout: 5000 });
   }
+  // As close as it would have been from the start.
+  const now = await apart(page, erPin(page));
+  await page.reload();
+  await isDrawn(page);
+  await settled(page);
+  await expectBoth(page, erPin(page));
+  expect(Math.abs((await apart(page, erPin(page))) - now)).toBeLessThan(3);
   const { left, bottom } = await box(page.locator("#map-box"));
   await page.mouse.move(left + 60, bottom - 60);
   await page.mouse.down();
   await page.mouse.move(left + 200, bottom - 60, { steps: 5 });
   await page.mouse.up();
-  await page.waitForTimeout(700);
   const middle = async () => {
     const [frame, you] = [await box(page.locator("#map-box")), await box(dot(page))];
     return you.left - (frame.left + frame.right) / 2;
   };
-  const before = await middle();
+  // It slides on for a while.
+  let before = NaN;
+  await expect(async () => {
+    const last = before;
+    before = await middle();
+    expect(before).toBe(last);
+  }).toPass({ intervals: [200], timeout: 5000 });
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.waitForTimeout(300);
   expect(Math.abs((await middle()) - before)).toBeLessThan(2);
@@ -945,4 +965,64 @@ test("a double click on a pin only chooses it, and the card of the ER is red", a
   expect(Math.abs((await apart(page, chosenPin(page))) - once)).toBeLessThan(3);
   await rows(page).nth(1).getByRole("button").click();
   await expect(directions).not.toHaveCSS("background-color", red);
+});
+
+const risk = (page: Page) => page.locator("#risk");
+
+for (const [width, height, stays] of [
+  [360, 740, true],
+  [375, 553, true],
+  [1280, 800, true],
+  [740, 360, false],
+  [360, 400, false],
+] as const)
+  test(`on ${width} by ${height}, the nearest ER ${stays ? "stays" : "goes by"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await comeBack(page);
+    for (const isOpen of [false, true]) {
+      if (isOpen) await show(page).click();
+      if (isOpen) await isDrawn(page);
+      await settled(page);
+      await rows(page)
+        .last()
+        .evaluate((one) => {
+          one.scrollIntoView({ block: "end" });
+        });
+      await expect(rows(page).last()).toBeInViewport({ ratio: 0.9 });
+      if (!stays) await expect(risk(page)).not.toBeInViewport();
+      else {
+        await expect(risk(page)).toBeInViewport({ ratio: 1 });
+        await expect(page.locator("#asked")).toBeInViewport({ ratio: 1 });
+        for (const name of [`Directions to ${PASIG_ER}`, `Call ${PASIG_ER}`]) {
+          const way = risk(page).getByRole("link", { name });
+          await way.click({ trial: true });
+          const { left, right, top, bottom } = await box(way);
+          expect(Math.min(right - left, bottom - top)).toBeGreaterThanOrEqual(44);
+        }
+        // Half of the screen is left for the list and the map.
+        const { left, bottom } = await box(page.locator("#stay"));
+        if (left < 24) expect(bottom).toBeLessThan(height / 2);
+      }
+      await page.evaluate(() => {
+        scrollTo(0, 0);
+      });
+      await expectSound(page);
+    }
+  });
+
+test("at the end of a page beside the map, the map is not behind the nearest ER", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 600 });
+  await openMap(page);
+  await settled(page);
+  await rows(page).last().getByRole("button").click();
+  await page.evaluate(() => {
+    scrollTo(0, document.body.scrollHeight);
+  });
+  await expectBoth(page, chosenPin(page));
+  for (const button of await boxes(controls(page)))
+    expect(touch(button, await box(page.locator("#stay")))).toBe(false);
 });

@@ -8,8 +8,8 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 
 1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
-3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call.
-4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO.
+3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call. When nothing matches, the tarsier sits on the list, and the list has the nearest hospitals of any kind.
+4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped.
 7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.

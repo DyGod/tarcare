@@ -32,6 +32,7 @@ import {
   find,
   GIVE_UP_MS,
   isNewVisit,
+  keepClear,
   settle,
   SLOW_MS,
   started,
@@ -107,6 +108,7 @@ const screens = {
 };
 const side = find("#side", HTMLElement);
 const asked = find("#asked", HTMLButtonElement);
+keepClear(find("#stay", HTMLElement), "--stay");
 const waitTitle = find("#wait-title", HTMLElement);
 const waitMaps = find("#wait-maps", HTMLElement);
 const waitLast = find("#wait-last", HTMLButtonElement);
@@ -196,9 +198,6 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
   directions.href = directionsTo(place);
   directions.ariaLabel = `Directions to ${place.name}`;
   const call = find("[data-call]", HTMLAnchorElement, within);
-  const phone = find("[data-phone]", HTMLElement, within);
-  phone.textContent = place.phone?.show ?? "";
-  find("[data-no-phone]", HTMLElement, within).hidden = Boolean(place.phone);
   call.hidden = !place.phone;
   if (!place.phone) return;
   call.href = `tel:${place.phone.dial}`;
@@ -208,6 +207,13 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
 /** The saved distances are from roughly where they were, so they are not shown as exact. */
 const isRough = ({ spot, last }: Shown) => last !== null && spot === "here";
 const kmOf = (km: number, shown: Shown) => (isRough(shown) ? formatAbout(km) : formatKm(km));
+
+/** The same, where the number is also in the text. */
+function fillAllWays(within: ParentNode, place: NearbyPlace) {
+  fillWays(within, place);
+  find("[data-phone]", HTMLElement, within).textContent = place.phone?.show ?? "";
+  find("[data-no-phone]", HTMLElement, within).hidden = Boolean(place.phone);
+}
 
 function rowFor(place: NearbyPlace, shown: Shown) {
   const { hmo, answer } = shown;
@@ -231,7 +237,7 @@ function rowFor(place: NearbyPlace, shown: Shown) {
     const { id, name, town: area } = place;
     passDraft({ hospital: { place: id, name, area }, fields: hmo ? { hmo: hmo.id } : {} });
   });
-  fillWays(row, place);
+  fillAllWays(row, place);
   return row;
 }
 
@@ -263,16 +269,15 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const { er, infirmary } = shown.answer;
   const pinned = isPinned(er, places);
   fillWays(riskBox, er);
-  find(".ways", HTMLElement, riskBox).hidden = !pinned;
-  find("[data-phone]", HTMLElement, riskBox).hidden = !pinned;
+  find(".small-ways", HTMLElement, riskBox).hidden = !pinned;
   // On its own, the ER comes straight after the advice, so its name is not said twice.
   find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
     ? `${nameAndKm(er, shown)}${pinned ? "" : ", marked ER in the list"}.`
     : "";
-  if (shown.hmo) riskBox.after(closerBox);
+  if (shown.hmo) savedBox.after(closerBox);
   else list.after(closerBox);
   if (!infirmary) return;
-  fillWays(closerBox, infirmary);
+  fillAllWays(closerBox, infirmary);
   find("[data-near]", HTMLElement, closerBox).textContent = nameAndKm(infirmary, shown);
 }
 

@@ -67,13 +67,42 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   height: 2.375rem;
 }
 
-/* What was asked, and the nearest ER. The map goes under them. See map.ts. */
+/* What was asked, the nearest ER and other notices. The map goes under them. See map.ts. */
 .side {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap-small);
+  /* Its parts are parts of the page, so that the first can stay while all the rest goes by. */
+  display: contents;
+}
+
+.side > * {
   margin-bottom: var(--gap-small);
+}
+
+/* What was asked and the nearest ER. */
+.stay {
+  display: grid;
+  gap: var(--gap-small);
+}
+
+/* They stay on screen, but never take more than half of it. */
+@media (height >= 30rem) {
+  @container (width >= 16rem) {
+    .stay {
+      position: sticky;
+      z-index: 3;
+      top: 0;
+      margin: calc(-1 * var(--gap-small)) calc(-1 * var(--gap)) 0;
+      padding: var(--gap-small) var(--gap);
+      background: var(--land);
+    }
+  }
+}
+
+/* What the keyboard or a tap scrolls to must not end up behind them. */
+.side > :not(.stay),
+.side > :not(.stay) *,
+.list *,
+footer * {
+  scroll-margin-top: calc(var(--stay, 0px) + var(--gap-small));
 }
 
 .asked {
@@ -118,7 +147,7 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   background: var(--white);
 }
 
-.side > .notice {
+.side .notice {
   box-shadow: var(--lift);
 }
 
@@ -179,8 +208,25 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
 }
 
 .risk {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--gap-small);
+  padding: var(--gap-small) var(--inset-act);
   background: var(--red);
   color: var(--white);
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+
+.small-ways {
+  display: flex;
+  gap: var(--gap-small);
+}
+
+.small-ways .act {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 0.75rem;
 }
 
 .risk strong {
@@ -417,16 +463,6 @@ h3 {
   margin: 0;
 }
 
-.with-map {
-  gap: var(--gap-small);
-}
-
-.with-map .side {
-  /* It has no width of its own then, so what is in it goes by that of the page. */
-  container-type: normal;
-  display: contents;
-}
-
 .with-map > .list {
   overflow: clip;
 }
@@ -513,10 +549,11 @@ h3 {
 
     .map {
       position: sticky;
-      top: 0;
+      top: var(--stay, 0px);
       /* Above the tallest card there is still room for the buttons, the person and a pin. */
       grid-template-rows: minmax(8rem, 1fr) auto;
-      min-height: 50svh;
+      /* The list keeps a good part of what is left under the nearest ER. */
+      min-height: min(50svh, (100svh - var(--stay, 0px)) * 0.6);
     }
   }
 }
@@ -611,10 +648,6 @@ h3 {
 }
 
 @media (width >= 48rem) {
-  .side {
-    margin-bottom: var(--gap);
-  }
-
   main > .card {
     width: min(30rem, 100%);
     margin: 0 auto;
@@ -651,16 +684,9 @@ h3 {
 
 /* What the keyboard or a tap scrolls to must not end up behind the map. */
 @media (width < 48rem) and (height > 30rem), (width < 36rem) {
-  .with-map #places li,
-  .with-map > .list :is(a, button),
-  .with-map ~ footer a {
-    scroll-margin-top: calc(50svh + var(--gap));
-  }
-
-  .map-failed #places li,
-  .map-failed > .list a,
-  .map-failed ~ footer a {
-    scroll-margin-top: 9rem;
+  .with-map > .list *,
+  .with-map ~ footer * {
+    scroll-margin-top: calc(var(--stay, 0px) + var(--map, 0px) + var(--gap));
   }
 }
 
@@ -673,13 +699,22 @@ h3 {
     align-items: start;
   }
 
+  .with-map .side {
+    container-type: normal;
+    display: contents;
+  }
+
+  .with-map .side > * {
+    margin-bottom: 0;
+  }
+
   .with-map .side > :not(.map) {
     grid-column: 1 / -1;
   }
 
   .with-map .map {
-    top: var(--gap-small);
-    height: min(30rem, 100svh - 2 * var(--gap-small));
+    top: calc(var(--stay, 0px) + var(--gap-small));
+    height: min(30rem, 100svh - var(--stay, 0px) - 2 * var(--gap-small));
     min-height: 0;
     margin: 0;
     overflow: hidden;
@@ -687,8 +722,22 @@ h3 {
     box-shadow: var(--lift);
   }
 
-  .with-map #places li {
-    scroll-margin-block: var(--gap);
+  .with-map > .list * {
+    scroll-margin-block: calc(var(--stay, 0px) + var(--gap)) var(--gap);
+  }
+}
+
+/* The tallest card only just fits a phone on its side. */
+@media (height <= 30rem) {
+  .with-map .map {
+    grid-template-rows: minmax(7rem, 1fr) auto;
+  }
+}
+
+/* At the end of the page, its foot would push the top of the map behind what stays above it. */
+@media (width >= 48rem) and (30rem < height < 40rem) {
+  .with-map .map {
+    height: max(20.5rem, 100svh - var(--stay, 0px) - 7rem);
   }
 }
 
@@ -699,9 +748,18 @@ h3 {
     top: var(--gap);
     display: flex;
     flex-direction: column;
-    /* All of it is on screen under the name of the site too. */
-    min-height: calc(100svh - 5.5rem);
+    gap: var(--gap-small);
+    /* All of it is on screen under the name of the site, and above the foot of the page. */
+    min-height: calc(100svh - 8rem);
     margin: 0;
+  }
+
+  /* All of the column stays already. */
+  .with-map .stay {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
   }
 
   .with-map .map {
@@ -716,7 +774,7 @@ h3 {
 /* The message stays on screen, also for someone who is down the list. */
 .map-failed .side .map {
   position: sticky;
-  top: 0;
+  top: var(--stay, 0px);
   flex: none;
   height: auto;
   min-height: 0;
@@ -755,8 +813,17 @@ h3 {
 
   .side {
     position: sticky;
+    container-type: inline-size;
     top: var(--gap);
+    display: block;
     grid-area: 1 / 1 / -1 / 2;
+  }
+
+  main:not(.with-map) .stay {
+    position: static;
+    margin: 0 0 var(--gap-small);
+    padding: 0;
+    background: none;
   }
 
   main > .card,

@@ -2,7 +2,7 @@ import type { Point } from "../rules/distance.ts";
 import type { NearbyPlace } from "../rules/nearby.ts";
 import type { Pin } from "../rules/pins.ts";
 import type { Drawn } from "./drawn-map.ts";
-import { find, GIVE_UP_MS, settle, SLOW_MS } from "./page.ts";
+import { find, GIVE_UP_MS, keepClear, settle, SLOW_MS } from "./page.ts";
 
 /** The part of the map that is there before the library: its frame, its messages and the choice. */
 const page = find("main", HTMLElement);
@@ -15,6 +15,9 @@ const close = find("#map-close", HTMLButtonElement);
 const me = find("#map-me", HTMLButtonElement);
 const card = find("#chosen", HTMLElement);
 const list = find("#places", HTMLElement);
+const stay = find("#stay", HTMLElement);
+/** Before anything is scrolled to, because a change of size is only noticed later. */
+const measure = keepClear(panel, "--map");
 
 /** For what comes from us: about 420 KB. The map's own server then has GIVE_UP_MS. */
 const LIBRARY_MS = 60_000;
@@ -49,6 +52,8 @@ const rowOf = (pin: Pin | null) => (pin?.number ? rows()[pin.number - 1] : undef
 const isBeside = () => panel.getBoundingClientRect().right <= list.getBoundingClientRect().left;
 /** On a small screen the map goes by with the page, and the card stands under it. */
 const goesBy = () => !isBeside() && getComputedStyle(panel).position === "relative";
+/** Under what stays at the top of the screen, if that is there. */
+const top = () => Math.max(0, isBeside() ? 0 : stay.getBoundingClientRect().bottom);
 const topOf = (one: Element) => one.getBoundingClientRect().top;
 const headingOf = (within: Element) => find("h3", HTMLElement, within);
 
@@ -67,16 +72,21 @@ function toChosenRow() {
  */
 function inPlace(change: () => void) {
   toChosenRow();
-  const covered = isBeside() ? 0 : panel.getBoundingClientRect().bottom;
+  const above = [stay, panel].map((one) => one.getBoundingClientRect());
+  const start = list.getBoundingClientRect().left;
+  // What stands beside the list covers none of it.
+  const covered = Math.max(0, ...above.map(({ right, bottom }) => (right > start ? bottom : 0)));
   const inView = rows().filter((row) => topOf(row) >= covered && topOf(row) < innerHeight);
   const picked = rowOf(chosen);
   const row = picked && inView.includes(picked) ? picked : (inView[0] ?? picked);
   const before = row ? topOf(row) : 0;
   change();
+  measure();
   settle();
   if (!row) return null;
   scrollBy(0, topOf(row) - before);
-  row.scrollIntoView({ block: "nearest" });
+  // Only the chosen one moves for its buttons. The others stay where they are, as long as they show.
+  (row === picked ? row : headingOf(row)).scrollIntoView({ block: "nearest" });
   return row;
 }
 
@@ -95,6 +105,7 @@ function setChosen(pin: Pin | null) {
   );
   card.classList.toggle("er", Boolean(pin?.isEr));
   card.hidden = !pin;
+  measure();
   drawn?.mark();
 }
 
@@ -115,6 +126,8 @@ function choose(pin: Pin, from: HTMLElement) {
 function unchoose() {
   toChosenRow();
   setChosen(null);
+  // The card may have pushed the buttons of the map behind what stays above it.
+  if (goesBy() && chosenTop === null) panel.scrollIntoView({ block: "nearest" });
   keep(null);
   chosenWith?.focus({ preventScroll: true });
 }
@@ -172,7 +185,17 @@ async function draw({ at, you, pins }: Wanted) {
     clearTimeout(limit);
     limit = setTimeout(giveUp, GIVE_UP_MS);
     const [box, foot] = [find("#map-box", HTMLElement), find(".map-foot", HTMLElement)];
-    const on = { box, foot, buttons: [close, me], at, you, pins, chosen: () => chosen, choose };
+    const on = {
+      box,
+      foot,
+      buttons: [close, me],
+      at,
+      you,
+      pins,
+      top,
+      chosen: () => chosen,
+      choose,
+    };
     return drawMap(on, signal);
   };
   try {
@@ -212,8 +235,13 @@ export function openMap(next: Wanted, choice: Choice | null) {
       choose(pin, button);
     };
   }
+  measure();
   // On a phone, the nearest ER stays in view above the map, as far as all of the map fits too.
-  if (!isBeside()) find("#risk", HTMLElement).scrollIntoView();
+  if (!isBeside())
+    (getComputedStyle(stay).position === "sticky"
+      ? page
+      : find("#risk", HTMLElement)
+    ).scrollIntoView();
   panel.scrollIntoView({ block: "nearest" });
   scrolled = { before, after: scrollY };
   if (choice) chooseAgain(choice);

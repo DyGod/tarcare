@@ -33,6 +33,8 @@ interface Wanted {
   /** What it says at that point: "You", or the name of a place. */
   you: string;
   pins: Pin[];
+  /** Where the part of the screen starts that nothing covers. */
+  top: () => number;
   chosen: () => Pin | null;
   choose: (pin: Pin, from: HTMLElement) => void;
 }
@@ -193,7 +195,7 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
  * Aborting removes the map.
  */
 export async function drawMap(
-  { box, foot, buttons: ours, at, you, pins, chosen, choose }: Wanted,
+  { box, foot, buttons: ours, at, you, pins, top, chosen, choose }: Wanted,
   signal: AbortSignal,
 ): Promise<Drawn> {
   signal.throwIfAborted();
@@ -297,10 +299,10 @@ export async function drawMap(
     const within = (one: Element) => moved(toBox(one), -whole.left, -whole.top);
     const credit = foot.firstElementChild ?? foot;
     // The page can have moved the top of the map off a small screen, to show the card.
-    const above = chosen() && -whole.top < whole.height / 2 ? Math.max(0, -whole.top) : 0;
+    const above = chosen() ? Math.max(0, top() - whole.top) : 0;
     const room = {
       left: 0,
-      top: above,
+      top: above < whole.height / 2 ? above : 0,
       right: whole.width,
       bottom: Math.min(whole.height, within(foot).top),
     };

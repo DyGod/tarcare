@@ -59,19 +59,33 @@ test("pins the nearest ER when it is closer than the first match", async ({ page
   await comeBack(page);
   await expect(near(page, "you")).toBeFocused();
   await expect(near(page, "you")).toHaveAccessibleDescription(
-    new RegExp(`^${RISK} ${PASIG_ER}, 1\\.\\d\\skm\\. \\(02\\) \\d{4} \\d{4}$`),
+    new RegExp(`^${RISK} ${PASIG_ER}, 1\\.\\d\\skm\\.$`),
   );
   await expect(pin(page).getByRole("link", { name: `Directions to ${PASIG_ER}` })).toHaveAttribute(
     "href",
     /destination=14\.\d+%2C121\.\d+$/,
   );
-  await expect(pin(page).getByRole("link", { name: `Call ${PASIG_ER}` })).toBeVisible();
+  await expect(pin(page).getByRole("link", { name: `Call ${PASIG_ER}` })).toHaveAttribute(
+    "href",
+    /^tel:\+?\d+$/,
+  );
   await expect(rows(page).getByText(PASIG_ER)).toHaveCount(0);
   await expect(marks(page).filter({ visible: true })).toHaveCount(0);
   await expect(page.getByText(MISSING)).toBeVisible();
   await expect(closer(page)).toBeHidden();
   await expectOneRiskLine(page);
   await expectSound(page);
+});
+
+test("offers no call to a nearest ER without a phone number", async ({ page }) => {
+  await page.route("**/api/nearby", async (route) => {
+    const response = await route.fetch();
+    const answer = (await response.json()) as { er: object };
+    await route.fulfill({ response, json: { ...answer, er: { ...answer.er, phone: null } } });
+  });
+  await comeBack(page);
+  await expect(pin(page).getByRole("link", { name: `Directions to ${PASIG_ER}` })).toBeVisible();
+  await expect(pin(page).getByRole("link")).toHaveCount(1);
 });
 
 test("marks the nearest ER in the list when it is there, also when nothing is listed", async ({
