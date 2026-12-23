@@ -12,6 +12,7 @@ import {
   kindOf,
   labelsOf,
   linkTo,
+  mapSearchFor,
   sourceOf,
   titleOf,
 } from "../../rules/hospital.ts";
@@ -30,6 +31,7 @@ export function getStaticPaths() {
 const { hospital, label } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
 const provincePage = `/hospitals/${slugOf(province)}/`;
+const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
 /** What the start and the form for reports take over. See src/browser/linked.ts. */
 const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
 ---
@@ -51,12 +53,27 @@ const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
       <p>{[street, area].filter(Boolean).join(", ")}</p>
       {phone && <p>Phone {phone.show}</p>}
       <Ways place={hospital} />
+      {
+        !phone && at && (
+          <p>
+            <a href={mapSearchFor(hospital)} target="_blank" rel="noopener">
+              Look it up on Google Maps
+            </a>
+            , which may have its number.
+          </p>
+        )
+      }
       {kind === "infirmary" && <p>An infirmary may not have an ER.</p>}
       {
         !at ? (
           <p>We do not know its place on the map yet, so our search does not show it.</p>
         ) : (
-          !isSure && <p>Nobody has checked its place on the map yet. Ask for the way when you call.</p>
+          !isSure && (
+            <p>
+              Nobody has checked its place on the map yet.{" "}
+              {phone ? "Ask for the way when you call." : "Look it up before you go."}
+            </p>
+          )
         )
       }
       <p class="links">
@@ -99,16 +116,18 @@ const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
                 </li>
               ))}
             </ul>
-            <p>If your HMO is not here, we do not know if it is accepted. Call and ask.</p>
+            <p>If your HMO is not here, we do not know if it is accepted. {ask}</p>
           </Fragment>
         ) : (
           <Fragment>
             <h2>HMOs</h2>
-            <p>We do not know yet which HMOs it takes. Call and ask.</p>
+            <p>We do not know yet which HMOs it takes. {ask}</p>
           </Fragment>
         )
       }
-      <p><strong>Call before you go. A plan can still exclude a hospital.</strong></p>
+      <p>
+        <strong>{phone ? "Call" : "Ask"} before you go. A plan can still exclude a hospital.</strong>
+      </p>
     </section>
   </main>
 </Layout>

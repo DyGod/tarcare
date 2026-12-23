@@ -55,6 +55,14 @@ test("shows only its own HMOs, in the order people pick them from", () => {
   expect(hospitalFrom(listed, all).listings.map(({ hmo }) => hmo)).toEqual(["maxicare", "avega"]);
 });
 
+test("shows a listing whatever its source is", () => {
+  const all = (["hmo", "call", "report"] as const).map((source, i) => ({
+    ...{ place: 652, hmo: ["maxicare", "medicard", "avega"][i] ?? "", source, page: null },
+    checked: "2026-12-22",
+  }));
+  expect(hospitalFrom(listed, all).listings).toEqual(all);
+});
+
 test("has a point only when there is one, and says when nobody checked it", () => {
   expect(from()).toMatchObject({ at: { lat: 14.5, lon: 121 }, isSure: true });
   expect(from({ position: "check" })).toMatchObject({ at: { lat: 14.5 }, isSure: false });
@@ -89,34 +97,39 @@ test("says where each kind of listing came from", () => {
 });
 
 test("the title and description say only what the page has", () => {
-  const label = "Ana's General Hospital, Pasig City, Metro Manila";
+  const label = "Ana's General Hospital, Pasig City";
   const many = from({}, ["maxicare", "intellicare", "medicard", "philcare", "icare"]);
-  expect(titleOf(many, label)).toBe(`${label}: HMOs, phone and directions`);
+  expect(titleOf(many, label)).toBe(`HMOs at ${label}`);
   expect(descriptionOf(many)).toBe(
     "Ana's General Hospital in Pasig City, Metro Manila lists 5 HMOs: Maxicare, Intellicare, MediCard and 2 more. See where each one comes from and the day we checked.",
   );
   expect(descriptionOf(from({}, ["maxicare"]))).toContain("lists 1 HMO: Maxicare. See");
+  expect(titleOf(from(), label)).toBe(`${label}: phone and directions`);
   const none = from({ ...missing, phone: null, kind: "infirmary", level: null });
   expect(titleOf(none, label)).toBe(`${label}: address`);
   expect(descriptionOf(none)).toBe(
-    "Ana's General Hospital is an infirmary in Pasig City, Metro Manila. We do not know yet which HMOs it takes, so call and ask.",
+    "Ana's General Hospital is an infirmary in Pasig City, Metro Manila. We do not know yet which HMOs it takes, so ask before you go.",
   );
   expect(descriptionOf(from())).toMatch(
     / is a Level 2 hospital in .* call and ask: \(02\) 8123 4567\.$/,
   );
 });
 
-test("two buildings with one name are told apart by their street", () => {
+test("the label of a page is short, and tells apart places with the same name", () => {
   const labels = labelsOf([
     from(),
     from({ number: 1, street: "MOJON," }),
     from({ number: 2, name: "OTHER" }),
+    from({ number: 3, name: "OTHER", province: "BATANGAS", region: "REGION IV-A" }),
+    from({ number: 4, name: "ONE" }),
   ]);
-  expect([...labels.values()]).toEqual([
-    "Ana's General Hospital, 12 Mabini St., Ermita, Pasig City, Metro Manila",
-    "Ana's General Hospital, Mojon, Pasig City, Metro Manila",
-    "Other, Pasig City, Metro Manila",
-  ]);
+  expect(Object.fromEntries(labels)).toEqual({
+    652: "Ana's General Hospital, Ermita, Pasig City",
+    1: "Ana's General Hospital, Mojon, Pasig City",
+    2: "Other, Pasig City, Metro Manila",
+    3: "Other, Pasig City, Batangas",
+    4: "One, Pasig City",
+  });
 });
 
 test("the data for search engines never calls an infirmary a hospital", () => {

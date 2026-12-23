@@ -67,6 +67,9 @@ test("the pages were built from the files that are here now", () => {
   expect(JSON.parse(read(BUILT_FROM))).toEqual(builtFrom(listings));
 });
 
+/** The files as they are, so that no rule between them and the pages can lose anything unseen. */
+const listingsOf = Map.groupBy(listings, ({ place }) => place);
+
 test("every place has a page that says all we know about it, without a script", () => {
   for (const place of hospitals) {
     const { text, html, links } = open(pageOf(place.id));
@@ -74,13 +77,18 @@ test("every place has a page that says all we know about it, without a script", 
       place.name,
       kindOf(place),
       place.area,
-      place.phone?.show ?? "No phone number",
+      place.phone?.show ?? "We have no phone number",
       "A plan can still exclude a hospital.",
       ...(place.kind === "infirmary" ? ["An infirmary may not have an ER."] : []),
       ...(place.at && !place.isSure ? ["Nobody has checked its place on the map yet."] : []),
       ...(place.at ? [] : ["We do not know its place on the map yet"]),
-      ...(place.listings.length ? [] : ["We do not know yet which HMOs it takes. Call and ask."]),
+      `${
+        listingsOf.has(place.id)
+          ? "If your HMO is not here, we do not know if it is accepted."
+          : "We do not know yet which HMOs it takes."
+      } ${place.phone ? "Call and ask." : "Ask your HMO, or at the hospital."}`,
     ];
+    if (!place.phone) expect(text, pageOf(place.id)).not.toMatch(/\bcall\b/i);
     for (const word of words) expect(text, pageOf(place.id)).toContain(word);
     expect(html.includes("TarCare is not an HMO")).toBe(true);
     expect(html.match(/<script(?! type="application\/ld\+json")/g)).toBeNull();
@@ -91,12 +99,14 @@ test("every place has a page that says all we know about it, without a script", 
 });
 
 test("a page names the HMOs its place lists, with source and day, and no other", () => {
-  for (const { id, listings } of hospitals) {
+  expect(listingsOf.size).toBeGreaterThan(30);
+  for (const { id } of hospitals) {
     const { html, text, links } = open(pageOf(id));
-    expect(all(html, /<h3[^>]*>([^<]*)<\/h3>/g)).toEqual(
-      listings.map(({ hmo }) => hmoOf(hmo)?.name),
+    const its = listingsOf.get(id) ?? [];
+    expect(all(html, /<h3[^>]*>([^<]*)<\/h3>/g).sort()).toEqual(
+      its.map(({ hmo }) => hmoOf(hmo)?.name).sort(),
     );
-    for (const listing of listings) {
+    for (const listing of its) {
       const from = `${hmoOf(listing.hmo)?.name ?? ""} From ${sourceOf(listing)} . Checked ${formatDay(listing.checked, null)}`;
       expect(text.replaceAll(" .", ".")).toContain(from.replaceAll(" .", "."));
       if (listing.page) expect(links).toContain(listing.page);

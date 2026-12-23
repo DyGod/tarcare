@@ -85,22 +85,30 @@ export const count = (many: number, one: string, more = `${one}s`) =>
 
 const listed = (parts: string[]) => new Intl.ListFormat("en-GB").format(parts);
 
-/** A name for each page that no other page has. PhilHealth lists some twice, for two buildings. */
+/**
+ * A name for each page that no other page has, as short as it can be. Search engines cut a long title
+ * off. The province is only for towns with one name, and the end of the street for two buildings.
+ */
 export function labelsOf(hospitals: Hospital[]): Map<number, string> {
-  const same = Map.groupBy(hospitals, ({ name, area }) => `${name}, ${area}`);
-  return new Map(
-    [...same].flatMap(([label, all]) =>
-      all.map(({ id, name, street, area }) => [
-        id,
-        all.length > 1 ? [name, street, area].filter(Boolean).join(", ") : label,
-      ]),
-    ),
-  );
+  const ways: ((hospital: Hospital) => string)[] = [
+    ({ name, town }) => `${name}, ${town}`,
+    ({ name, area }) => `${name}, ${area}`,
+    ({ name, street, town }) => [name, street?.split(", ").at(-1), town].filter(Boolean).join(", "),
+  ];
+  const labels = new Map<number, string>();
+  for (const way of ways)
+    for (const [label, [one, another]] of Map.groupBy(
+      hospitals.filter(({ id }) => !labels.has(id)),
+      way,
+    ))
+      if (one && !another) labels.set(one.id, label);
+  return labels;
 }
 
+/** "HMOs" comes first, because people search for it and only the start of a long title shows. */
 export function titleOf({ listings, phone, at }: Hospital, label: string): string {
-  const parts = [listings.length && "HMOs", phone && "phone", at ? "directions" : "address"];
-  return `${label}: ${listed(parts.filter((part) => typeof part === "string"))}`;
+  if (listings.length) return `HMOs at ${label}`;
+  return `${label}: ${listed([...(phone ? ["phone"] : []), at ? "directions" : "address"])}`;
 }
 
 /** As many as search engines show. */
@@ -109,7 +117,7 @@ const MOST_NAMED = 3;
 export function descriptionOf(hospital: Hospital): string {
   const { name, kind, area, phone, listings } = hospital;
   if (!listings.length)
-    return `${name} is ${kind === "infirmary" ? "an infirmary" : `a ${kindOf(hospital)}`} in ${area}. We do not know yet which HMOs it takes, so call and ask${phone ? `: ${phone.show}` : ""}.`;
+    return `${name} is ${kind === "infirmary" ? "an infirmary" : `a ${kindOf(hospital)}`} in ${area}. We do not know yet which HMOs it takes, so ${phone ? `call and ask: ${phone.show}` : "ask before you go"}.`;
   const named = listings.slice(0, MOST_NAMED).map(nameOf);
   const others = listings.length - named.length;
   return `${name} in ${area} lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. See where each one comes from and the day we checked.`;

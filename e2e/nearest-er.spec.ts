@@ -300,7 +300,7 @@ test("a card says the number to call, or that we have none", async ({ page }) =>
   const count = await rows(page).count();
   const calls = rows(page).getByRole("link", { name: /^Call / });
   await expect(calls).not.toHaveCount(count);
-  const none = rows(page).getByText("No phone number", { exact: true });
+  const none = rows(page).getByText("We have no phone number", { exact: true });
   await expect(none.filter({ visible: true })).toHaveCount(count - (await calls.count()));
   await expect(
     rows(page)

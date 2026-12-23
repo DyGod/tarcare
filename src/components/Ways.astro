@@ -11,7 +11,7 @@ interface Props {
 const { place } = Astro.props;
 ---
 
-{/* How to get to a hospital. It says so when there is no number. */}
+{/* How to get to a hospital. It says so when we have no number. */}
 <div class="ways">
   {
     place && !place.at ? (
@@ -37,5 +37,5 @@ const { place } = Astro.props;
       </a>
     )
   }
-  {!place?.phone && <p class="small" data-no-phone hidden={!place}>No phone number</p>}
+  {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
 </div>

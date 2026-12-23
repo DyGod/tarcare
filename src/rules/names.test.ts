@@ -9,6 +9,12 @@ test.each([
   ["BERNARDINO GENERAL HOSPITAL II", "Bernardino General Hospital II"],
   ["UP-PHILIPPINE GENERAL HOSPITAL", "UP-Philippine General Hospital"],
   ["UPH-DR. JOSE G. TAMAYO MEDICAL CENTER", "UPH-Dr. Jose G. Tamayo Medical Center"],
+  ["DOH TRC ARGAO - INFIRMARY", "DOH TRC Argao - Infirmary"],
+  ["10TH STATION HOSPITAL (10TH SH)", "10th Station Hospital (10th SH)"],
+  ["OUR LADY OF THE ASSUMPTION HOSPITAL OPC", "Our Lady of the Assumption Hospital OPC"],
+  ["SNH BUSTOS CORPORATION", "SNH Bustos"],
+  ["JULIUS K. QUIAMBAO (JKQ) MEDICAL CENTER", "Julius K. Quiambao (JKQ) Medical Center"],
+  ["DR. JOSE MA. V. BORROMEO JR. HOSPITAL", "Dr. Jose Ma. V. Borromeo Jr. Hospital"],
   ["LUCENA MMG GENERAL HOSPITAL", "Lucena MMG General Hospital"],
   ["MALITA WOMEN'S CENTER (FORMERLY: MALITA)", "Malita Women's Center (Formerly: Malita)"],
 ])("%s", (listed, shown) => {
