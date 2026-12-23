@@ -32,7 +32,15 @@ const title = (page: Page, name: string) => page.getByRole("heading", { name, ex
 const OLD_HERE = "Maxicare near where you were";
 /** Until the site is on the phone. */
 const kept = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
-const storage = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
+/** What the phone keeps, in this tab too. A report from a card also passes something on. */
+const everythingKept = (page: Page) =>
+  page.evaluate(() => {
+    document.querySelector<HTMLElement>("[data-report]")?.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+    document.querySelector<HTMLElement>("[data-report]")?.click();
+    return JSON.stringify([localStorage, sessionStorage, history.state]).replaceAll("\\", "");
+  });
 
 async function searchThenLoseSignal(page: Page) {
   await comeBack(page);
@@ -56,7 +64,7 @@ test("without a signal, opening and refreshing show the last results, when and f
   await expect(title(page, OLD_HERE)).toHaveAccessibleDescription(/^No connection\..+nearest ER/);
   await expect(page.getByText("Distances are from where you were then.")).toBeVisible();
   const er = page.locator("#risk");
-  await expect(er).toContainText(/Rizal Medical Center, 1\.\d\skm from where you were\./);
+  await expect(er).toContainText(/Rizal Medical Center, about \d\skm from where you were\./);
   await expect(er.getByRole("link", { name: `Call ${PASIG_ER}` })).toHaveAttribute("href", /^tel:/);
   expect(
     await page
@@ -76,9 +84,16 @@ test("without a signal, opening and refreshing show the last results, when and f
 
 test("the position is not kept, and the API is not in the saved site", async ({ page }) => {
   await searchThenLoseSignal(page);
-  const all = await storage(page);
+  const all = await everythingKept(page);
   expect(all).toContain(PASIG_ER);
   expect(all).not.toMatch(/14\.5605|121\.0765/);
+  // Any distance is a whole number. tools/database/last.test.ts proves what that hides.
+  const distances = [...all.matchAll(/"km":([^,}]+)/g)].map(([, km]) => Number(km));
+  expect(distances.length).toBeGreaterThan(5);
+  expect(distances.filter((km) => !Number.isInteger(km))).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify([history.state, sessionStorage]))).not.toMatch(
+    /"(km|lat|lon)"/,
+  );
   const files = await page.evaluate(async () => {
     const found = [];
     for (const name of await caches.keys())
@@ -133,15 +148,18 @@ test("a typed place keeps its name, and the last results open from the place she
   // On a new visit no place can be found, because that needs a signal too.
   await page.goto("/");
   await page.getByRole("button", { name: "Show hospitals" }).click();
-  await box.fill("quiapo");
-  const last = page.getByRole("button", { name: "Show the last results" });
+  await box.fill("davao");
+  const last = page.locator("#where").getByRole("button", { name: "Show the last results" });
   await expect(last).toBeVisible();
   await expectSound(page);
   await last.press("Enter");
   await expect(title(page, "Maxicare near Cubao")).toBeFocused();
-  await expect(bar(page)).toBeVisible();
+  await expect(bar(page)).toContainText(
+    "You asked for Maxicare near davao. Nothing is saved for that.",
+  );
   await again(page).click();
-  await expect(box).toBeVisible();
+  await expect(box).toHaveValue("davao");
+  await expect(last).toBeVisible();
   await page.goBack();
   await expect(startTitle(page)).toBeVisible();
 });
@@ -206,6 +224,86 @@ test("with storage full or blocked, a search works, and no signal is explained",
   await expect(title(page, "No connection")).toBeFocused();
 });
 
+test("the start says that there is no signal, and offers the last results", async ({ page }) => {
+  await searchThenLoseSignal(page);
+  await page.context().clearPermissions();
+  await page.goto("/");
+  await expect(startTitle(page)).toBeVisible();
+  await expect(page.locator("#offer")).toContainText(
+    /No connection\. Your last results are saved on this phone: Maxicare near where you were, \d+ \w+, /,
+  );
+  await expectSound(page);
+  await page.getByRole("button", { name: "Show the last results" }).press("Enter");
+  await expect(title(page, OLD_HERE)).toBeFocused();
+  await expect(page.locator("#saved-other")).toBeHidden();
+  await page.goBack();
+  await expect(startTitle(page)).toBeFocused();
+  await page.goForward();
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(startTitle(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator("#offer")).toBeHidden();
+});
+
+for (const [what, waitsFor] of [
+  ["for the phone to be found", "Still finding you."],
+  ["for an answer", "Still looking."],
+] as const)
+  test(`after 5 seconds of waiting ${what}, the last results come first`, async ({ page }) => {
+    await comeBack(page);
+    await expect(near(page, "you")).toBeVisible();
+    await page.clock.install();
+    if (what === "for an answer") await page.route("**/api/nearby", () => undefined);
+    else
+      await page.addInitScript(() => {
+        navigator.geolocation.getCurrentPosition = () => undefined;
+      });
+    await page.goto("/");
+    await expect(page.locator("#wait")).toBeVisible();
+    await expect(page.locator("#wait-last")).toBeHidden();
+    await page.waitForTimeout(300);
+    await page.clock.runFor(5_000);
+    await expect(page.getByText(waitsFor)).toBeVisible();
+    await expect(
+      page.locator("#wait").locator("button, a").filter({ visible: true }).first(),
+    ).toHaveText("Show the last results");
+    await expectSound(page);
+    await page.getByRole("button", { name: "Show the last results" }).click();
+    await expect(title(page, OLD_HERE)).toBeFocused();
+    await expect(bar(page)).toContainText("Still waiting. These are the last results");
+  });
+
+test("without last results, refusing the location leads to typing without a check first", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.method()));
+  await page.context().clearPermissions();
+  await chooseHmo(page);
+  await useMyLocation(page);
+  await expect(page.getByText("Location is off. Type a place instead.")).toBeVisible();
+  expect(asked).not.toContain("HEAD");
+});
+
+test("after clearing, going back saves nothing, and a new choice does", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await chooseHmo(page);
+  await useMyLocation(page);
+  await expect(near(page, "you")).toBeVisible();
+  await page.goto("/terms/");
+  await page.getByRole("button", { name: "Clear my HMO and last results" }).click();
+  await page.goBack();
+  await page.reload();
+  await expect(near(page, "you")).toBeVisible();
+  const last = () => page.evaluate(() => localStorage.getItem("last"));
+  expect(await last()).toBeNull();
+  await page.locator("#asked").click();
+  await page.getByRole("button", { name: "Show hospitals" }).click();
+  await expect(near(page, "you")).toBeVisible();
+  expect(await last()).not.toBeNull();
+});
+
 test("the terms say what is kept, and clear it", async ({ page }) => {
   await searchThenLoseSignal(page);
   await page.goto("/terms/");
@@ -250,6 +348,7 @@ const deployed = test.extend<{ site: Site }>({
       files: old,
       down: false,
       slow: 0,
+      half: false,
       missing: null,
       asked: [],
     };
@@ -278,6 +377,10 @@ const deployed = test.extend<{ site: Site }>({
         try {
           if (site.missing?.test(path)) throw new Error("Not there yet");
           const body = readFileSync(join(site.files, file));
+          if (site.half && extname(file) === ".html") {
+            response.writeHead(200, { "Content-Type": "text/html", "Content-Length": body.length });
+            return response.write(body.subarray(0, 400));
+          }
           return response
             .writeHead(200, { "Content-Type": types[extname(file)], "Cache-Control": "no-cache" })
             .end(body);
@@ -300,21 +403,25 @@ interface Site {
   files: string;
   down: boolean;
   slow: number;
+  /** Pages stop halfway, as when the signal dies. */
+  half: boolean;
   missing: RegExp | null;
   asked: string[];
 }
 
-/** The same site with other words and other file names, as after a deploy. */
-function newVersion({ folder, files }: Site) {
+const renamed = (text: string) => text.replace(/\.([\w-]{8})\.(js|css|woff2)/g, ".new-$1.$2");
+/** The same site with other words, and mostly other file names, as after a deploy. */
+function newVersion({ folder, files }: Site, names: "same" | "other" = "other") {
   const next = join(folder, "new");
   cpSync(files, next, { recursive: true });
   for (const file of globSync("**/*.{html,js,css}", { cwd: next })) {
     const text = readFileSync(join(next, file), "utf8")
-      .replace(/\.([\w-]{8})\.(js|css|woff2)/g, ".new-$1.$2")
-      .replace(/VERSION = "/, "$&new-")
+      // The version and the marks in the pages.
+      .replace(/\b[0-9a-f]{16}\b/g, "new-$&")
       .replace("Find the nearest hospital that lists", "New: the nearest hospital that lists");
-    writeFileSync(join(next, file), text);
+    writeFileSync(join(next, file), names === "same" ? text : renamed(text));
   }
+  if (names === "same") return next;
   for (const file of globSync("_astro/*", { cwd: next }))
     renameSync(join(next, file), join(next, file.replace(/\.([\w-]{8})\.(\w+)$/, ".new-$1.$2")));
   return next;
@@ -411,22 +518,39 @@ deployed.describe("on any screen", () => {
     },
   );
 
+  for (const [what, names] of [
+    ["and files", "other"],
+    ["only", "same"],
+  ] as const)
+    deployed(
+      `after a deploy that changes words ${what}, an old page is not saved as the new one`,
+      async ({ page, site }) => {
+        await page.goto(site.url);
+        await kept(page);
+        const next = newVersion(site, names);
+        // The service worker is new, and the pages are still old.
+        cpSync(join(next, "sw.js"), join(site.files, "sw.js"));
+        cpSync(join(next, "_astro"), join(site.files, "_astro"), { recursive: true });
+        site.asked = [];
+        await page.goto(site.url);
+        await expect.poll(() => site.asked.filter((path) => path === "/report/").length).toBe(1);
+        await page.waitForTimeout(500);
+        expect((await versions(page)).filter((one) => one.startsWith("new-"))).toEqual([]);
+        site.down = true;
+        await page.goto(site.url);
+        await isOld(page);
+        await expectAlive(page);
+      },
+    );
+
   deployed(
-    "a page of another version is not saved with the wrong files",
+    "a signal that dies halfway through a page opens the saved one",
     async ({ page, site }) => {
       await page.goto(site.url);
       await kept(page);
-      const next = newVersion(site);
-      // The service worker is new, and the pages are still old.
-      cpSync(join(next, "sw.js"), join(site.files, "sw.js"));
-      cpSync(join(next, "_astro"), join(site.files, "_astro"), { recursive: true });
-      site.asked = [];
-      await page.goto(site.url);
-      await expect.poll(() => site.asked.filter((path) => path === "/report/").length).toBe(1);
-      await page.waitForTimeout(500);
-      expect((await versions(page)).filter((one) => one.startsWith("new-"))).toEqual([]);
-      site.down = true;
-      await page.goto(site.url);
+      site.files = newVersion(site);
+      site.half = true;
+      await page.goto(site.url, { timeout: 5_000 });
       await isOld(page);
       await expectAlive(page);
     },

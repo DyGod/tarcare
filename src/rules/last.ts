@@ -1,8 +1,15 @@
-import { roundKm } from "./distance.ts";
+import { distanceKm, type Point } from "./distance.ts";
 import { hmoOf } from "./hmos.ts";
 import { formatDay, isDay } from "./listings.ts";
-import { isNearbyAnswer, isObject, type FoundNearby, type NearbyPlace } from "./nearby.ts";
+import {
+  isNearbyAnswer,
+  isObject,
+  REACH_KM,
+  type FoundNearby,
+  type NearbyPlace,
+} from "./nearby.ts";
 import type { Spot } from "./spots.ts";
+import { words } from "./words.ts";
 
 /** A place someone typed, by name, or "here" for the position of their phone. */
 export type Named = Pick<Spot, "name" | "area"> | "here";
@@ -17,21 +24,50 @@ export interface Last {
   answer: FoundNearby;
 }
 
+/** About 1 km. */
+const coarse = (degrees: number) => Math.round(degrees * 100) / 100;
 /**
- * The position is left out, and distances are only as exact as the screen shows them. Exact ones to
- * a few hospitals would give the position away.
+ * Which places a search shows at the end of its list depends on the exact position. So only half of
+ * them are kept, and none at the edge of its reach, unless it is the only one.
  */
-export function toLast(hmo: string | null, spot: Named, answer: FoundNearby, now: Date): Last {
-  const rounded = (place: NearbyPlace) => ({ ...place, km: roundKm(place.km) });
+const MOST_KEPT = 10;
+const FARTHEST_KEPT_KM = REACH_KM - 1;
+
+/**
+ * Exact distances to a few hospitals give away where someone was, also when each one is rounded. So
+ * for "here", the distances and the order are worked out again from a point on a grid of about 1 km.
+ * Only the choice of the nearest ER and of a closer infirmary comes from the real position, because
+ * those must be right. The position of a place that was typed is no secret.
+ */
+export function toLast(
+  hmo: string | null,
+  spot: Named,
+  at: Point,
+  { places, er, infirmary }: FoundNearby,
+  now: Date,
+): Last {
+  const isHere = spot === "here";
+  const from = { lat: coarse(at.lat), lon: coarse(at.lon) };
+  const measured = (place: NearbyPlace) => {
+    const km = distanceKm(from, place);
+    return { place: { ...place, km: Math.max(1, Math.round(km)) }, km };
+  };
+  const kept = (place: NearbyPlace) => (isHere ? measured(place).place : place);
+  const again = () =>
+    places
+      .map(measured)
+      .sort((a, b) => a.km - b.km || a.place.id - b.place.id)
+      .filter(({ km }, i) => i < MOST_KEPT && (i === 0 || km <= FARTHEST_KEPT_KM))
+      .map(({ place }) => place);
   return {
     at: now.toISOString(),
     hmo,
-    spot: spot === "here" ? spot : { name: spot.name, area: spot.area },
+    spot: isHere ? spot : { name: spot.name, area: spot.area },
     answer: {
       covered: true,
-      places: hmo ? answer.places.map(rounded) : [],
-      er: rounded(answer.er),
-      infirmary: answer.infirmary && rounded(answer.infirmary),
+      places: !hmo ? [] : isHere ? again() : places,
+      er: kept(er),
+      infirmary: infirmary && kept(infirmary),
     },
   };
 }
@@ -51,15 +87,21 @@ export function readLast(value: unknown): Last | null {
   // An HMO that we no longer know must not turn into a search for the ER.
   if (hmo === undefined || !isNamed(spot)) return null;
   if (!isNearbyAnswer(answer) || !answer.covered || !answer.places.every(isDated)) return null;
+  const { places, er, infirmary } = answer;
+  // An earlier version kept distances that say too much.
+  if (spot === "here" && ![...places, er, infirmary].every((one) => Number.isInteger(one?.km ?? 1)))
+    return null;
   return { at, hmo, spot, answer };
 }
 
-/** `spot` is null when they could not name one, because finding places needs a signal too. */
-export function isAnswerTo(last: Last, hmo: string | null, spot: Named | null): boolean {
+/** What someone asked for. Without a signal we only know what they typed, and not which place. */
+export type AskedSpot = Named | { typed: string };
+
+export function isAnswerTo(last: Last, hmo: string | null, spot: AskedSpot): boolean {
   // Whatever the HMO, each answer has the nearest ER.
   if (hmo !== null && hmo !== last.hmo) return false;
-  if (spot === null || spot === "here" || last.spot === "here")
-    return spot === null || spot === last.spot;
+  if (spot === "here" || last.spot === "here") return spot === last.spot;
+  if ("typed" in spot) return words(spot.typed).join() === words(last.spot.name).join();
   return spot.name === last.spot.name && spot.area === last.spot.area;
 }
 

@@ -48,17 +48,38 @@ const offline: AstroIntegration = {
       });
     },
     "astro:build:done": ({ dir }) => {
-      const pages = KEPT.map((page) => `${page.slice(1)}index.html`);
-      const files = [...new Set(pages.flatMap((page) => filesOf(page, dir)))];
+      const hash = (...parts: (string | Buffer)[]) =>
+        parts
+          .reduce((sum, part) => sum.update(part), createHash("sha256"))
+          .digest("hex")
+          .slice(0, 16);
+      const files = new Set<string>();
+      // A mark in the page, because Cloudflare may add its own script and change the bytes.
+      const pages = KEPT.map((page) => {
+        const name = `${page.slice(1)}index.html`;
+        const file = new URL(name, dir);
+        const html = readFileSync(file, "utf8");
+        const mark = hash(html);
+        writeFileSync(file, html.replace("</head>", `<meta name="version" content="${mark}">$&`));
+        for (const one of filesOf(name, dir)) files.add(one);
+        return [page, mark] as const;
+      });
       const script = new URL("sw.js", dir);
       const code = readFileSync(script, "utf8");
-      const version = createHash("sha256").update(code);
-      for (const file of [...pages, ...files]) version.update(readFileSync(new URL(file, dir)));
-      const list = [...KEPT, ...files.map((file) => `/${file}`)];
-      writeFileSync(
-        script,
-        `const VERSION = "${version.digest("hex").slice(0, 16)}", FILES = ${JSON.stringify(list)};\n${code}`,
+      const names = [...files];
+      const top = {
+        VERSION: hash(
+          code,
+          JSON.stringify(pages),
+          ...names.map((name) => readFileSync(new URL(name, dir))),
+        ),
+        PAGES: Object.fromEntries(pages),
+        FILES: names.map((name) => `/${name}`),
+      };
+      const lines = Object.entries(top).map(
+        ([key, value]) => `const ${key} = ${JSON.stringify(value)};\n`,
       );
+      writeFileSync(script, lines.join("") + code);
     },
   },
 };

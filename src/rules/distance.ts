@@ -16,12 +16,12 @@ export function distanceKm(a: Point, b: Point): number {
   return 2 * EARTH_KM * Math.asin(Math.sqrt(h));
 }
 
-/** To 50 m, and from 1 km to 100 m. Our positions are not more exact than that. */
-export const roundKm = (km: number) =>
-  km < 0.975 ? Math.max(1, Math.round(km * 20)) / 20 : Number(km.toFixed(1));
+/** For a distance that was measured from roughly where someone was. */
+export const formatAbout = (km: number) => `about ${km}\u00a0km`;
 
 /** The space in it never breaks, so a number is not cut off from its unit. */
 export function formatKm(km: number): string {
-  const round = roundKm(km);
-  return round < 1 ? `${Math.round(round * 1000)}\u00a0m` : `${round.toFixed(1)}\u00a0km`;
+  return km < 0.975
+    ? `${Math.max(50, Math.round(km * 20) * 50)}\u00a0m`
+    : `${km.toFixed(1)}\u00a0km`;
 }

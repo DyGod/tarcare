@@ -4,23 +4,24 @@
  * files. It never touches the API: src/browser/saved.ts keeps the last results.
  */
 declare const self: ServiceWorkerGlobalScope;
-/** The build writes these two at the top. The version changes when any of the files does. */
+/** The build writes these at the top. The version changes when any of the files does. */
 declare const VERSION: string;
 declare const FILES: string[];
+/** Each page with the mark that the build put in it. */
+declare const PAGES: Record<string, string>;
 
 const LIMIT_MS = 3_000;
-const BUILT = /\/_astro\/[^"]+/g;
 
 /** All or nothing. When it fails, the version before stays, and the next visit tries again. */
 async function save() {
   const cache = await caches.open(VERSION);
   try {
-    await cache.addAll(FILES.map((file) => new Request(file, { cache: "no-cache" })));
-    for (const page of FILES.filter((file) => file.endsWith("/"))) {
+    const all = [...Object.keys(PAGES), ...FILES];
+    await cache.addAll(all.map((file) => new Request(file, { cache: "no-cache" })));
+    for (const [page, mark] of Object.entries(PAGES)) {
       const html = await (await cache.match(page))?.text();
       // During a deploy the server can still send a page of the other version.
-      if (!html?.match(BUILT)?.every((file) => FILES.includes(file)))
-        throw new Error(`${page} is not from this version.`);
+      if (!html?.includes(mark)) throw new Error(`${page} is not from this version.`);
     }
   } catch (error) {
     await caches.delete(VERSION);
@@ -41,17 +42,20 @@ const kept = (file: Request | string, where?: MultiCacheQueryOptions) =>
   caches.match(file, where).catch(() => undefined);
 
 async function openPage({ request, preloadResponse }: FetchEvent): Promise<Response> {
-  const load = async () =>
+  const answer = async () =>
     ((await preloadResponse) as Response | undefined) ?? (await fetch(request));
   const { pathname } = new URL(request.url);
   const page = pathname.endsWith("/") ? pathname : `${pathname}/`;
   const saved = await kept(page, { cacheName: VERSION });
-  if (!saved) return load();
+  if (!saved) return answer();
+  const load = async () => {
+    const response = await answer();
+    if (response.status >= 500) return saved;
+    // The signal can also die halfway, so the page only counts when all of it is here.
+    return response.ok ? new Response(await response.arrayBuffer(), response) : response;
+  };
   return Promise.race([
-    load().then(
-      (response) => (response.status >= 500 ? saved : response),
-      () => saved,
-    ),
+    load().catch(() => saved),
     new Promise<Response>((done) => setTimeout(done, LIMIT_MS, saved)),
   ]);
 }

@@ -34,7 +34,7 @@ interface Use {
   /** Finds only our own places. */
   hospitals?: { otherwise: string };
   /** The last results, for when no place can be found without a signal. */
-  last?: { isThere: () => boolean; show: (fault: unknown) => void };
+  last?: { isThere: () => boolean; show: (fault: unknown, typed: string) => void };
 }
 let use: Use;
 /** Why the last answer did not come. */
@@ -138,15 +138,17 @@ function onType() {
   }
 }
 
-export function openPlaces(why: string) {
+/** `text` is what they typed before, to look for again. */
+export function openPlaces(why: string, text = "") {
   note.textContent = why;
   note.hidden = !why;
-  input.value = "";
+  input.value = text;
   sheet.classList.remove("typing");
   forget();
   openSheet(sheet);
+  if (text) onType();
   // The reason says to type.
-  if (why) input.focus();
+  if (why || text) input.focus();
 }
 
 export function closePlaces() {
@@ -170,7 +172,7 @@ export function preparePlaces(on: Use) {
   });
 
   lastWay.addEventListener("click", () => {
-    use.last?.show(fault);
+    use.last?.show(fault, asked);
   });
 
   // The phone's keyboard covers part of the screen, and the sheet stays above it.

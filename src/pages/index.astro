@@ -66,6 +66,12 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           <Icon name="route" size={24} />Search Google Maps
         </a>
       <div class="form">
+        <div class="notice saved" id="offer" hidden>
+          <p role="status">
+            <strong data-why></strong> Your last results are saved on this phone: <span data-what></span>
+          </p>
+          <button type="button" class="act" id="offer-last">Show the last results</button>
+        </div>
         <button type="button" class="pick" id="my-hmo" aria-haspopup="dialog">
           <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
           <span><small>My HMO</small> <b>Choose</b></span>
@@ -97,6 +103,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <ol class="ghosts" aria-hidden="true">
         <li></li><li></li><li></li>
       </ol>
+      <button type="button" class="act solid" id="wait-last" hidden>Show the last results</button>
       <button type="button" class="act solid" id="wait-type" hidden>
         <Icon name="search" size={28} />Type a place
       </button>

@@ -126,8 +126,11 @@ h2 {
   }
 }
 
+/* Without its height too, or a long form would leave a long empty card. */
 @keyframes go {
   to {
+    overflow: hidden;
+    height: 0;
     visibility: hidden;
   }
 }

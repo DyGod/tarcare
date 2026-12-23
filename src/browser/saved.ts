@@ -22,6 +22,7 @@ export function saveHmo(id: string) {
 }
 
 const LAST = "last";
+const CLEARED = "cleared";
 
 export function savedLast(): Last | null {
   try {
@@ -31,9 +32,14 @@ export function savedLast(): Last | null {
   }
 }
 
-export function saveLast(last: Last) {
+/**
+ * `chosen` is when the person asked for it, as milliseconds. Going back to a search from before they
+ * cleared everything does not bring it back.
+ */
+export function saveLast(last: Last, chosen: number) {
   try {
-    localStorage.setItem(LAST, JSON.stringify(last));
+    if (chosen > Number(localStorage.getItem(CLEARED)))
+      localStorage.setItem(LAST, JSON.stringify(last));
   } catch {
     // An older answer may stay. It says itself when it came and what it was for.
   }
@@ -43,6 +49,7 @@ export function saveLast(last: Last) {
 export function forget() {
   try {
     for (const key of [HMO, LAST]) localStorage.removeItem(key);
+    localStorage.setItem(CLEARED, String(Date.now()));
   } catch {
     // Storage is blocked, so there was nothing.
   }

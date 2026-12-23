@@ -158,6 +158,17 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   color: var(--plum);
 }
 
+/* On the start it is as narrow as the form. */
+#offer {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+#offer .act {
+  grid-area: auto;
+  width: 100%;
+}
+
 .saved .tap {
   grid-row: 3;
   justify-self: start;

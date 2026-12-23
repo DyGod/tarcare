@@ -76,7 +76,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network. The page itself keeps the last results (`src/rules/last.ts`).
+`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network. The page itself keeps the last results (`src/rules/last.ts`).
 
 To switch it off for everyone:
 

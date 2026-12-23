@@ -20,7 +20,7 @@ const answer = findNearby(at, [place(1, 0.05), place(2, 0.1), place(3, 0.2)]) as
 const saved = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 test("what is saved comes back, with the nearest ER, what it was for and when", () => {
-  const last = readLast(saved(toLast("maxicare", cubao, answer, now)));
+  const last = readLast(saved(toLast("maxicare", cubao, at, answer, now)));
   expect(last).toMatchObject({
     at: "2026-12-22T13:40:00.000Z",
     hmo: "maxicare",
@@ -29,22 +29,23 @@ test("what is saved comes back, with the nearest ER, what it was for and when", 
   });
 });
 
-test("the position of the person is not saved, nor a distance more exact than was shown", () => {
-  const text = JSON.stringify([
-    toLast("maxicare", "here", answer, now),
-    toLast("maxicare", cubao, answer, now),
-  ]);
-  expect(text).not.toMatch(/14\.5605|121\.0765/);
-  for (const [, km = ""] of text.matchAll(/"km":([\d.]+)/g)) expect(km).toMatch(/^\d+(\.\d)?$/);
+test("for the position of a phone, distances are whole kilometres from a coarse point", () => {
+  const last = toLast("maxicare", "here", at, answer, now);
+  expect(JSON.stringify(last)).not.toMatch(/14\.5605|121\.0765/);
+  expect(last.answer.er.km).toBe(9);
+  expect(last.answer.places.map(({ km }) => km)).toEqual([10, 18]);
+  // The same person 700 m away. tools/database/last.test.ts tries to find them from real places.
+  const moved = { lat: 14.5649, lon: 121.0755 };
+  expect(toLast("maxicare", "here", moved, answer, now)).toEqual(last);
 });
 
 test("a search for only the ER saves only the ER", () => {
-  const last = toLast(null, "here", answer, now);
+  const last = toLast(null, "here", at, answer, now);
   expect(last.answer.places).toEqual([]);
   expect(readLast(saved(last))).toEqual(last);
 });
 
-const good = toLast("maxicare", cubao, answer, now);
+const good = toLast("maxicare", cubao, at, answer, now);
 test.each([
   null,
   "",
@@ -57,6 +58,7 @@ test.each([
   { ...good, spot: null },
   { ...good, spot: "there" },
   { ...good, spot: { name: "Cubao" } },
+  { ...good, spot: "here" },
   { ...good, answer: null },
   { ...good, answer: { ...answer, er: null } },
   { ...good, answer: { ...answer, places: [{ ...answer.er, checked: "yesterday" }] } },
@@ -70,17 +72,19 @@ test("an answer is only for the HMO and the place it was asked for", () => {
   expect(isAnswerTo(good, "philcare", cubao)).toBe(false);
   expect(isAnswerTo(good, "maxicare", "here")).toBe(false);
   expect(isAnswerTo(good, "maxicare", { ...cubao, area: "Cavite" })).toBe(false);
-  expect(isAnswerTo(toLast("maxicare", "here", answer, now), "maxicare", cubao)).toBe(false);
+  expect(isAnswerTo(toLast("maxicare", "here", at, answer, now), "maxicare", cubao)).toBe(false);
 });
 
 test("every answer has the nearest ER of its place", () => {
   expect(isAnswerTo(good, null, cubao)).toBe(true);
-  expect(isAnswerTo(toLast(null, cubao, answer, now), "maxicare", cubao)).toBe(false);
+  expect(isAnswerTo(toLast(null, cubao, at, answer, now), "maxicare", cubao)).toBe(false);
 });
 
-test("when no place could be typed, only the HMO can differ", () => {
-  expect(isAnswerTo(good, "maxicare", null)).toBe(true);
-  expect(isAnswerTo(good, "philcare", null)).toBe(false);
+test("what was typed without a signal is compared by name", () => {
+  expect(isAnswerTo(good, "maxicare", { typed: " cubáo" })).toBe(true);
+  expect(isAnswerTo(good, "maxicare", { typed: "davao" })).toBe(false);
+  expect(isAnswerTo(good, "philcare", { typed: "cubao" })).toBe(false);
+  expect(isAnswerTo(toLast(null, "here", at, answer, now), null, { typed: "cubao" })).toBe(false);
 });
 
 test("says when it was saved, in Manila", () => {

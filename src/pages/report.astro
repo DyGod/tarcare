@@ -1,10 +1,11 @@
 ---
+import Email from "../components/Email.astro";
 import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import PlaceSheet from "../components/PlaceSheet.astro";
 import Unstarted from "../components/Unstarted.astro";
 import { HMOS } from "../rules/hmos.ts";
-import { HOW, SUPPORT } from "../rules/report.ts";
+import { HOW } from "../rules/report.ts";
 import "../styles/sheets.css";
 import "../styles/report.css";
 
@@ -25,12 +26,12 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
         <noscript>
           <p>
             This form needs JavaScript. You can write to{" "}
-            <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a> instead. Tell us the hospital, the HMO, and when
+            <Email /> instead. Tell us the hospital, the HMO, and when
             and how you heard it.
           </p>
         </noscript>
         <Unstarted>
-          <p slot="otherwise">Or write to <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.</p>
+          <p slot="otherwise">Or write to <Email />.</p>
         <form id="report" method="post" autocomplete="off" novalidate>
           <div>
             <button
@@ -124,7 +125,7 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
     <PlaceSheet title="Which hospital?" label="Its name" hint="Or its city or town.">
       <p class="small" id="where-else" hidden>
         Some hospitals are missing from our list. If yours is, write to{" "}
-        <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.
+        <Email />.
       </p>
     </PlaceSheet>
     {

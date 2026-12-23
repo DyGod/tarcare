@@ -1,6 +1,6 @@
 ---
+import Email from "../components/Email.astro";
 import Layout from "../components/Layout.astro";
-import { SUPPORT } from "../rules/report.ts";
 ---
 
 <Layout
@@ -43,14 +43,15 @@ import { SUPPORT } from "../rules/report.ts";
         <li>The HMO you pick, so that you do not have to pick it again.</li>
         <li>
           Your last results, for when you have no signal. They come with the time, the HMO, and the name
-          of the place you typed or "my location". Your exact location is not in them, but the distances
-          to the hospitals are.
+          of the place you typed or "my location". For "my location", they show roughly which area you
+          were in, to about a kilometre, and the nearest ER. Your exact location is not in them.
         </li>
         <li>A copy of this site, so that it opens without a signal. It says nothing about you.</li>
       </ul>
       <p>
         We use your HMO to find hospitals and keep no copy ourselves. If other people use this phone,
-        you can clear your HMO and your last results.
+        you can clear your HMO and your last results. Only the time you cleared them then stays, so that
+        going back does not save them again.
       </p>
       <button type="button" class="act" id="clear" hidden>Clear my HMO and last results</button>
       <p id="cleared" role="status"></p>
@@ -81,7 +82,7 @@ import { SUPPORT } from "../rules/report.ts";
       </p>
       <h2>Contact</h2>
       <p>
-        Tell us about a mistake at <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.
+        Tell us about a mistake at <Email />.
       </p>
     </div>
   </main>
