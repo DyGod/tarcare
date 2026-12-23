@@ -267,7 +267,11 @@ for (const [what, broken] of [
 ] as const)
   test(`when ${what}, the list works and the map can be tried again`, async ({ page, context }) => {
     await comeBack(page);
-    await context.route(broken, (route) => route.abort());
+    await context.route(broken, async (route) => {
+      // On a real network it fails after the map has drawn its last frame.
+      await new Promise((done) => setTimeout(done, 1_000));
+      await route.abort();
+    });
     await show(page).click();
     await expect(page.getByText(FAILED)).toBeVisible();
     await expect(pins(page)).toHaveCount(0);

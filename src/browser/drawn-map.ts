@@ -272,7 +272,10 @@ export async function drawMap(
   frame(firstView(at, pins), Math.max(...pins.map(rise)), 0);
 
   // One missing or slow tile only leaves a gap. The check below tells if there is anything at all.
-  map.on("error", () => undefined);
+  // The library only tells that it is done in a new frame, and a failure alone does not ask for one.
+  map.on("error", () => {
+    map.triggerRepaint();
+  });
   await Promise.race([map.once("load"), new Promise((done) => setTimeout(done, GIVE_UP_MS))]);
   if (!map.queryRenderedFeatures().length) throw new Error("The map is empty");
 
