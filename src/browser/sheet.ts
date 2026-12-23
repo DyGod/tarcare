@@ -11,6 +11,8 @@ export function openSheet(sheet: HTMLDialogElement) {
 export function prepareSheet(sheet: HTMLDialogElement, leave: () => void) {
   const close = () => {
     sheet.close();
+    // A double tap would otherwise use a button that was under the sheet.
+    settle();
     leave();
   };
   find(".close", HTMLButtonElement, sheet).addEventListener("click", close);

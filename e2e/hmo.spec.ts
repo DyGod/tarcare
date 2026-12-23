@@ -191,6 +191,20 @@ for (const gap of [150, 300])
     await doubleTap(page.getByRole("button", { name: /Change HMO or place$/ }));
     await expect(startTitle(page)).toBeVisible();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
+    // Both answers are there, so the button under the sheet would show the hospitals.
+    const go = page.getByRole("button", { name: "Show hospitals" });
+    await go.click({ trial: true });
+    const under = await go.boundingBox();
+    if (!under) throw new Error("The button has no size.");
+    const [x, y] = [under.x + under.width - 10, under.y + under.height / 2];
+    await page.getByRole("button", { name: "My place My location" }).click();
+    await expect(page.locator(".settling")).toHaveCount(0);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(gap);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(600);
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
     expect(opened).toBe(0);
   });
 
