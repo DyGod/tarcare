@@ -100,11 +100,16 @@ function show(name: keyof typeof screens) {
   settle();
 }
 
-function showSent(hmo: string) {
-  find("[data-about]", HTMLElement, screens.sent).textContent = `${hmo} at ${hospital?.name ?? ""}`;
+function showSent(about: string) {
+  find("[data-about]", HTMLElement, screens.sent).textContent = about;
   // A save that still waits would bring the report back as not sent.
   clearTimeout(pause);
   history.replaceState(null, "");
+  // They may have opened the sheet while it was being sent.
+  if (find("#where", HTMLDialogElement).open) {
+    closePlaces();
+    history.back();
+  }
   show("sent");
   find("#sent-title", HTMLElement).focus({ preventScroll: true });
 }
@@ -120,6 +125,8 @@ async function submit() {
     return;
   }
   showProblems({});
+  // They can choose another hospital before the answer comes.
+  const about = `${hmoOf(read.report.hmo)?.name ?? ""} at ${hospital?.name ?? ""}`;
   isSending = true;
   send.textContent = "Sending";
   status.textContent = "Sending your report.";
@@ -130,7 +137,7 @@ async function submit() {
     const answer = await ask("/api/report", body, isReportAnswer);
     if ("sent" in answer) {
       status.textContent = "";
-      showSent(hmoOf(read.report.hmo)?.name ?? "");
+      showSent(about);
     } else showProblems(answer.problems);
   } catch (error) {
     const { title, text } = faultOf(error, `write to ${SUPPORT}`);
@@ -169,7 +176,11 @@ pick.addEventListener("click", () => {
   openPlaces("");
 });
 addEventListener("popstate", ({ state }) => {
-  if (screens.ask.hidden) return;
+  if (screens.ask.hidden) {
+    // No step of a report that is sent may bring it back.
+    history.replaceState(null, "");
+    return;
+  }
   if (isSheet(state)) openPlaces("");
   else closePlaces();
   // A hospital chosen in the sheet is newer than what this step was left with.

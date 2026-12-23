@@ -219,6 +219,29 @@ test("a report that is sent does not come back after a refresh", async ({ page }
   await expect(page.getByLabel("Yes", { exact: true })).not.toBeChecked();
 });
 
+test("an answer that comes while the hospital sheet is open closes it", async ({ page }) => {
+  await fillIn(page);
+  let answer = () => {};
+  const waiting = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/report", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { sent: true } });
+  });
+  await send(page).click();
+  await chooseHospital(page, "Makati Medical Center");
+  await place(page).click();
+  const sheet = page.getByRole("dialog", { name: "Which hospital?" });
+  await expect(sheet).toBeVisible();
+  answer();
+  await expect(thanks(page)).toBeFocused();
+  await expect(sheet).toBeHidden();
+  // What was sent, and not what was chosen later.
+  await expect(page.getByText("PhilCare at The Medical City")).toBeVisible();
+  await page.waitForFunction(() => history.state === null);
+  await page.reload();
+  await expect(place(page)).toContainText("Choose");
+});
+
 test("Back closes the hospital sheet and stays on the form", async ({ page }) => {
   await comeBack(page);
   await page.locator("#places a", { hasText: "Report a change" }).first().click();
