@@ -17,6 +17,10 @@ def plain(name):
     return re.sub(r"\b(city|municipality|of|lungsod|bayan|ng)\b|[^a-z]", "", letters)
 
 
+def names_of(tags):
+    return [name for key in NAMES for name in tags.get(key, "").split(";") if name]
+
+
 def codes(tags):
     """The government's code for a place, new or old, always in the old nine digits."""
     for code in f"{tags.get('old_ref', '')};{tags.get('ref', '')}".split(";"):
@@ -39,6 +43,9 @@ class Areas:
 
     def learn(self, towns, barangays):
         """Takes (lat, lon, tags) of each. Call it once every shape has been added."""
+        known = {plain(name) for _, _, tags in towns for name in names_of(tags)}
+        # The barangays of Laoag are drawn as if each were a town.
+        self.shapes["town"] = [one for one in self.shapes["town"] if plain(one[0]) in known]
         self.trees = {kind: STRtree([shape for _, shape in self.shapes[kind]]) for kind in LEVELS.values()}
         self.province_by_code, self.town_by_code, self.town_by_name = {}, {}, {}
         votes = defaultdict(Counter)
@@ -56,12 +63,12 @@ class Areas:
                 # "Baguio, Benguet". The old codes kept such cities with their province.
                 self.city_province[tags["name"]] = next(
                     filter(None, (self.province_by_code.get(code[:4]) for code in codes(tags))), None)
-            province = self.province(point)
+        for lat, lon, tags in towns:
+            province = self.province(Point(lon, lat))
             for code in codes(tags):
                 self.town_by_code[code[:6]] = tags["name"]
-            for name in ";".join(tags.get(key, "") for key in NAMES).split(";"):
-                if name:
-                    self.town_by_name[province, plain(name)] = tags["name"]
+            for name in names_of(tags):
+                self.town_by_name[province, plain(name)] = tags["name"]
         labelled = [(Point(lon, lat), town) for lat, lon, tags in barangays
                     if (town := self.stated(Point(lon, lat), tags))]
         self.neighbours = STRtree([point for point, _ in labelled])
@@ -88,5 +95,7 @@ class Areas:
 
     def of(self, lat, lon, tags):
         point = Point(lon, lat)
+        province = self.province(point)
         town = self.inside("town", point) or self.stated(point, tags) or self.neighbouring(point)
-        return {"town": town, "province": self.province(point)}
+        # Near the edge of a province the nearest town can be in the other one.
+        return {"town": town if (province, plain(town or "")) in self.town_by_name else None, "province": province}

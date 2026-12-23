@@ -8,6 +8,7 @@ const mapped = (tags: Record<string, string>, rest: Partial<MappedSpot> = {}): M
   ...PASIG,
   metres: 0,
   in: { town: "Pasig", province: "Metro Manila" },
+  codes: [],
   tags,
   ...rest,
 });
@@ -29,6 +30,7 @@ describe("keeps what people would type", () => {
     { name: "Plaza Rizal", leisure: "park" },
     { name: "Rizal Park", wikipedia: "en:Rizal Park" },
     { name: "Camp Crame", landuse: "commercial" },
+    { name: "Colon Obelisk", memorial: "obelisk" },
     { name: "Rizal High School", amenity: "school", wikidata: "Q1" },
   ])("$name", (tags) => {
     expect(names(mapped(tags, { metres: 400 }))).toEqual([tags.name]);
@@ -101,6 +103,33 @@ test("keeps one of a point and a border for the same barangay, at the point", ()
     { population: "28000" },
   );
   expect(chooseSpots([border, barangay("Ugong")])).toMatchObject([{ name: "Ugong", lat: 14.5605 }]);
+});
+
+test("keeps a barangay in the city of its point when its border reaches into the next", () => {
+  const codes = ["137607020"];
+  const makati = { town: "Makati", province: "Metro Manila" };
+  const taguig = { town: "Taguig", province: "Metro Manila" };
+  const border = { id: "r1", kind: "barangay" as const, lat: 14.543, in: makati };
+  const point = barangay("Fort Bonifacio", { codes, in: taguig, lat: 14.549 });
+  expect(chooseSpots([barangay("Fort Bonifacio", { ...border, codes }), point])).toMatchObject([
+    { area: "Taguig, Metro Manila", lat: 14.549 },
+  ]);
+  // Without the same code they are two barangays that share a name.
+  expect(chooseSpots([barangay("Fort Bonifacio", border), point])).toHaveLength(2);
+});
+
+test("keeps one of two landmarks side by side that share a name", () => {
+  const grounds = { name: "SM North EDSA", old_name: "SM City North EDSA", wikidata: "Q1" };
+  const mall = { name: "SM City North Edsa", shop: "mall" };
+  expect(chooseSpots([mapped(mall), mapped(grounds)])).toMatchObject([
+    { name: "SM North EDSA", others: ["SM City North EDSA"] },
+  ]);
+  expect(names(mapped(mall, { lat: 14.57 }), mapped(grounds))).toHaveLength(2);
+});
+
+test("a station in Metro Manila is also found by the name of the train", () => {
+  const [station] = chooseSpots([mapped({ name: "Ayala", railway: "station" })]);
+  expect(station).toMatchObject({ name: "Ayala Station", others: ["LRT Ayala", "MRT Ayala"] });
 });
 
 test("drops landmarks that the same town has twice, because nobody could tell them apart", () => {

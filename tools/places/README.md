@@ -16,4 +16,6 @@ A match needs a similar name within 25 km of the listed town. Rare words count f
 
 `choose.ts` decides which spots are worth finding. It drops what nobody would type, such as "Purok 2" or a barangay hall, and landmarks that one town has twice under the same name, because nobody could tell them apart.
 
+Nicknames, short names and names spelled as they sound, such as "MOA" and "kyapo", are written by hand in [`called.ts`](../database/called.ts). Add one there when people type a name the map does not have.
+
 `pnpm db:local` and `pnpm db:dev` put the spots in the database. They skip it when the database already has the same list, because writing it uses more than a third of the free plan's daily row writes.

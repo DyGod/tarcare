@@ -3,7 +3,7 @@ import json
 import sys
 
 import osmium
-from areas import LEVELS, Areas
+from areas import LEVELS, Areas, codes
 
 HEALTH = {"hospital", "clinic", "doctors"}
 SETTLEMENTS = {"city", "town", "municipality", "village", "suburb", "quarter", "neighbourhood"}
@@ -19,6 +19,7 @@ LANDMARKS = {
     "tourism": {"attraction", "museum", "theme_park", "zoo", "artwork"},
     "landuse": {"commercial", "retail"},
     "historic": {"monument", "fort", "castle", "church"},
+    "memorial": {"obelisk"},
 }
 # Anything else with a Wikipedia article counts too, such as Rizal Park in Manila, which has no other
 # tag. With one of these keys the article is about a road, a company or a whole province instead.
@@ -29,12 +30,14 @@ KEEP = ("name", "alt_name", "official_name", "old_name", "short_name", "amenity"
 KEEP_SPOT = ("population", "wikidata", "wikipedia", "religion", "denomination", *LANDMARKS)
 
 
-def wanted(tags):
+def wanted(tags, is_point):
     if "name" not in tags:
         return None
     if tags.get("amenity") in HEALTH or tags.get("healthcare") == "hospital" or tags.get("building") == "hospital":
         return "health"
-    if tags.get("boundary") == "administrative" and tags.get("admin_level") in {"4", "6"}:
+    # The point of Caloocan is tagged as a boundary, but a point has no border.
+    is_town = is_point and tags.get("place") in {"city", "town"}
+    if tags.get("boundary") == "administrative" and tags.get("admin_level") in {"4", "6"} and not is_town:
         return "boundary"
     if tags.get("place") in SETTLEMENTS:
         return "settlement"
@@ -73,7 +76,7 @@ def main(source, target):
             continue
         if o.is_area() and o.tags.get("boundary") == "administrative" and o.tags.get("admin_level") in LEVELS:
             areas.add_shape(o.tags, shapes.create_multipolygon(o))
-        kind = wanted(o.tags)
+        kind = wanted(o.tags, o.is_node())
         found = kind and middle_and_metres(o)
         if not found:
             continue
@@ -83,14 +86,14 @@ def main(source, target):
     def points(test):
         return [(lat, lon, tags) for ident, _, lat, lon, _, tags in rows if ident[0] == "n" and test(tags)]
 
-    areas.learn(towns=points(lambda tags: tags.get("place") in {"city", "town"}),
+    areas.learn(towns=points(lambda tags: tags.get("place") in {"city", "town"} and tags.get("admin_level", "6") == "6"),
                 barangays=points(lambda tags: tags.get("admin_level") == "10"))
     with open(target, "w") as out:
         for ident, kind, lat, lon, metres, tags in rows:
             row = {"id": ident, "kind": kind, "lat": round(lat, 6), "lon": round(lon, 6)}
             keep = KEEP
             if kind in {"settlement", "barangay", "landmark"}:
-                row |= {"metres": metres, "in": areas.of(lat, lon, tags)}
+                row |= {"metres": metres, "in": areas.of(lat, lon, tags), "codes": list(codes(tags))}
                 keep += KEEP_SPOT
             row["tags"] = {key: tags[key] for key in keep if key in tags}
             out.write(json.dumps(row, ensure_ascii=False) + "\n")

@@ -10,6 +10,8 @@ export interface MappedSpot extends Point {
   /** How far it reaches. 0 when it is mapped as a point. */
   metres: number;
   in: { town: string | null; province: string | null };
+  /** The government's codes for it. A place that moved to another city has the old one too. */
+  codes: string[];
   tags: Record<string, string>;
 }
 
@@ -37,6 +39,7 @@ const NAMED: [key: string, value: RegExp, name: RegExp][] = [
   ],
   ["leisure", /^stadium$/, /./],
   ["leisure", /^park$/, /plaza|liwasan/i],
+  ["memorial", /^obelisk$/, /./],
   ["place", /^square$/, /./],
   ["tourism", /^(theme_park|zoo)$/, /./],
 ];
@@ -103,6 +106,13 @@ function otherNames(name: string, tier: Tier, all: MappedSpot[]): string[] {
   // People say "Imus City" and "Iloilo" where the map says "Imus" and "Iloilo City".
   if (tier === TIER.city)
     named.unshift(name.endsWith(" City") ? name.slice(0, -" City".length) : `${name} City`);
+  // People name the train first, as in "LRT Cubao", and often mix the two up.
+  if (all.some(({ tags, in: { province } }) => tags.railway && province === "Metro Manila"))
+    named.push(
+      ...[name.replace(/ Station$/, ""), ...named]
+        .filter((one) => !/\b[LM]RT\b/.test(one))
+        .flatMap((one) => [`LRT ${one}`, `MRT ${one}`]),
+    );
   const seen = new Set([sense(name)]);
   return named
     .map((other) => other.trim())
@@ -114,8 +124,54 @@ function otherNames(name: string, tier: Tier, all: MappedSpot[]): string[] {
     });
 }
 
+type Usable = { spot: MappedSpot; tier: Tier; name: string };
+
+const isPoint = ({ spot }: Usable) => spot.id.startsWith("n");
+const areaOf = ({ spot, tier }: Usable) =>
+  [tier > TIER.town && spot.in.town, spot.in.province].filter(Boolean).join(", ");
+
+/**
+ * The middle of a barangay's border can be in the next city, such as that of Fort Bonifacio, so the
+ * area is that of its point. The government's code shows which border and point belong together.
+ */
+function areas(usable: Usable[]): (one: Usable) => string {
+  const keys = ({ spot, name, tier }: Usable) =>
+    tier === TIER.barangay ? spot.codes.map((code) => `${sense(name)} ${code}`) : [];
+  const byCode = new Map(
+    usable.filter(isPoint).flatMap((one) => keys(one).map((key) => [key, areaOf(one)])),
+  );
+  return (one) =>
+    (isPoint(one)
+      ? undefined
+      : keys(one)
+          .map((key) => byCode.get(key))
+          .find(Boolean)) ?? areaOf(one);
+}
+
 const SAME_SPOT_KM = 2;
 const people = ({ tags }: MappedSpot) => Number(tags.population ?? 0) || 0;
+
+type Chosen = ChosenSpot & { weight: number; isLandmark: boolean };
+const SAME_LANDMARK_KM = 0.5;
+
+/** A mall and its grounds are mapped apart, each with a name the other one also has. */
+function mergeLandmarks(chosen: Chosen[]): Chosen[] {
+  const kept: Chosen[] = [];
+  const byName = new Map<string, Chosen[]>();
+  for (const one of chosen) {
+    const names = one.isLandmark ? [one.name, ...one.others].map(sense) : [];
+    const same = names
+      .flatMap((name) => byName.get(name) ?? [])
+      .find((other) => other.area === one.area && distanceKm(other, one) <= SAME_LANDMARK_KM);
+    const into = same ?? one;
+    if (same) {
+      const known = new Set([same.name, ...same.others].map(sense));
+      same.others.push(...[one.name, ...one.others].filter((name) => !known.has(sense(name))));
+    } else kept.push(one);
+    for (const name of names) byName.set(name, [...(byName.get(name) ?? []), into]);
+  }
+  return kept;
+}
 
 /** Picks what people would type, most important first, and keeps each spot once. */
 export function chooseSpots(mapped: MappedSpot[]): ChosenSpot[] {
@@ -123,13 +179,13 @@ export function chooseSpots(mapped: MappedSpot[]): ChosenSpot[] {
     const tier = tierOf(spot);
     return tier ? [{ spot, tier, name: shownName(spot) }] : [];
   });
-  const areaOf = ({ spot, tier }: (typeof usable)[number]) =>
-    [tier > TIER.town && spot.in.town, spot.in.province].filter(Boolean).join(", ");
-  const alike = Map.groupBy(usable, (one) => `${words(one.name).join(" ")} | ${areaOf(one)}`);
-  return [...alike.values()]
+  const area = areas(usable);
+  const alike = Map.groupBy(usable, (one) => `${words(one.name).join(" ")} | ${area(one)}`);
+  const chosen = [...alike.values()]
     .flatMap((group) => {
-      const isPoint = ({ spot }: (typeof group)[number]) => Number(spot.id.startsWith("n"));
-      const [best, ...rest] = group.sort((a, b) => a.tier - b.tier || isPoint(b) - isPoint(a));
+      const [best, ...rest] = group.sort(
+        (a, b) => a.tier - b.tier || Number(isPoint(b)) - Number(isPoint(a)),
+      );
       if (!best) return [];
       const { spot, tier, name } = best;
       const twin = rest.some(
@@ -140,7 +196,7 @@ export function chooseSpots(mapped: MappedSpot[]): ChosenSpot[] {
       const near = group.filter((other) => distanceKm(spot, other.spot) <= SAME_SPOT_KM);
       return {
         name,
-        area: areaOf(best),
+        area: area(best),
         tier,
         lat: spot.lat,
         lon: spot.lon,
@@ -149,12 +205,13 @@ export function chooseSpots(mapped: MappedSpot[]): ChosenSpot[] {
           tier,
           near.map((other) => other.spot),
         ),
+        isLandmark: spot.kind === "landmark",
         weight: Math.max(...near.map((other) => people(other.spot) || other.spot.metres)),
       };
     })
     .sort(
       (a, b) =>
         a.tier - b.tier || Number(isCovered(b)) - Number(isCovered(a)) || b.weight - a.weight,
-    )
-    .map(({ weight: _, ...spot }) => spot);
+    );
+  return mergeLandmarks(chosen).map(({ weight: _, isLandmark: __, ...spot }) => spot);
 }

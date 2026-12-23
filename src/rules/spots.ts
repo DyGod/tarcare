@@ -22,8 +22,10 @@ export type FoundSpot = Spot & { tier: Tier; keys: string };
 export const MOST_TYPED = 100;
 export const MOST_SHOWN = 10;
 
-/** Words that people add or leave out without meaning another spot. */
-const OPTIONAL = new Set(["THE", "OF", "AND", "A", "AN", "IN", "BARANGAY"]);
+/** Words that people add or leave out without meaning another spot, as in "malapit ako sa Cubao". */
+const OPTIONAL = new Set(
+  "THE OF AND A AN IN NEAR BARANGAY SA NG NASA MALAPIT AKO KAMI DITO PO".split(" "),
+);
 const BETWEEN = " ; ";
 
 const spell = (word: string) => (/^(BRGY|BGY)$/.test(word) ? "BARANGAY" : spellOut(word));
@@ -50,8 +52,8 @@ export interface Typed {
 export function readTyped(typed: string): Typed {
   const written = writtenWords(typeable(typed));
   const needed = written.filter((word) => !OPTIONAL.has(spell(word)));
-  // Alone, "an" is the start of a name and not a word to leave out.
-  const kept = needed.length ? needed : written.slice(0, 1);
+  // Alone, "an" or "sa" is the start of a name and not a word to leave out.
+  const kept = needed.length ? needed : written.slice(-1);
   const last = kept.at(-1);
   return {
     whole: kept.slice(0, -1).map(spell),

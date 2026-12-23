@@ -36,6 +36,10 @@ describe("reads what was typed", () => {
     ["city of", [], ["CITY"]],
     ["an", [], ["AN"]],
     ["brgy", [], ["BRGY", "BARANGAY"]],
+    ["malapit ako sa Cubao", [], ["CUBAO"]],
+    ["nasa SM North po", ["SM"], ["NORTH"]],
+    ["barangay sa", [], ["SA"]],
+    ["malapit", [], ["MALAPIT"]],
     [" -- ", [], []],
   ])("%s", (typed, whole, last) => {
     expect(readTyped(typed)).toEqual({ whole, last });

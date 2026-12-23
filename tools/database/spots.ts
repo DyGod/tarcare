@@ -1,5 +1,7 @@
 import { readableName } from "../../src/rules/names.ts";
 import { spotKeys, TIER, type Spot, type Tier } from "../../src/rules/spots.ts";
+import { words } from "../../src/rules/words.ts";
+import { CALLED } from "./called.ts";
 import { mappedPlaces, readData, sql, type ListedPlace } from "./listed.ts";
 
 type SpotRow = [
@@ -24,8 +26,40 @@ export function hospitalArea({
   return [readableName(town), ...(wider.endsWith("City") ? [] : [wider])].join(", ");
 }
 
+interface Row extends Spot {
+  tier: Tier;
+  names: string[];
+}
+
+/** Every name a spot goes by. "Las Piñas" is also typed as "laspinas". */
+function allNames({ name, area, tier, names }: Row): string[] {
+  const all = [...names, ...(CALLED[`${name}, ${area}`] ?? [])];
+  const joined = all.filter((one) => one.includes(" ")).map((one) => one.replaceAll(" ", ""));
+  return tier <= TIER.town ? [...all, ...joined] : all;
+}
+
+const plain = (name = "") => words(name).join(" ");
+
+/** The names of the area too, so that "kapitolyo pasig city" and "cubao qc" are found. */
+function areaNames(rows: Row[]): (area: string) => string[] {
+  const towns = new Map<string, string[]>();
+  for (const { tier, area, names } of rows)
+    if (tier <= TIER.town)
+      for (const name of names) {
+        const all = [...names, area];
+        towns.set(`${plain(name)}, ${plain(area)}`, all);
+        // PhilHealth lists a hospital in "Cebu City" without a province.
+        if (tier === TIER.city) towns.set(plain(name), all);
+      }
+  return (area) => {
+    // Such as "Ermita, Manila, Metro Manila", and "Lapu-Lapu City (Opon)".
+    const parts = area.replace(/ \(.*?\)/g, "").split(", ");
+    return [area, ...(towns.get(parts.slice(-2).map(plain).join(", ")) ?? [])];
+  };
+}
+
 /** Everything a person can type, most important first. */
-export function spotRows(unchecked: boolean): (Spot & { tier: Tier; names: string[] })[] {
+export function spotRows(unchecked: boolean): (Row & { areas: string[] })[] {
   const hospitals = mappedPlaces(unchecked).map((place) => {
     const name = readableName(place.name);
     return {
@@ -51,9 +85,11 @@ export function spotRows(unchecked: boolean): (Spot & { tier: Tier; names: strin
   );
   // PhilHealth lists a hospital twice when it has two buildings under one name.
   const once = Map.groupBy(hospitals, ({ name, area }) => `${name}, ${area}`);
-  return [...[...once.values()].flatMap(([first]) => first ?? []), ...spots].sort(
-    (a, b) => a.tier - b.tier,
-  );
+  const rows = [...[...once.values()].flatMap(([first]) => first ?? []), ...spots]
+    .map((row) => ({ ...row, names: allNames(row) }))
+    .sort((a, b) => a.tier - b.tier);
+  const areas = areaNames(rows);
+  return rows.map((row) => ({ ...row, areas: areas(row.area) }));
 }
 
 const ROWS_AT_ONCE = 200;
@@ -64,8 +100,8 @@ const ROWS_AT_ONCE = 200;
  */
 export function spotsSql(unchecked: boolean): string {
   const rows = spotRows(unchecked).map(
-    ({ name, area, tier, kind, lat, lon, names }, i) =>
-      `(${[i + 1, spotKeys(names), spotKeys([area]), name, area, tier, kind, lat, lon].map(sql).join(",")})`,
+    ({ name, area, areas, tier, kind, lat, lon, names }, i) =>
+      `(${[i + 1, spotKeys(names), spotKeys(areas), name, area, tier, kind, lat, lon].map(sql).join(",")})`,
   );
   const inserts = Array.from({ length: Math.ceil(rows.length / ROWS_AT_ONCE) }, (_, i) => {
     const some = rows.slice(i * ROWS_AT_ONCE, (i + 1) * ROWS_AT_ONCE);
