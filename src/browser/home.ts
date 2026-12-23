@@ -24,7 +24,7 @@ import {
 import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
 import { CAME_FROM, linkedHospital } from "./linked.ts";
-import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
+import { closeMap, openMap, prepareMap, type Choice, type Wanted } from "./map.ts";
 import {
   ask,
   cutOff,
@@ -58,6 +58,8 @@ interface Step {
   /** When they chose it. See saveLast(). The map over the same results keeps it. */
   chosen: number;
   map: boolean;
+  /** The hospital they chose on the map. */
+  choice: Choice | null;
 }
 let now: Step = {
   step: "start",
@@ -67,7 +69,13 @@ let now: Step = {
   why: "",
   chosen: 0,
   map: false,
+  choice: null,
 };
+
+function readChoice(choice: unknown): Choice | null {
+  if (!isObject(choice) || typeof choice.place !== "number") return null;
+  return { place: choice.place, top: typeof choice.top === "number" ? choice.top : null };
+}
 
 function readStep(state: unknown): Step | null {
   if (!isObject(state)) return null;
@@ -87,6 +95,7 @@ function readStep(state: unknown): Step | null {
     why: typeof why === "string" ? why : "",
     chosen: typeof chosen === "number" ? chosen : 0,
     map: state.map === true,
+    choice: readChoice(state.choice),
   };
 }
 
@@ -317,7 +326,7 @@ function showAnswer(shown: Shown) {
   if (hmo) resultsTop.append(toMap);
   else list.after(toMap);
   show("results", shown);
-  if (now.map && mapped) openMap(mapped);
+  if (now.map && mapped) openMap(mapped, now.choice);
 }
 
 /** Trying again only helps when the answer could change. Otherwise another place might. */
@@ -499,7 +508,7 @@ function follow() {
 }
 
 function go(change: Partial<Step>, how: "pushState" | "replaceState") {
-  now = { ...now, why: "", map: false, chosen: Date.now(), ...change };
+  now = { ...now, why: "", map: false, choice: null, chosen: Date.now(), ...change };
   history[how](now, "");
   follow();
 }
@@ -558,9 +567,13 @@ prepareMap({
     history.scrollRestoration = "manual";
     now = { ...now, map: true };
     history.pushState(now, "");
-    openMap(mapped);
+    openMap(mapped, null);
   },
   close: back,
+  keep: (choice) => {
+    now = { ...now, choice };
+    history.replaceState(now, "");
+  },
 });
 onClick("#wait-type", () => {
   typeInstead("We have not found you yet. Type a place instead.");
@@ -614,7 +627,7 @@ addEventListener("popstate", ({ state }) => {
   // Only the map opens or closes over the same results, so nothing is asked again.
   if (step?.step === "near" && step.chosen === now.chosen && mapped && !screens.results.hidden) {
     now = step;
-    if (now.map) openMap(mapped);
+    if (now.map) openMap(mapped, now.choice);
     else closeMap();
     return;
   }
@@ -623,7 +636,15 @@ addEventListener("popstate", ({ state }) => {
     // The start shows the newest answers, not the ones it was left with. Only looking for an ER
     // from here does not replace a place that was typed before.
     const typed = now.er && (now.spot === null || now.spot === "here") ? step?.spot : null;
-    now = { ...now, step: "start", spot: typed ?? now.spot, er: false, why: "", map: false };
+    now = {
+      ...now,
+      step: "start",
+      spot: typed ?? now.spot,
+      er: false,
+      why: "",
+      map: false,
+      choice: null,
+    };
     history.replaceState(now, "");
   }
   follow();

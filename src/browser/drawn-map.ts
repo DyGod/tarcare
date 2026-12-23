@@ -1,5 +1,4 @@
 import {
-  LngLatBounds,
   Map as LibraryMap,
   Marker,
   NavigationControl,
@@ -10,7 +9,17 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { formatKm, type Point } from "../rules/distance.ts";
 import { kindLabel } from "../rules/nearby.ts";
-import { firstView, pinText, type Pin } from "../rules/pins.ts";
+import {
+  FARTHEST,
+  moved,
+  pixelsFrom,
+  touch,
+  viewOf,
+  type Box,
+  type Mark,
+  type View,
+} from "../rules/frame.ts";
+import { firstPins, pinText, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
 
 /** What to draw, and where. */
@@ -18,11 +27,21 @@ interface Wanted {
   box: HTMLElement;
   /** The credit and the card of the chosen place. They can cover the bottom of the box. */
   foot: HTMLElement;
+  /** Our own buttons that stand on the map. */
+  buttons: HTMLElement[];
   at: Point;
   /** What it says at that point: "You", or the name of a place. */
   you: string;
   pins: Pin[];
+  chosen: () => Pin | null;
   choose: (pin: Pin, from: HTMLElement) => void;
+}
+
+export interface Drawn {
+  /** Marks the pin that is chosen now. */
+  mark: () => void;
+  /** Shows the person with that place, or as at first when nothing is chosen. */
+  frame: (how: "slide" | "jump") => void;
 }
 
 const STEPS = new Map([
@@ -146,6 +165,11 @@ export async function prepare() {
   ready = true;
 }
 
+const toBox = (one: Element): Box => {
+  const { left, top, right, bottom } = one.getBoundingClientRect();
+  return { left, top, right, bottom };
+};
+
 function pinFor(pin: Pin, choose: Wanted["choose"]) {
   const { place, isEr } = pin;
   const button = document.createElement("button");
@@ -166,18 +190,19 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
 /**
  * The map itself. Only map.ts imports this file, and only after a tap, because the library in it is
  * many times larger than the rest of the site. It fails when nothing but the pins could be shown.
- * Aborting removes the map. The answer is a function that marks a pin and brings it into view.
+ * Aborting removes the map.
  */
 export async function drawMap(
-  { box, foot, at, you, pins, choose }: Wanted,
+  { box, foot, buttons: ours, at, you, pins, chosen, choose }: Wanted,
   signal: AbortSignal,
-): Promise<(chosen: Pin | null) => void> {
+): Promise<Drawn> {
   signal.throwIfAborted();
   const map = new LibraryMap({
     container: box,
     style: mapStyle(),
     center: at,
     zoom: 12,
+    minZoom: FARTHEST,
     maxZoom: 18,
     // The page has the credit itself.
     attributionControl: false,
@@ -193,47 +218,10 @@ export async function drawMap(
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
   const zoom = box.querySelector<HTMLElement>(".maplibregl-ctrl-group");
 
-  const covered = () =>
-    Math.max(0, box.getBoundingClientRect().bottom - foot.getBoundingClientRect().top);
   /** The sizes in map.css follow the size of the text, so what is kept free does too. */
   const rem = (count: number) =>
     count * parseFloat(getComputedStyle(document.documentElement).fontSize);
-  /** From the right edge to a pin that must not be under the buttons of the map. */
-  const beside = () => (zoom?.offsetWidth ?? 0) + rem(3.25);
   const rise = ({ floor }: Pin) => rem(FLOOR_REM * floor);
-  /** The library jumps instead of sliding for someone who asked for less movement. */
-  const frame = (points: Point[], up: number, duration: number) => {
-    // A pin stands above its place and to the right, and "You" under it. The buttons are at the right.
-    const padding = {
-      top: rem(3.5) + up,
-      right: beside() + rem(0.5),
-      bottom: covered() + rem(2.25),
-      left: rem(2),
-    };
-    const { clientWidth, clientHeight } = box;
-    const bounds = points.reduce((all, one) => all.extend(one), new LngLatBounds());
-    if (
-      clientWidth - padding.left - padding.right >= rem(1) &&
-      clientHeight - padding.top - padding.bottom >= rem(3)
-    ) {
-      map.fitBounds(bounds, { padding, maxZoom: 15, duration });
-      return;
-    }
-    // No room for all of them, so the last one goes in the middle of what is free.
-    const center = points.at(-1) ?? at;
-    map.easeTo({ center, offset: [-rem(1.5), (rem(2.75) + up - covered()) / 2], duration });
-  };
-  const bringIntoView = (pin: Pin) => {
-    const { x, y } = map.project(pin.place);
-    const top = y - rise(pin) - rem(2.75);
-    if (
-      x < rem(0.5) ||
-      top < rem(0.25) ||
-      x > box.clientWidth - beside() ||
-      y > box.clientHeight - covered() - rem(0.5)
-    )
-      frame([at, pin.place], rise(pin), 500);
-  };
 
   const buttons = pins.map((pin) => {
     const button = pinFor(pin, choose);
@@ -242,7 +230,7 @@ export async function drawMap(
       .addTo(map);
     // The keyboard can reach a pin that is outside the part in view.
     button.addEventListener("focus", () => {
-      bringIntoView(pin);
+      if (button.matches(":focus-visible") && !isClear(pin)) frame("slide", pin);
     });
     return button;
   });
@@ -265,31 +253,143 @@ export async function drawMap(
       buttons[next]?.focus();
     });
   });
-  const mark = document.createElement("div");
-  mark.className = "you";
-  const name = document.createElement("span");
-  name.textContent = you;
-  mark.append(name);
-  new Marker({ element: mark }).setLngLat(at).addTo(map);
-  frame(firstView(at, pins), Math.max(...pins.map(rise)), 0);
+
+  const dot = document.createElement("div");
+  dot.className = "you";
+  new Marker({ element: dot }).setLngLat(at).addTo(map);
+  const word = document.createElement("div");
+  word.className = "you-name";
+  word.textContent = you;
+  const wordMarker = new Marker({ element: word, anchor: "top-left" }).setLngLat(at).addTo(map);
+
+  const markOf = (pin: Pin): Mark => {
+    const { offsetWidth: right = 0, offsetHeight = 0 } = buttons[pins.indexOf(pin)] ?? {};
+    const bottom = -rise(pin);
+    return { place: pin.place, covers: { left: 0, top: bottom - offsetHeight, right, bottom } };
+  };
+  /** The word goes under the dot, or to the side of it with the fewest pins. */
+  const wordAt = (zoom: number): Box => {
+    const [width, height, near] = [word.offsetWidth, word.offsetHeight, rem(0.75)];
+    const sides = [
+      [-near, near],
+      [-near - width, -height / 2],
+      [near - width, -near - height],
+      [near, -height / 2],
+      [-near, rem(1.5)],
+    ].map(([left = 0, top = 0]) => ({ left, top, right: left + width, bottom: top + height }));
+    const standing = pins.map((pin) => {
+      const { place, covers } = markOf(pin);
+      const { x, y } = pixelsFrom(at, place, zoom);
+      return moved(covers, x, y);
+    });
+    const covered = (side: Box) => standing.filter((pin) => touch(side, pin)).length;
+    return sides.reduce((best, side) => (covered(side) < covered(best) ? side : best));
+  };
+  const placeWord = () => {
+    const { left, top } = wordAt(map.getZoom());
+    wordMarker.setOffset([left, top]);
+  };
+  map.on("zoomend", placeWord);
+
+  /** What is free for pins, and the buttons and the credit in and around it. */
+  const measure = () => {
+    const whole = box.getBoundingClientRect();
+    const within = (one: Element) => moved(toBox(one), -whole.left, -whole.top);
+    const credit = foot.firstElementChild ?? foot;
+    // The page can have moved the top of the map off a small screen, to show the card.
+    const above = chosen() && -whole.top < whole.height / 2 ? Math.max(0, -whole.top) : 0;
+    const room = {
+      left: 0,
+      top: above,
+      right: whole.width,
+      bottom: Math.min(whole.height, within(foot).top),
+    };
+    return { room, taken: [...ours, ...(zoom ? [zoom] : []), credit].map(within) };
+  };
+  const isClear = (pin: Pin) => {
+    const { room, taken } = measure();
+    const { place, covers } = markOf(pin);
+    const { x, y } = map.project(place);
+    const { left, top, right, bottom } = moved(covers, x, y);
+    return (
+      left >= room.left &&
+      top >= room.top &&
+      right <= room.right &&
+      bottom <= room.bottom &&
+      !taken.some((one) => touch(one, { left, top, right, bottom }))
+    );
+  };
+
+  /** The person looks at a part they went to themselves. */
+  let isTheirs = false;
+  /** The library jumps instead of sliding for someone who asked for less movement. */
+  const frame = (how: "slide" | "jump", pin = chosen()) => {
+    isTheirs = false;
+    const { room, taken } = measure();
+    const mine = (level: number): Mark[] => [
+      {
+        place: at,
+        covers: { left: -rem(0.75), top: -rem(0.75), right: rem(0.75), bottom: rem(0.75) },
+      },
+      { place: at, covers: wordAt(level) },
+    ];
+    const others = pin ? [] : pins.map(markOf);
+    const look = (around: Point, marks: (level: number) => Mark[]) =>
+      viewOf(around, marks, others, room, taken);
+    let around = at;
+    let view: View | null = null;
+    for (const shown of pin ? [[pin]] : firstPins(pins)) {
+      const next = look(at, (level) => [...mine(level), ...shown.map(markOf)]);
+      if (next && (!view || next.blocked < view.blocked)) view = next;
+      if (view?.blocked === 0) break;
+    }
+    // Without room for the person too, the hospital matters most.
+    const most = pin ?? pins.find(({ isEr }) => isEr);
+    if (!view && most) {
+      around = most.place;
+      view = look(around, () => [markOf(most)]);
+    }
+    const { width, height } = box.getBoundingClientRect();
+    map.easeTo({
+      center: around,
+      ...(view && { zoom: view.zoom, offset: [view.x - width / 2, view.y - height / 2] }),
+      duration: how === "slide" ? 500 : 0,
+    });
+  };
+
+  /** A double tap on a pin is for that hospital, not to come closer. */
+  map.getCanvasContainer().addEventListener(
+    "pointerdown",
+    ({ target }) => {
+      const isPin = target instanceof Element && target.closest(".pin");
+      map.doubleClickZoom[isPin ? "disable" : "enable"]();
+    },
+    { capture: true },
+  );
+  map.on("movestart", ({ originalEvent }) => {
+    if (originalEvent) isTheirs = true;
+  });
+  // As when the phone is turned.
+  map.on("resize", () => {
+    if (!isTheirs) frame("jump");
+  });
+  frame("jump");
+  placeWord();
 
   // One missing tile only leaves a gap. The check below tells if there is anything at all.
   map.on("error", () => undefined);
   await map.once("load");
   if (!map.queryRenderedFeatures().length) throw new Error("The map is empty");
 
-  let shown: Pin | null = null;
-  // As when the phone is turned.
-  map.on("resize", () => {
-    if (shown) bringIntoView(shown);
-  });
-  return (chosen) => {
-    shown = chosen;
-    pins.forEach((pin, i) => {
-      buttons[i]?.setAttribute("aria-current", String(pin === chosen));
-    });
-    if (!chosen) return;
-    stopAt(pins.indexOf(chosen));
-    bringIntoView(chosen);
+  return {
+    mark: () => {
+      const now = chosen();
+      pins.forEach((pin, i) => {
+        buttons[i]?.setAttribute("aria-current", String(pin === now));
+      });
+      if (now) stopAt(pins.indexOf(now));
+      placeWord();
+    },
+    frame,
   };
 }

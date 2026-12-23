@@ -333,7 +333,8 @@ h3 {
   height: max(50svh, 10rem);
 }
 
-#map-close {
+#map-close,
+#map-me {
   position: absolute;
   z-index: 1;
   top: var(--gap-small);
@@ -347,6 +348,10 @@ h3 {
 .map .act {
   min-height: 2.75rem;
   font-size: var(--text-body);
+}
+
+#map-me {
+  right: 3.75rem;
 }
 
 /* Beside the button that closes the map. */
@@ -367,7 +372,7 @@ h3 {
 }
 
 /* The pins would be under the message. */
-.map:has(#map-text:not(:empty)) #map-box {
+.map:has(#map-text:not(:empty)) :is(#map-box, #map-me) {
   visibility: hidden;
 }
 
@@ -509,6 +514,8 @@ h3 {
     .map {
       position: sticky;
       top: 0;
+      /* Above the tallest card there is still room for the buttons, the person and a pin. */
+      grid-template-rows: minmax(8rem, 1fr) auto;
       min-height: 50svh;
     }
   }
