@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { HMOS } from "../../src/rules/hmos.ts";
 import { distanceKm } from "../../src/rules/distance.ts";
-import type { ListedPlace } from "../../src/rules/listed.ts";
+import type { ListedPlace, PlaceEdit } from "../../src/rules/listed.ts";
 import { readListings } from "../../src/rules/listings.ts";
 import { REACH_KM } from "../../src/rules/nearby.ts";
 import { mappedPlaces, readData } from "./listed.ts";
@@ -18,24 +18,28 @@ const seeded = (table: string, ...args: string[]) =>
   [
     ...seed(...args).stdout.matchAll(new RegExp(`INTO ${table} \\(.*?\\) VALUES \\((\\d+),`, "g")),
   ].map(([, id]) => Number(id));
-const placed = (unchecked: boolean) => mappedPlaces(unchecked).map(({ number }) => number);
+const edits = new Map(
+  (readData("place-edits.json") as PlaceEdit[]).map(({ number, pin }) => [number, pin?.position]),
+);
+/** Straight from the files, because a fault in mappedPlaces() would be on both sides. */
+const at = (...positions: string[]) =>
+  (readData("places.json") as ListedPlace[])
+    .filter(({ number, position }) => positions.includes(edits.get(number) ?? position))
+    .map(({ number }) => number);
 
 test("leaves out map positions that nobody has checked", () => {
-  expect(seeded("places", SAMPLE)).toEqual(placed(false));
+  expect(seeded("places", SAMPLE)).toEqual(at("sure"));
 });
 
 test("adds them only when asked", () => {
-  expect(seeded("places", "--unchecked", SAMPLE)).toEqual(placed(true));
+  expect(seeded("places", "--unchecked", SAMPLE)).toEqual(at("sure", "check"));
 });
 
 test("drops a listing for a place we cannot map, and says so", () => {
   const listing = { hmo: "maxicare", source: "call", page: null, checked: "2026-12-22" };
   const file = join(mkdtempSync(join(tmpdir(), "listings-")), "listings.json");
-  const [mapped] = placed(false);
-  const unmapped = (readData("places.json") as ListedPlace[]).find(
-    ({ number }) => !placed(true).includes(number),
-  );
-  const numbers = [mapped, unmapped?.number, 999_999];
+  const [mapped] = at("sure");
+  const numbers = [mapped, at("missing")[0], 999_999];
   writeFileSync(file, JSON.stringify(numbers.map((place) => ({ ...listing, place }))));
   expect(seeded("listings", file)).toEqual([mapped]);
   expect(seed(file).stderr).toContain("1 listings. Left out 2");
