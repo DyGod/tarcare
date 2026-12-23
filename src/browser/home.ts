@@ -22,7 +22,7 @@ import {
 } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
-import { closeMap, openMap, prepareMap } from "./map.ts";
+import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import {
   ask,
   cutOff,
@@ -216,7 +216,7 @@ function rowFor(place: NearbyPlace, shown: Shown) {
 }
 
 /** The map of the results on screen, if there can be one. */
-let mapped: Parameters<typeof openMap>[0] | null = null;
+let mapped: Wanted | null = null;
 const youAt = (spot: Named) => (spot === "here" ? "You" : spot.name);
 
 const nameAndKm = ({ name, km }: NearbyPlace, shown: Shown) =>
@@ -474,9 +474,21 @@ function goOn(how: "pushState" | "replaceState") {
   go({ step: !now.hmo && !now.er ? "hmo" : !now.spot ? "spot" : "near" }, how);
 }
 
+/** What to do once the browser is one step back. */
+let onBack: (() => void) | null = null;
+
 /** For when the current screen is of no more use. Back then leads to the start. */
 function typeInstead(why = "") {
-  go({ step: "spot", spot: null, why }, "replaceState");
+  const type = () => {
+    go({ step: "spot", spot: null, why }, "replaceState");
+  };
+  if (!now.map) {
+    type();
+    return;
+  }
+  // After a refresh, the map is a step over results that are of no more use either.
+  onBack = type;
+  history.back();
 }
 
 function onClick(selector: string, act: () => void) {
@@ -558,6 +570,11 @@ onClick("#where-locate", () => {
 });
 
 addEventListener("popstate", ({ state }) => {
+  if (onBack) {
+    onBack();
+    onBack = null;
+    return;
+  }
   const step = readStep(state);
   // Only the map opens or closes over the same results, so nothing is asked again.
   if (step?.step === "near" && step.chosen === now.chosen && mapped && !screens.results.hidden) {

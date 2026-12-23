@@ -5,6 +5,11 @@
   font: inherit;
 }
 
+/* The buttons stay above every pin. */
+.maplibregl-canvas-container {
+  isolation: isolate;
+}
+
 /* Under the button that closes the map. */
 .maplibregl-ctrl-top-right .maplibregl-ctrl {
   margin: 4rem var(--gap-small) 0 0;
@@ -56,25 +61,41 @@
   font-size: var(--text-brand);
 }
 
-/* Where the person is, or the place they typed. No pin is ever behind it. */
+/* Where the person is, or the place they typed. The name goes under the point, because the pins stand
+   above theirs. Only the ER and the chosen pin may cover it. */
 .you {
-  margin-left: -0.75rem;
-  padding: 0 0.5rem 0 1.75rem;
-  border-radius: 0.75rem;
-  background: var(--white);
-  font-weight: 800;
-  line-height: 1.5rem;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.you::before {
-  position: absolute;
-  left: 0;
+  z-index: 98;
   width: 1.5rem;
   height: 1.5rem;
   border: 3px solid var(--plum);
   border-radius: 50%;
   background: radial-gradient(var(--plum) 40%, var(--white) 45%);
-  content: "";
+  pointer-events: none;
+}
+
+.you span {
+  position: absolute;
+  top: 1.25rem;
+  left: -0.25rem;
+  overflow: hidden;
+  max-width: 10rem;
+  padding: 0 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--white);
+  font-weight: 800;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone on its side has no height for one above the other. */
+@media (width >= 36rem) and (height <= 30rem) {
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+    display: flex;
+  }
+
+  .maplibregl-ctrl-group button + button {
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
 }

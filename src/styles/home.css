@@ -325,23 +325,21 @@ h3 {
   flex: 1 1 min(8rem, 100%);
 }
 
-/* The frame of the map. What is in it comes later, with its own styles: map.css. On a phone it stays
-   on screen while the list goes by under it. */
+/* The frame of the map. What is in it comes later, with its own styles: map.css. On a small screen,
+   or with large text, it goes by with the page, and the card of a chosen hospital stands under it. */
 .map {
-  position: sticky;
+  position: relative;
   z-index: 2;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 50svh;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   margin-inline: calc(-1 * var(--gap));
   background: var(--map-land);
 }
 
 #map-box {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
+  grid-area: 1 / 1;
+  /* The buttons fit, and on most screens the card does too. */
+  height: max(50svh, 10rem);
 }
 
 #map-close {
@@ -360,12 +358,14 @@ h3 {
   font-size: var(--text-body);
 }
 
+/* Beside the button that closes the map. */
 .map-says {
   z-index: 1;
   display: grid;
+  grid-area: 1 / 1;
   gap: var(--gap-small);
-  margin: auto;
-  padding: 4rem var(--inset) var(--gap);
+  place-self: center;
+  padding: var(--gap) 4rem;
   text-align: center;
 }
 
@@ -382,7 +382,7 @@ h3 {
 
 .map-foot {
   z-index: 1;
-  margin-top: auto;
+  grid-area: 2 / 1;
 }
 
 .map-foot > .small {
@@ -454,8 +454,6 @@ h3 {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     padding-block: var(--gap-small);
-    /* So that a row that is scrolled to is not behind the map. */
-    scroll-margin-top: 50svh;
   }
 
   #places .ways {
@@ -509,9 +507,20 @@ h3 {
   color: var(--plum);
 }
 
-.map-failed .map {
-  position: relative;
-  min-height: 0;
+/* With room, the map stays on screen while the list goes by under it, and the card stands on it. */
+@media (width >= 48rem), (width >= 36rem) and (height <= 30rem), (height >= 40rem) {
+  @container (width >= 16rem) {
+    #map-box {
+      grid-row: 1 / -1;
+      height: auto;
+    }
+
+    .map {
+      position: sticky;
+      top: 0;
+      min-height: 50svh;
+    }
+  }
 }
 
 /* With room, the buttons stand beside the name, so that more hospitals fit. */
@@ -539,17 +548,6 @@ h3 {
 
 /* No room for a button beside the text. */
 @container (width < 16rem) {
-  /* The card of a chosen hospital can be taller than the screen. */
-  .map {
-    position: relative;
-    min-height: 0;
-  }
-
-  #map-box {
-    position: relative;
-    height: 50svh;
-  }
-
   .to-map {
     flex-wrap: wrap;
   }
@@ -653,7 +651,22 @@ h3 {
   }
 }
 
-/* The list and the map side by side. */
+/* What the keyboard or a tap scrolls to must not end up behind the map. */
+@media (width < 48rem) and (height > 30rem), (width < 36rem) {
+  .with-map #places li,
+  .with-map > .list :is(a, button),
+  .with-map ~ footer a {
+    scroll-margin-top: calc(50svh + var(--gap));
+  }
+
+  .map-failed #places li,
+  .map-failed > .list a,
+  .map-failed ~ footer a {
+    scroll-margin-top: 9rem;
+  }
+}
+
+/* The list and the map side by side. Without much height, what was asked and the ER are above both. */
 @media (width >= 48rem), (width >= 36rem) and (height <= 30rem) {
   main.with-map {
     display: grid;
@@ -662,8 +675,14 @@ h3 {
     align-items: start;
   }
 
+  .with-map .side > :not(.map) {
+    grid-column: 1 / -1;
+  }
+
   .with-map .map {
-    position: relative;
+    top: var(--gap-small);
+    height: min(30rem, 100svh - 2 * var(--gap-small));
+    min-height: 0;
     margin: 0;
     overflow: hidden;
     border-radius: var(--round);
@@ -675,7 +694,7 @@ h3 {
   }
 }
 
-@media (width >= 48rem) and (height > 30rem) {
+@media (width >= 48rem) and (height >= 40rem) {
   .with-map .side {
     position: sticky;
     container-type: inline-size;
@@ -688,31 +707,31 @@ h3 {
   }
 
   .with-map .map {
+    position: relative;
+    top: 0;
     flex: 1;
+    height: auto;
     min-height: 16rem;
   }
+}
 
-  .with-map.map-failed .map {
-    flex: none;
-    min-height: 0;
-  }
+/* The message stays on screen, also for someone who is down the list. */
+.map-failed .side .map {
+  position: sticky;
+  top: 0;
+  flex: none;
+  height: auto;
+  min-height: 0;
+}
+
+.map-failed :is(#map-box, .map-foot) {
+  display: none;
 }
 
 /* A phone on its side is wide too, and has no height to spare. */
 @media (height <= 30rem) {
   .perch {
     display: none;
-  }
-
-  .with-map .side > * {
-    grid-column: 1 / -1;
-  }
-
-  main.with-map:not(.map-failed) .map {
-    position: sticky;
-    top: var(--gap-small);
-    grid-column: auto;
-    height: calc(100svh - 2 * var(--gap-small));
   }
 
   main:has(#start:not([hidden])) {

@@ -43,6 +43,18 @@ test("an infirmary says so on its pin, and never has two", () => {
   ]);
 });
 
+test("places at the same position stand on top of each other, and the rest on the ground", () => {
+  const at = (id: number, metres: number): NearbyPlace => ({
+    ...place(id, 1),
+    lat: 14 + metres / 111_000,
+  });
+  const pins = pinsFor([at(1, 0), at(2, 0), at(3, 500), at(4, 30)], {
+    er: at(5, 500),
+    infirmary: null,
+  });
+  expect(pins.map(({ floor }) => floor)).toEqual([0, 1, 0, 2, 1]);
+});
+
 test("first shows the person, the few nearest, and the ER however far it is", () => {
   const places = [1, 1.5, 2, 2.4, 2.45, 9].map((km, i) => place(i + 1, km));
   const seen = (list: NearbyPlace[], er: NearbyPlace) =>

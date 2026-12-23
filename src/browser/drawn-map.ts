@@ -11,7 +11,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { formatKm, type Point } from "../rules/distance.ts";
 import { kindLabel } from "../rules/nearby.ts";
 import { firstView, pinText, type Pin } from "../rules/pins.ts";
-import stylesUrl from "../styles/map.css?url";
+import styles from "../styles/map.css?inline";
 
 /** What to draw, and where. */
 interface Wanted {
@@ -31,6 +31,9 @@ const STEPS = new Map([
   ["ArrowLeft", -1],
   ["ArrowUp", -1],
 ]);
+
+/** From one pin to the next one above it at the same position, so that both can be read. */
+const FLOOR_REM = 2.375;
 
 const TILES = "https://tiles.openfreemap.org";
 
@@ -128,23 +131,20 @@ function mapStyle(): StyleSpecification {
   };
 }
 
-let styled: Promise<void> | undefined;
-/** Not an import, because a second try would then not ask for a file that failed once. */
-const loadStyles = () =>
-  (styled ??= new Promise((done, fail) => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = stylesUrl;
-    link.onload = () => {
-      done();
-    };
-    link.onerror = () => {
-      link.remove();
-      styled = undefined;
-      fail(new Error("The map has no styles"));
-    };
-    document.head.append(link);
-  }));
+let ready = false;
+/** Everything that is ours to send, so that only the map's own server is left to wait for. */
+export async function prepare() {
+  if (ready) return;
+  // The library asks for it again, and then it is already here.
+  const response = await fetch(workerUrl);
+  if (!response.ok) throw new Error("The map has no worker");
+  await response.arrayBuffer();
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(styles);
+  document.adoptedStyleSheets.push(sheet);
+  setWorkerUrl(workerUrl);
+  ready = true;
+}
 
 function pinFor(pin: Pin, choose: Wanted["choose"]) {
   const { place, isEr } = pin;
@@ -172,9 +172,7 @@ export async function drawMap(
   { box, foot, at, you, pins, choose }: Wanted,
   signal: AbortSignal,
 ): Promise<(chosen: Pin | null) => void> {
-  await loadStyles();
   signal.throwIfAborted();
-  setWorkerUrl(workerUrl);
   const map = new LibraryMap({
     container: box,
     style: mapStyle(),
@@ -193,33 +191,58 @@ export async function drawMap(
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+  const zoom = box.querySelector<HTMLElement>(".maplibregl-ctrl-group");
 
   const covered = () =>
     Math.max(0, box.getBoundingClientRect().bottom - foot.getBoundingClientRect().top);
+  /** The sizes in map.css follow the size of the text, so what is kept free does too. */
+  const rem = (count: number) =>
+    count * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  /** From the right edge to a pin that must not be under the buttons of the map. */
+  const beside = () => (zoom?.offsetWidth ?? 0) + rem(3.25);
+  const rise = ({ floor }: Pin) => rem(FLOOR_REM * floor);
   /** The library jumps instead of sliding for someone who asked for less movement. */
-  const frame = (points: Point[], duration: number) => {
-    map.fitBounds(
-      points.reduce((all, one) => all.extend(one), new LngLatBounds()),
-      {
-        // A pin stands above its place and to the right. The buttons are on the right.
-        padding: { top: 56, right: 108, bottom: covered() + 16, left: 32 },
-        maxZoom: 15,
-        duration,
-      },
-    );
+  const frame = (points: Point[], up: number, duration: number) => {
+    // A pin stands above its place and to the right, and "You" under it. The buttons are at the right.
+    const padding = {
+      top: rem(3.5) + up,
+      right: beside() + rem(0.5),
+      bottom: covered() + rem(2.25),
+      left: rem(2),
+    };
+    const { clientWidth, clientHeight } = box;
+    const bounds = points.reduce((all, one) => all.extend(one), new LngLatBounds());
+    if (
+      clientWidth - padding.left - padding.right >= rem(1) &&
+      clientHeight - padding.top - padding.bottom >= rem(3)
+    ) {
+      map.fitBounds(bounds, { padding, maxZoom: 15, duration });
+      return;
+    }
+    // No room for all of them, so the last one goes in the middle of what is free.
+    const center = points.at(-1) ?? at;
+    map.easeTo({ center, offset: [-rem(1.5), (rem(2.75) + up - covered()) / 2], duration });
   };
-  const bringIntoView = (place: Point) => {
-    const { x, y } = map.project(place);
-    if (x < 8 || y < 48 || x > box.clientWidth - 100 || y > box.clientHeight - covered() - 8)
-      frame([at, place], 500);
+  const bringIntoView = (pin: Pin) => {
+    const { x, y } = map.project(pin.place);
+    const top = y - rise(pin) - rem(2.75);
+    if (
+      x < rem(0.5) ||
+      top < rem(0.25) ||
+      x > box.clientWidth - beside() ||
+      y > box.clientHeight - covered() - rem(0.5)
+    )
+      frame([at, pin.place], rise(pin), 500);
   };
 
   const buttons = pins.map((pin) => {
     const button = pinFor(pin, choose);
-    new Marker({ element: button, anchor: "bottom-left" }).setLngLat(pin.place).addTo(map);
+    new Marker({ element: button, anchor: "bottom-left", offset: [0, -rise(pin)] })
+      .setLngLat(pin.place)
+      .addTo(map);
     // The keyboard can reach a pin that is outside the part in view.
     button.addEventListener("focus", () => {
-      bringIntoView(pin.place);
+      bringIntoView(pin);
     });
     return button;
   });
@@ -244,21 +267,29 @@ export async function drawMap(
   });
   const mark = document.createElement("div");
   mark.className = "you";
-  mark.textContent = you;
-  new Marker({ element: mark, anchor: "left" }).setLngLat(at).addTo(map);
-  frame(firstView(at, pins), 0);
+  const name = document.createElement("span");
+  name.textContent = you;
+  mark.append(name);
+  new Marker({ element: mark }).setLngLat(at).addTo(map);
+  frame(firstView(at, pins), Math.max(...pins.map(rise)), 0);
 
   // One missing tile only leaves a gap. The check below tells if there is anything at all.
   map.on("error", () => undefined);
   await map.once("load");
   if (!map.queryRenderedFeatures().length) throw new Error("The map is empty");
 
+  let shown: Pin | null = null;
+  // As when the phone is turned.
+  map.on("resize", () => {
+    if (shown) bringIntoView(shown);
+  });
   return (chosen) => {
+    shown = chosen;
     pins.forEach((pin, i) => {
       buttons[i]?.setAttribute("aria-current", String(pin === chosen));
     });
     if (!chosen) return;
     stopAt(pins.indexOf(chosen));
-    bringIntoView(chosen.place);
+    bringIntoView(chosen);
   };
 }

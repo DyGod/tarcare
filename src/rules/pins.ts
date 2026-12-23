@@ -1,4 +1,4 @@
-import type { Point } from "./distance.ts";
+import { distanceKm, type Point } from "./distance.ts";
 import type { FoundNearby, NearbyPlace } from "./nearby.ts";
 
 /** A place on the map. */
@@ -7,7 +7,12 @@ export interface Pin {
   /** The same as in the list. Null when the place is not in it. */
   number: number | null;
   isEr: boolean;
+  /** How many earlier pins stand at the same position. This one goes above those. */
+  floor: number;
 }
+
+/** Two hospitals this close are one point on the map until someone zooms in all the way. */
+const SAME_KM = 0.05;
 
 /** The places of the list in its order, then the nearest ER and a closer infirmary if not in it. */
 export function pinsFor(
@@ -17,10 +22,11 @@ export function pinsFor(
   const others = [er, infirmary].filter(
     (one): one is NearbyPlace => one !== null && places.every(({ id }) => id !== one.id),
   );
-  return [...places, ...others].map((place, i) => ({
+  return [...places, ...others].map((place, i, all) => ({
     place,
     number: i < places.length ? i + 1 : null,
     isEr: place.id === er.id,
+    floor: all.slice(0, i).filter((one) => distanceKm(one, place) < SAME_KM).length,
   }));
 }
 
