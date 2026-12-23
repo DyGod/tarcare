@@ -150,8 +150,6 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
   const { place, isEr } = pin;
   const button = document.createElement("button");
   button.type = "button";
-  // Without it, the library calls every pin an image.
-  button.role = "button";
   button.className = isEr ? "pin er" : "pin";
   button.textContent = pinText(pin);
   button.ariaLabel = `${pinText(pin)}. ${place.name}, ${formatKm(place.km)}, ${kindLabel(place)}`;
