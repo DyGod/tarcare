@@ -20,6 +20,7 @@ pnpm e2e      # browser tests. The first time, run `pnpm exec playwright install
 ## What is open
 
 - The code is under the [MIT licence](LICENSE).
+- The font is [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk), under the [SIL Open Font License](src/styles/hanken-grotesk-LICENSE.txt).
 - Hospital locations and the places people can type come from OpenStreetMap and are shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - The HMO data is not in this repo. [data/sample-listings.json](data/sample-listings.json) is made up, so that anyone can run the site. Do not use it to choose a hospital.
 

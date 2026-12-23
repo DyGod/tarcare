@@ -1,8 +1,11 @@
+/* Half the size of the full font: only the weights we use, and only the letters and signs in our
+   words and in the names of places. To add some, get HankenGrotesk[wght].ttf and run:
+   fonttools varLib.instancer "HankenGrotesk[wght].ttf" wght=500:800 -o cut.ttf
+   pyftsubset cut.ttf --flavor=woff2 --layout-features=kern,liga,ccmp,mark,mkmk --unicodes=20-7E,A0,A9,B0,B7,C0-FF,300-304,308,2013,2014,2018,2019,201C,201D,2026 */
 @font-face {
   font-family: "Hanken Grotesk";
-  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
+  src: url("./hanken-grotesk.woff2") format("woff2");
+  font-weight: 500 800;
   font-display: swap;
 }
 
