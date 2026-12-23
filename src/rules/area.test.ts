@@ -13,6 +13,11 @@ test.each([
   ["Bantayan, Cebu", 11.168, 123.722],
   ["Davao City", 7.064, 125.608],
   ["Digos", 6.75, 125.357],
+  ["Culasi, Matnog", 12.541, 124.075],
+  ["Pio V. Corpus, Masbate", 11.884, 124.049],
+  ["San Jose, Romblon", 12.062, 121.959],
+  ["Bulalacao, Mindoro", 12.259, 121.384],
+  ["Pilar, Cebu", 10.807, 124.565],
 ])("covers %s", (_, lat, lon) => {
   expect(isCovered({ lat, lon })).toBe(true);
 });
@@ -26,6 +31,13 @@ test.each([
   ["Siquijor", 9.214, 123.515],
   ["Ormoc", 11.006, 124.607],
   ["Allen, Samar", 12.501, 124.283],
+  ["Palompon, Leyte", 11.048, 124.383],
+  ["Isabel, Leyte", 10.926, 124.434],
+  ["Capul, Northern Samar", 12.423, 124.182],
+  ["San Vicente, Northern Samar", 12.273, 124.1],
+  ["Tagapul-an, Samar", 12.048, 124.159],
+  ["Caluya, Antique", 11.931, 121.548],
+  ["Semirara, Antique", 12.065, 121.391],
   ["Boracay", 11.967, 121.925],
   ["Kidapawan", 7.008, 125.089],
   ["General Santos", 6.113, 125.172],
