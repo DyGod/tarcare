@@ -2,6 +2,8 @@
 
 Open an issue before a large change, so we can agree on it first.
 
+[docs/workflow.md](docs/workflow.md) says how a change is built, and [docs/coding-standards.md](docs/coding-standards.md) how the code is written. Run `pnpm check` before you open a pull request.
+
 ## Commits
 
 Write 10 words or fewer that say what now works.

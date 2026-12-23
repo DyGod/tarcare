@@ -38,8 +38,9 @@ export function townFinder({ provinces, towns }: { provinces: Named[]; towns: Na
     const heading = byProvince.get(fullKey(province))?.[0] ?? named(province)?.[0];
     const found = named(town);
     if (!found) return named(province)?.[0] ?? null;
-    if (!heading) return found[0]!;
-    const nearest = found.toSorted((a, b) => distanceKm(heading, a) - distanceKm(heading, b))[0]!;
-    return found.find((point) => distanceKm(point, nearest) <= SAME_TOWN_KM)!;
+    if (!heading) return found[0] ?? null;
+    const [nearest] = found.toSorted((a, b) => distanceKm(heading, a) - distanceKm(heading, b));
+    if (!nearest) return null;
+    return found.find((point) => distanceKm(point, nearest) <= SAME_TOWN_KM) ?? null;
   };
 }

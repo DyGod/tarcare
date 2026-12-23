@@ -1,0 +1,125 @@
+# Coding standards
+
+How TarCare's code is shaped, written and tested. [GLOSSARY.md](../GLOSSARY.md) has the names to use.
+
+A rule that a tool can check belongs in the tool, not here. Prefer a lint rule or a test over another paragraph.
+
+## What the tools enforce
+
+`pnpm check` runs all of these and must pass before anything is called done. The commit hook lints and formats staged files.
+
+| Guardrail  | What it stops                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| Prettier   | Arguments about formatting                                                                    |
+| TypeScript | Type errors, unchecked array reads, missing returns, confusing "absent" with "undefined"      |
+| ESLint     | `any` leaking in, `!` assertions, forgotten promises, unhandled cases, TODOs without an issue |
+| knip       | Unused files, exports and packages                                                            |
+| Vitest     | Broken rules                                                                                  |
+
+- Switching a lint rule off needs a reason beside it. One that silences nothing fails.
+- Never loosen a rule, a type setting or a budget to make a change pass. Ask first.
+
+These join `pnpm check` in the pull request that first needs them:
+
+| Guardrail                                                        | Arrives with                  |
+| ---------------------------------------------------------------- | ----------------------------- |
+| `astro check`, and ESLint for Astro with its accessibility rules | The first page                |
+| Stylelint: colours and text sizes only from tokens               | The first stylesheet          |
+| Lint limits on imports between folders                           | The first page                |
+| A test that fails when the first load passes 60 KB               | The first page                |
+| Playwright with axe, at 360px and 1280px                         | The first page, as `pnpm e2e` |
+
+## Where code goes
+
+One package. No monorepo until there is a second app to share with.
+
+| Folder            | Holds                                                    | May import           |
+| ----------------- | -------------------------------------------------------- | -------------------- |
+| `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here    |
+| `src/pages/`      | One file per address                                     | Components, rules    |
+| `src/components/` | Astro components                                         | Rules                |
+| `src/browser/`    | The TypeScript that runs on the phone                    | Rules                |
+| `src/styles/`     | Tokens, base styles                                      | Nothing              |
+| `worker/`         | The API                                                  | Rules                |
+| `e2e/`            | Browser tests                                            | Nothing from the app |
+| `tools/`          | Scripts run by hand                                      | Rules                |
+
+The website reaches data through the API, or at build time through one module. A new folder needs a reason.
+
+## Code
+
+- **Keep each fact once.** Two places that must stay in step will not. Put the fact in one module that both call.
+- **Extract on the second copy**, in the same change, with one test.
+- **Fix it where it first went wrong.** A guard where the problem showed up leaves the fault in.
+- **Check data where it enters**: a request, a response, saved data from the phone, a file. After that, trust the types.
+- **Comments say why**, never what. Good reasons are a decision, an outside limit or an order that must hold.
+- **Delete what nothing calls.** Do not build for a need nobody has yet.
+- **No package without a reason.** Say in the pull request what it adds to the first load and why the platform cannot do it.
+- **Tests come first for rules.** Test each behaviour once, at the lowest level that proves it.
+
+## Pages
+
+**HTML**
+
+- The real content is in the HTML. JavaScript adds to it and is never needed to read it.
+- A link goes somewhere. A button does something. Use `dialog`, `details`, `select` and labelled inputs before writing your own, and ARIA only when no element fits.
+- One `h1` for each page, headings in order, and landmarks: `header`, `nav`, `main`, `footer`.
+- Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. There are no pages for HMO and city pairs.
+- Anything a person may share or come back to has its own address. The exact location never goes in it.
+
+**CSS**
+
+- Colours, spacing, type sizes and shadows come from tokens.
+- Text is sized in `rem`, so it follows the size the person chose in their browser.
+- Start from the phone and add room. Prefer grid, flex and container queries over many breakpoints.
+- Animate only `transform` and `opacity`, and respect `prefers-reduced-motion`.
+- Colour is never the only sign of anything.
+
+**JavaScript**
+
+- Plain TypeScript. No React and no other UI framework.
+- Build elements or set `textContent`. Never pass outside text to `innerHTML`.
+- The list never waits for the map, and the map library loads only when the map is wanted.
+- Saved data can be missing or old. The page still works without it.
+
+**Speed**
+
+- Fonts, scripts and styles come from our own address. Preload only the one font the first screen needs, and give it a fallback of the same size.
+- Every image, map and late piece has its space reserved, so nothing jumps.
+- Built files with a hash in their name are cached for a year. HTML is checked each time.
+
+**Safety and privacy**
+
+- A strict content security policy, with no inline script. The map's tile server is the only outside address.
+- A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs.
+- No trackers.
+
+## Browser support
+
+This project's Baseline target is Baseline Widely available.
+
+[Baseline](https://web.dev/baseline) calls a feature widely available when every main browser has had it for 30 months. A newer feature is fine when the page still works without it.
+
+## Modern Web Guidance
+
+Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) is a set of short guides with tested patterns and fallbacks. It needs no install. Look up the guide before building a new kind of part:
+
+```sh
+npx modern-web-guidance@latest search "bottom sheet dialog"
+npx modern-web-guidance@latest retrieve dialog
+```
+
+It sends anonymous usage data unless told not to. `.mwgrc` turns that off here.
+
+| When you work on         | Read                                                                   |
+| ------------------------ | ---------------------------------------------------------------------- |
+| Any page                 | `html`, `accessibility`, `performance`                                 |
+| Styles and layout        | `css`, `css-layout`, `form-factor-adaptation`, `respect-os-text-scale` |
+| Fonts                    | `typography`, `visually-stable-font-fallbacks`                         |
+| The HMO and place sheets | `dialog`, `light-dismiss-a-dialog`, `forms`                            |
+| Icons                    | `icons`                                                                |
+| Slow taps                | `identify-inp-causes`, `break-up-long-tasks`                           |
+| Moving between pages     | `improve-next-page-load-performance`                                   |
+| Headers and location     | `security`, `privacy`                                                  |
+
+When a guide and this file disagree, this file wins. If the guide is right, change this file.

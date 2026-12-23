@@ -12,6 +12,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 4. The nearest ER, pinned on top when it is closer than the first match.
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped.
+7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.
 
 When a request fails, the page shows the last results saved on the phone and a link that searches Google Maps for hospitals nearby.
 
@@ -21,6 +22,7 @@ When a request fails, the page shows the last results saved on the phone and a l
 - The nearest ER is always a Level 1 to 3 hospital.
 - The server uses a location to answer one request. It does not store or log it.
 - Nobody can pay for a higher position.
+- There is one page for each hospital, and none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
 
 ## How it is built
 
@@ -48,7 +50,8 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 7   | Report a change                                                                        |
 | 8   | Still get help when the signal drops                                                   |
 | 9   | Open the map                                                                           |
-| 10  | Use the site at its own address                                                        |
+| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |
+| 11  | Use the site at its own address                                                        |
 
 ## Not in the first version
 

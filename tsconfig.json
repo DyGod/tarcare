@@ -4,6 +4,10 @@
     "module": "NodeNext",
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
@@ -11,5 +15,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["tools"]
+  "include": ["tools", "vitest.config.ts"]
 }

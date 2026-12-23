@@ -84,7 +84,7 @@ function oneLetterApart(a: string, b: string): boolean {
 /** "A (B)" may be mapped as "A B", "A" or "B". */
 function readings(name: string): string[][] {
   const inside = [...name.matchAll(/\((.*?)\)/g)].map((found) =>
-    found[1]!.replace(/^FORMERLY( KNOWN AS)?/i, ""),
+    (found[1] ?? "").replace(/^FORMERLY( KNOWN AS)?/i, ""),
   );
   const outside = name.replace(/\(.*?\)/g, " ");
   // One word in brackets is an acronym or a branch, too little to match on.
@@ -110,8 +110,9 @@ export function matcher(mapped: MappedPlace[]) {
     let shared = 0;
     for (const word of a) {
       const i = left.findIndex((other) => oneLetterApart(word, other));
-      if (i === -1) continue;
-      shared += weight(word) + weight(left[i]!);
+      const other = left[i];
+      if (other === undefined) continue;
+      shared += weight(word) + weight(other);
       left.splice(i, 1);
     }
     return shared / (total(a) + total(b) || 1);
@@ -148,7 +149,7 @@ export function settleClaims(claims: (Match | null)[]): (Match | null)[] {
   );
   return claims.map((claim) => {
     if (!claim) return null;
-    const rivals = byPlace.get(claim.place.id)!.filter((other) => other !== claim);
+    const rivals = (byPlace.get(claim.place.id) ?? []).filter((other) => other !== claim);
     const clearBest = rivals.every((other) => claim.score - other.score >= 0.05);
     return clearBest ? claim : { ...claim, trust: "check" };
   });

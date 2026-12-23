@@ -33,7 +33,7 @@ function readTable(path: string): Word[] {
 const map: MapRecord[] = readFileSync(mapPath, "utf8")
   .trimEnd()
   .split("\n")
-  .map((line) => JSON.parse(line));
+  .map((line) => JSON.parse(line) as MapRecord);
 
 const namesOf = (tags: Record<string, string>) =>
   [tags.name, tags.alt_name, tags.official_name, tags.old_name, tags.short_name]

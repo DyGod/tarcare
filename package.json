@@ -8,15 +8,34 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "prettier --check . && tsc && vitest run",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm knip && pnpm test",
     "format": "prettier --write .",
+    "format:check": "prettier --check --log-level warn .",
+    "typecheck": "tsc",
+    "lint": "eslint --max-warnings 0 .",
+    "knip": "knip --no-progress",
     "test": "vitest run",
-    "places": "node tools/places/build.ts"
+    "places": "node tools/places/build.ts",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,js}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{json,md,yaml,yml}": "prettier --write"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "knip": "^6.57.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }

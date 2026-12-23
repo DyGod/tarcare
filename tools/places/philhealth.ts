@@ -53,7 +53,10 @@ export function readHospitalTable(words: Word[]): ListedPlace[] {
     const starts = page
       .filter((word) => word.left < NUMBER_COLUMN_END)
       .sort(inReadingOrder)
-      .filter((word, i, list) => i === 0 || Math.abs(word.top - list[i - 1]!.top) > 2);
+      .filter((word, i, list) => {
+        const above = list[i - 1];
+        return !above || Math.abs(word.top - above.top) > 2;
+      });
     const headingTops = starts.filter((word) => !/^\d+$/.test(word.text)).map((word) => word.top);
     const onHeading = (word: Word) => headingTops.some((top) => Math.abs(top - word.top) <= 2);
     const numbers = starts.filter((word) => /^\d+$/.test(word.text));
@@ -67,7 +70,7 @@ export function readHospitalTable(words: Word[]): ListedPlace[] {
           !best || Math.abs(number.top - word.top) < Math.abs(best.top - word.top) ? number : best,
         null,
       );
-      if (nearest) cells.get(nearest)!.push(word);
+      if (nearest) cells.get(nearest)?.push(word);
     }
 
     for (const start of starts) {
