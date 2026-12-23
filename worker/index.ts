@@ -59,7 +59,7 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
     await findNearby(at, {
       inBox: ({ south, north, west, east }) =>
         read("lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", south, north, west, east),
-      everyHospital: () => read("kind = 'hospital'"),
+      everyPlace: () => read("TRUE"),
     }),
   );
 });

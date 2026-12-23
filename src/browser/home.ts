@@ -56,15 +56,23 @@ const waitTitle = find("#wait-title", HTMLElement);
 const waitMaps = find("#wait-maps", HTMLElement);
 const waitType = find("#wait-type", HTMLElement);
 const riskBox = find("#risk", HTMLElement);
+const closerBox = find("#closer", HTMLElement);
 const list = find("#places", HTMLElement);
 const placeTemplate = find("#place", HTMLTemplateElement);
 
-function show(name: keyof typeof screens, risk = false) {
+type Found = Extract<NearbyAnswer, { covered: true }>;
+
+function show(name: keyof typeof screens, answer: Found | null = null) {
   for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
   side.hidden = name === "start";
-  riskBox.hidden = !risk;
-  // The risk line stands before the title, where a screen reader starts.
-  if (risk) titleOf(name).setAttribute("aria-describedby", "risk-text");
+  riskBox.hidden = !answer;
+  closerBox.hidden = !answer?.infirmary;
+  // These stand before the title, where a screen reader starts.
+  if (answer)
+    titleOf(name).setAttribute(
+      "aria-describedby",
+      answer.infirmary ? "risk-text closer-text" : "risk-text",
+    );
   else titleOf(name).removeAttribute("aria-describedby");
   find("#perch", HTMLElement).hidden = name === "results";
   document.body.classList.toggle("looking", name === "wait");
@@ -121,6 +129,9 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
   directions.href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat}%2C${place.lon}`;
   directions.ariaLabel = `Directions to ${place.name}`;
   const call = find("[data-call]", HTMLAnchorElement, within);
+  const phone = find("[data-phone]", HTMLElement, within);
+  phone.textContent = place.phone?.show ?? "";
+  find("[data-no-phone]", HTMLElement, within).hidden = Boolean(place.phone);
   call.hidden = !place.phone;
   if (!place.phone) return;
   call.href = `tel:${place.phone.dial}`;
@@ -136,29 +147,34 @@ function rowFor(place: NearbyPlace, isEr: boolean) {
   find("[data-town]", HTMLElement, row).textContent = place.town;
   const checked = find("[data-checked]", HTMLElement, row);
   if (place.checked) checked.textContent = `Checked ${formatChecked(place.checked, new Date())}`;
-  else checked.remove();
   fillWays(row, place);
   return row;
 }
 
-/** Says which ER is nearest. It gets its own buttons only when the list does not have it. */
-function fillRisk(er: NearbyPlace, places: NearbyPlace[]) {
-  const pinned = isPinned(er, places);
-  const where = pinned ? "" : ", marked ER in the list";
-  // When only the ER is shown, its name is already right below.
-  find("#risk-er", HTMLElement).textContent =
-    !pinned && places.length === 1 ? "" : `${er.name}, ${formatKm(er.km)}${where}.`;
-  find(".ways", HTMLElement, riskBox).hidden = !pinned;
+const nameAndKm = ({ name, km }: NearbyPlace) => `${name}, ${formatKm(km)}`;
+
+/** Fills what stands beside the list: the nearest ER, and a closer infirmary when the ER is far. */
+function fillNotices({ er, infirmary }: Found, shown: NearbyPlace[], onlyEr: boolean) {
+  const pinned = isPinned(er, shown);
   fillWays(riskBox, er);
+  find(".ways", HTMLElement, riskBox).hidden = !pinned;
+  find("[data-phone]", HTMLElement, riskBox).hidden = !pinned;
+  // On its own, the ER comes straight after the advice, so its name is not said twice.
+  find("[data-near]", HTMLElement, riskBox).textContent = onlyEr
+    ? ""
+    : `${nameAndKm(er)}${pinned ? "" : ", marked ER in the list"}.`;
+  if (onlyEr) list.after(closerBox);
+  else side.append(closerBox);
+  if (!infirmary) return;
+  fillWays(closerBox, infirmary);
+  find("[data-near]", HTMLElement, closerBox).textContent = nameAndKm(infirmary);
 }
 
-type Found = Extract<NearbyAnswer, { covered: true }>;
-
 /** Without an HMO, only the nearest ER is shown. */
-function showResults({ places, er }: Found, hmo: Hmo | null, spot: Spot | "here") {
+function showResults(answer: Found, hmo: Hmo | null, spot: Spot | "here") {
   const near = spot === "here" ? "you" : spot.name;
-  const shown = hmo ? places : [er];
-  const unlisted = hmo && !places.every(isMatch);
+  const shown = hmo ? answer.places : [answer.er];
+  const unlisted = hmo && !shown.every(isMatch);
   find("#results-title", HTMLElement).textContent = unlisted
     ? `No ${hmo.name} hospital confirmed near ${near} yet`
     : `Near ${near}`;
@@ -169,21 +185,28 @@ function showResults({ places, er }: Found, hmo: Hmo | null, spot: Spot | "here"
       ? ""
       : spot.area;
   note.hidden = !note.textContent;
+  find("#results-top", HTMLElement).classList.toggle("unseen", !hmo);
   find("#about-hmo", HTMLElement).hidden = !hmo;
   find("#more-may", HTMLElement).hidden = Boolean(unlisted);
-  fillRisk(er, shown);
+  fillNotices(answer, shown, !hmo);
   screens.results.classList.toggle("er", !hmo);
-  list.replaceChildren(...shown.map((place) => rowFor(place, place.id === er.id)));
-  show("results", true);
+  list.replaceChildren(...shown.map((place) => rowFor(place, place.id === answer.er.id)));
+  show("results", answer);
 }
 
 /** Trying again only helps when the answer could change. Otherwise another place might. */
-function showProblem(title: string, text: string, next: "again" | "elsewhere", risk = false) {
+function showProblem(
+  title: string,
+  text: string,
+  next: "again" | "elsewhere",
+  answer: Found | null = null,
+) {
   find("#problem-title", HTMLElement).textContent = title;
   find("#problem-text", HTMLElement).textContent = text;
   find("#again", HTMLElement).hidden = next !== "again";
+  find("#problem-maps", HTMLElement).classList.toggle("solid", next === "elsewhere");
   find("#elsewhere", HTMLElement).hidden = next !== "elsewhere";
-  show("problem", risk);
+  show("problem", answer);
 }
 
 /** Goes up with every new search or step, so a late answer to an old one is dropped. */
@@ -248,12 +271,12 @@ async function search(hmo: Hmo | null, spot: Spot | "here") {
         "elsewhere",
       );
     else if (hmo && !answer.places.length) {
-      fillRisk(answer.er, []);
+      fillNotices(answer, [], false);
       showProblem(
         `Nothing within ${REACH_KM} km`,
-        `We have no hospital on our list near ${spot === "here" ? "you" : spot.name}. The nearest ER is ${formatKm(answer.er.km)} away in a straight line.`,
+        `We have no hospital on our list near ${spot === "here" ? "you" : spot.name}. The nearest ER is ${formatKm(answer.er.km)} away in a straight line. Some hospitals are still missing from our list.`,
         "elsewhere",
-        true,
+        answer,
       );
     } else showResults(answer, hmo, spot);
   } catch (error) {
@@ -350,8 +373,10 @@ addEventListener("popstate", ({ state }) => {
   const step = readStep(state);
   if (step && step.step !== "start") now = step;
   else {
-    // The start always shows the newest answers, not the ones it was left with.
-    now = { ...now, step: "start", er: false, why: "" };
+    // The start shows the newest answers, not the ones it was left with. Only looking for an ER
+    // from here does not replace a place that was typed before.
+    const typed = now.er && (now.spot === null || now.spot === "here") ? step?.spot : null;
+    now = { ...now, step: "start", spot: typed ?? now.spot, er: false, why: "" };
     history.replaceState(now, "");
   }
   follow();

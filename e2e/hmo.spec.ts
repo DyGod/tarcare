@@ -161,7 +161,7 @@ for (const gap of [150, 300])
     await expect(placeSheet(page)).toBeVisible();
     expect(await saved()).toBe("philcare");
     await doubleTap(placeSheet(page).getByRole("button", { name: "Use my location" }));
-    await expect(near(page, "you")).toBeVisible();
+    await expect(near(page, "you")).toBeFocused();
     await doubleTap(page.getByRole("button", { name: /Change HMO or place$/ }));
     await expect(startTitle(page)).toBeVisible();
     await expect(page.locator("dialog[open]")).toHaveCount(0);

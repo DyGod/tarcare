@@ -209,12 +209,12 @@ svg {
 
 /* Leads to an ER. */
 .act.er,
-.er .act {
+.er li .act {
   border-color: var(--red);
   color: var(--red);
 }
 
-.er .act.solid {
+.er li .act.solid {
   background: var(--red);
   color: var(--white);
 }

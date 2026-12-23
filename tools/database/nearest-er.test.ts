@@ -36,18 +36,21 @@ test.each([true, false])(
   async (unchecked) => {
     const places = placesFor(unchecked);
     const levels = places.filter(({ level }) => level !== null);
+    const infirmaries = places.filter(({ kind }) => kind === "infirmary");
     const points = grid(0.1);
     expect(points.length).toBeGreaterThan(5_000);
     for (const at of points) {
-      const { er } = await findNearby(at, inMemory(places));
+      const { er, infirmary } = await findNearby(at, inMemory(places));
       const closest = Math.min(...levels.map((place) => distanceKm(at, place)));
+      const small = Math.min(...infirmaries.map((place) => distanceKm(at, place)));
+      expect(infirmary?.km).toBe(closest > 25 && small < closest ? small : undefined);
       expect(er?.km, `${at.lat}, ${at.lon}`).toBe(closest);
       expect([1, 2, 3]).toContain(er?.level);
     }
   },
 );
 
-test("is pinned or in the list for every HMO", async () => {
+test("is pinned or the first card for every HMO", async () => {
   const listings = readListings(readData("sample-listings.json"));
   const points = grid(0.4);
   for (const { id } of HMOS) {
@@ -57,8 +60,7 @@ test("is pinned or in the list for every HMO", async () => {
       const { places: shown, er } = await findNearby(at, inMemory(places));
       if (!er) throw new Error(`There is no ER at ${at.lat}, ${at.lon}.`);
       const [first] = shown;
-      const inList = shown.some((place) => place.id === er.id);
-      expect(isPinned(er, shown)).toBe(!inList);
+      expect(isPinned(er, shown) || first?.id === er.id).toBe(true);
       if (first && er.km < first.km) expect(isPinned(er, shown)).toBe(true);
     }
   }

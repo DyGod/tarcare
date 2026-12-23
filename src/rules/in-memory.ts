@@ -6,5 +6,5 @@ export const inMemory = (places: Place[]): Source => ({
     Promise.resolve(
       places.filter(({ lat, lon }) => lat >= south && lat <= north && lon >= west && lon <= east),
     ),
-  everyHospital: () => Promise.resolve(places.filter(({ kind }) => kind === "hospital")),
+  everyPlace: () => Promise.resolve(places),
 });
