@@ -52,6 +52,8 @@ test.each([
   ["HTTP://Example.com", "http://example.com/"],
   ["www.example.com/hmos", "https://www.example.com/hmos"],
   ['https://example.com/"><script>', "https://example.com/%22%3E%3Cscript%3E"],
+  // Not escaped, so the link is never safe inside HTML.
+  ["https://example.com/o'brien", "https://example.com/o'brien"],
   ["", null],
   ["   ", null],
   [undefined, null],

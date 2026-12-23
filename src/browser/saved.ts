@@ -60,7 +60,7 @@ export function passDraft(draft: Draft) {
   }
 }
 
-/** Only once, so that the form is empty for someone who comes back another way. */
+/** Only once, so that it never fills in a later form. */
 export function takeDraft(): Draft | null {
   try {
     const draft: unknown = JSON.parse(sessionStorage.getItem(DRAFT) ?? "null");

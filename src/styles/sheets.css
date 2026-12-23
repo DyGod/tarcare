@@ -114,12 +114,17 @@
   justify-content: space-between;
 }
 
+.top h2 {
+  min-width: 0;
+}
+
 .close {
+  flex: none;
   display: grid;
   place-items: center;
   width: 3rem;
   height: 3rem;
-  margin: -0.5rem -0.625rem -0.5rem 0;
+  margin: -0.5rem calc(-0.5 * var(--inset)) -0.5rem 0;
 }
 
 .note {
@@ -157,6 +162,15 @@
 }
 
 @container sheet (width < 12rem) {
+  /* A long word in the title fits, and does not push the close button out. */
+  .top h2 {
+    font-size: var(--text-action);
+  }
+
+  .close {
+    width: 2rem;
+  }
+
   .field {
     padding: 0 var(--inset-act);
   }

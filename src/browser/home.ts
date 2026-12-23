@@ -149,7 +149,9 @@ function rowFor(place: NearbyPlace, isEr: boolean, hmo: Hmo | null) {
   if (place.checked) checked.textContent = `Checked ${formatChecked(place.checked, new Date())}`;
   const report = find("[data-report]", HTMLAnchorElement, row);
   report.ariaLabel = `Report a change at ${place.name}`;
-  report.addEventListener("click", () => {
+  report.addEventListener("click", (event) => {
+    // A new tab cannot read it, so it would wait here for the next form.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const { id, name, town: area } = place;
     passDraft({ hospital: { place: id, name, area }, fields: hmo ? { hmo: hmo.id } : {} });
   });

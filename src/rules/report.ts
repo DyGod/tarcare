@@ -25,7 +25,7 @@ export interface Report {
   /** The day the sender heard or saw it, as 2026-12-22. */
   day: string;
   how: keyof typeof HOW;
-  /** Written by a stranger. Never show it as something to tap without checking it first. */
+  /** Written by a stranger. See readLink() for where it may be used. */
   link: string | null;
 }
 
@@ -48,7 +48,10 @@ export function yearBefore(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** The link as a browser writes it, so quotes and brackets are escaped. Null when it is not one. */
+/**
+ * The link as a browser writes it, or null when it is not one. It can still hold a single quote, so
+ * it is only safe in textContent and .href, never inside HTML that is put together as text.
+ */
 function readLink(typed: string): string | null {
   // People leave out the start when they type a link by hand.
   const whole = /^https?:/i.test(typed) ? typed : `https://${typed}`;

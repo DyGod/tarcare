@@ -1,6 +1,12 @@
+#ask,
+#sent,
 #report {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+#report {
   gap: var(--gap-big);
 }
 

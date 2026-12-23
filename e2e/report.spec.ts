@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { comeBack, expectNothingCutOff, expectSound, near, PASIG, watchAddresses } from "./page.ts";
+import { comeBack, expectNothingCutOff, expectSound, near, watchAddresses } from "./page.ts";
 
 // Each test is someone on another network, so that the limit of one does not stop the next.
 test.beforeEach(async ({ context }) => {
@@ -19,7 +19,7 @@ const readTheForm = (page: Page) =>
 
 async function chooseHospital(page: Page, name = "The Medical City") {
   await place(page).click();
-  await page.getByRole("textbox", { name: "Type a hospital" }).fill(name);
+  await page.getByRole("textbox", { name: "Its name" }).fill(name);
   await page.locator("#spots button").first().click();
   await expect(place(page)).toContainText(name);
 }
@@ -63,6 +63,7 @@ test("from a result, a report takes a few keys, and is not in any address", asyn
   await readTheForm(page);
   await page.keyboard.press("Enter");
   await expect(thanks(page)).toBeFocused();
+  await expect(title(page)).toBeVisible();
   await expect(page.getByText(`Maxicare at ${name}`)).toBeVisible();
   await expect(page.getByText("A person checks it before anything changes")).toBeVisible();
   await expectSound(page);
@@ -131,7 +132,13 @@ test("loses nothing on an error, a slow signal, no signal or a refresh", async (
   await fillIn(page);
   await page.route("**/api/report", (route) => route.fulfill({ status: 500, body: "Down" }));
   await send(page).click();
-  await expect(said(page)).toContainText("The problem is ours.");
+  await expect(said(page)).toContainText(
+    "The problem is ours. Try again, or write to support@tarcare.com. What",
+  );
+  await expect(said(page).getByRole("link", { name: "support@tarcare.com" })).toHaveAttribute(
+    "href",
+    "mailto:support@tarcare.com",
+  );
   await expectFilledIn(page);
 
   await page.unroute("**/api/report");
@@ -141,7 +148,9 @@ test("loses nothing on an error, a slow signal, no signal or a refresh", async (
   await expect(said(page)).toContainText("What you filled in is still here.");
   await expectFilledIn(page);
 
-  await page.waitForTimeout(600);
+  // At once, before a pause in the typing.
+  await page.getByLabel(/^Link to a page/).fill("");
+  await page.getByLabel(/^Link to a page/).fill("www.example.com/hmos");
   await page.reload();
   await expectFilledIn(page);
 
@@ -157,27 +166,11 @@ test("loses nothing on an error, a slow signal, no signal or a refresh", async (
   await expectFilledIn(page);
 });
 
-test("no report changes the list", async ({ page, request }) => {
-  const { latitude: lat, longitude: lon } = PASIG;
-  const list = async () => {
-    const response = await request.post("/api/nearby", { data: { lat, lon, hmo: "maxicare" } });
-    return (await response.json()) as { places: { id: number }[] };
-  };
-  const before = await list();
-  const day = await page.goto("/report/").then(() => page.getByLabel("When?").inputValue());
-  for (const accepted of ["no", "yes"]) {
-    const data = { place: before.places[0]?.id, hmo: "maxicare", accepted, day, how: "told" };
-    const response = await page.request.post("/api/report", { data: { ...data, took: 9_000 } });
-    expect(await response.json()).toEqual({ sent: true });
-  }
-  expect(await list()).toEqual(before);
-});
-
 test("too many reports are stopped with a clear message, and the nearest ER is not", async ({
   page,
 }) => {
   await fillIn(page);
-  for (let i = 0; i < 6; i += 1) await page.request.post("/api/report", { data: {} });
+  for (let i = 0; i < 11; i += 1) await page.request.post("/api/report", { data: {} });
   await send(page).click();
   await expect(said(page)).toContainText("Too many requests came from your network. Wait a minute");
   await expectFilledIn(page);
@@ -209,6 +202,61 @@ test("fits large text on a small screen", async ({ page }) => {
   await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
   await expectSound(page);
   await expectNothingCutOff(page);
+  await place(page).click();
+  await expect(page.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+  await expectNothingCutOff(page);
+});
+
+test("a report that is sent does not come back after a refresh", async ({ page }) => {
+  await fillIn(page);
+  // The last answer changes just before Send, so its save is still waiting.
+  await page.getByLabel("Yes", { exact: true }).check();
+  await send(page).click();
+  await expect(thanks(page)).toBeFocused();
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(place(page)).toContainText("Choose");
+  await expect(page.getByLabel("Yes", { exact: true })).not.toBeChecked();
+});
+
+test("Back closes the hospital sheet and stays on the form", async ({ page }) => {
+  await comeBack(page);
+  await page.locator("#places a", { hasText: "Report a change" }).first().click();
+  await expect(place(page)).not.toContainText("Choose");
+  await page.getByLabel("I called the hospital").check();
+  await place(page).click();
+  const sheet = page.getByRole("dialog", { name: "Which hospital?" });
+  await expect(sheet).toBeVisible();
+  await page.reload();
+  await expect(sheet).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByLabel("I called the hospital")).toBeChecked();
+  await chooseHospital(page);
+  await expect(sheet).toBeHidden();
+  // The sheet leaves no step behind, and the new hospital is the one that is kept.
+  await page.reload();
+  await expect(place(page)).toContainText("The Medical City");
+  await page.goBack();
+  await expect(near(page, "you")).toBeVisible();
+});
+
+test("a card opened in a new tab leaves nothing for the next form", async ({ page }) => {
+  await comeBack(page);
+  const card = page.locator("#places a", { hasText: "Report a change" }).first();
+  const opened = page.context().waitForEvent("page");
+  await card.click({ modifiers: ["ControlOrMeta"] });
+  await expect(place(await opened)).toContainText("Choose");
+  await page.locator("footer").getByRole("link", { name: "Report a change" }).click();
+  await expect(place(page)).toContainText("Choose");
+  // Nor does one that was left behind in another way.
+  await page.evaluate(() => {
+    const hospital = { place: 1, name: "Old Hospital", area: "" };
+    sessionStorage.setItem("report", JSON.stringify({ hospital, fields: {} }));
+  });
+  await page.goto("/");
+  await page.locator("footer").getByRole("link", { name: "Report a change" }).click();
+  await expect(place(page)).toContainText("Choose");
 });
 
 test.describe("without JavaScript", () => {

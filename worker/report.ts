@@ -46,7 +46,9 @@ async function passesTurnstile(secret: string | undefined, token: unknown): Prom
 
 /**
  * The same report twice in 10 minutes is kept once. A second tap on Send, or a try after a lost
- * answer, looks like that.
+ * answer, looks like that. About one place and HMO, 20 reports a day are enough for a person to
+ * decide on, and more would only bury the others. Senders are thanked all the same: theirs may be
+ * honest, there is nothing for them to do, and a robot does not learn when to stop.
  */
 const KEEP = `
   INSERT INTO reports (place, hmo, accepted, day, how, link)
@@ -55,7 +57,10 @@ const KEEP = `
     SELECT 1 FROM reports
     WHERE place = ?1 AND hmo = ?2 AND accepted = ?3 AND day = ?4 AND how = ?5 AND link IS ?6
       AND came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-10 minutes')
-  )`;
+  ) AND (
+    SELECT count(*) FROM reports
+    WHERE place = ?1 AND hmo = ?2 AND came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')
+  ) < 20`;
 
 /** Keeps a report for a person to check. Nothing the site shows is read from it. */
 export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer> {

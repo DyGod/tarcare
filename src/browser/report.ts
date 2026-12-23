@@ -1,4 +1,5 @@
 import { hmoOf } from "../rules/hmos.ts";
+import { isObject } from "../rules/nearby.ts";
 import {
   FIELDS,
   isReportAnswer,
@@ -28,6 +29,7 @@ const status = find("#form-problem", HTMLElement);
 const screens = { ask: find("#ask", HTMLElement), sent: find("#sent", HTMLElement) };
 
 let hospital: Hospital | null = null;
+let pause: ReturnType<typeof setTimeout> | undefined;
 
 function showHospital(chosen: Hospital | null) {
   hospital = chosen;
@@ -55,13 +57,29 @@ const typed = () =>
     ),
   );
 
+/** The sheet is a step of its own, as on the first page, so that Back closes it. */
+type Step = Draft & { sheet: boolean };
+const isSheet = (state: unknown) => isObject(state) && state.sheet === true;
+
 /** What is filled in stays in this tab's history, so Back and refresh do not lose it. */
-function save() {
-  history.replaceState({ hospital, fields: typed() } satisfies Draft, "");
+function save(sheet = isSheet(history.state)) {
+  // The address loses its mark, so a copy of it opens an empty form.
+  history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", location.pathname);
+}
+
+/** Puts words on the page, with our email address as a link. */
+function write(element: HTMLElement, text: string) {
+  const [before = "", after] = text.split(SUPPORT);
+  element.textContent = before;
+  if (after === undefined) return;
+  const link = document.createElement("a");
+  link.href = `mailto:${SUPPORT}`;
+  link.textContent = SUPPORT;
+  element.append(link, after);
 }
 
 function tell(name: keyof Problems, text = "") {
-  find(`#${name}-problem`, HTMLElement).textContent = text;
+  write(find(`#${name}-problem`, HTMLElement), text);
   const field = form.elements.namedItem(name);
   if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)
     field.ariaInvalid = text ? "true" : null;
@@ -84,6 +102,8 @@ function show(name: keyof typeof screens) {
 
 function showSent(hmo: string) {
   find("[data-about]", HTMLElement, screens.sent).textContent = `${hmo} at ${hospital?.name ?? ""}`;
+  // A save that still waits would bring the report back as not sent.
+  clearTimeout(pause);
   history.replaceState(null, "");
   show("sent");
   find("#sent-title", HTMLElement).focus({ preventScroll: true });
@@ -114,7 +134,7 @@ async function submit() {
     } else showProblems(answer.problems);
   } catch (error) {
     const { title, text } = faultOf(error, `write to ${SUPPORT}`);
-    status.textContent = `${title}. ${text} What you filled in is still here.`;
+    write(status, `${title}. ${text} What you filled in is still here.`);
   } finally {
     clearTimeout(slow);
     isSending = false;
@@ -129,7 +149,6 @@ form.addEventListener("submit", (event) => {
   void submit();
 });
 
-let pause: ReturnType<typeof setTimeout> | undefined;
 form.addEventListener("input", ({ target }) => {
   if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) {
     const changed = FIELDS.find((name) => name === target.name);
@@ -140,18 +159,34 @@ form.addEventListener("input", ({ target }) => {
   pause = setTimeout(save, SAVE_MS);
 });
 
+addEventListener("pagehide", () => {
+  if (!screens.ask.hidden) save();
+});
+
 pick.addEventListener("click", () => {
+  save();
+  history.pushState({ ...history.state, sheet: true }, "");
   openPlaces("");
 });
+addEventListener("popstate", ({ state }) => {
+  if (screens.ask.hidden) return;
+  if (isSheet(state)) openPlaces("");
+  else closePlaces();
+  // A hospital chosen in the sheet is newer than what this step was left with.
+  save();
+});
+const back = () => {
+  history.back();
+};
 preparePlaces({
   hospitals: { otherwise: `write to ${SUPPORT}` },
   choose: ({ place, name, area }) => {
     if (place) showHospital({ place, name, area });
     tell("place");
-    save();
     closePlaces();
+    back();
   },
-  leave: () => undefined,
+  leave: back,
 });
 
 // Someone at a desk may have heard about more than one HMO, in the same way.
@@ -159,8 +194,8 @@ find("#report-more", HTMLButtonElement).addEventListener("click", () => {
   const { day = "", how = "" } = typed();
   form.reset();
   fill({ hospital, fields: { day, how } });
-  save();
   show("ask");
+  save();
   find("#report-hmo", HTMLSelectElement).focus();
 });
 
@@ -169,6 +204,13 @@ const day = find("#report-day", HTMLInputElement);
 day.max = today;
 day.min = yearBefore(today);
 day.value = today;
-const draft = isNewVisit() ? takeDraft() : readDraft(history.state);
+// A draft that nobody came for is dropped here.
+const passed = takeDraft();
+const draft = !isNewVisit()
+  ? readDraft(history.state)
+  : location.hash === "#from-card"
+    ? passed
+    : null;
 if (draft) fill(draft);
-save();
+save(!isNewVisit() && isSheet(history.state));
+if (isSheet(history.state)) openPlaces("");

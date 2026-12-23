@@ -82,6 +82,27 @@ test("keeps a report sent again once, until 10 minutes have passed", async () =>
   expect(kept()).toHaveLength(4);
 });
 
+test("keeps at most 20 reports a day about one place and HMO, and still says thank you", async () => {
+  const links = Array.from({ length: 22 }, (_, i) => `https://example.com/${i}`);
+  for (const link of links) expect((await send({ ...good, link })).status).toBe(200);
+  expect(kept()).toHaveLength(20);
+  await send({ ...good, hmo: "avega" });
+  expect(kept()).toHaveLength(21);
+  database.exec("UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours')");
+  await send(good);
+  expect(kept()).toHaveLength(22);
+});
+
+test("changes nothing that the site shows", async () => {
+  const shown = () =>
+    ["places", "listings"].map((table) => database.prepare(`SELECT * FROM ${table}`).all());
+  database.exec("INSERT INTO listings VALUES (12, 'maxicare', 'call', NULL, '2026-12-01')");
+  const before = shown();
+  for (const accepted of ["no", "yes"]) await send({ ...good, accepted });
+  expect(kept()).toHaveLength(2);
+  expect(shown()).toEqual(before);
+});
+
 test("refuses what is wrong, beside its field, and keeps nothing", async () => {
   const wrong: [unknown, string[]][] = [
     [{ ...good, place: 999_999 }, ["place"]],
