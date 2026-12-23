@@ -94,7 +94,16 @@ app.post(
   },
 );
 
-app.notFound((c) => c.json({ error: "Not found." }, 404));
+// An address with no file also ends up here. If Cloudflare sent the 404 page itself, it would add the
+// headers for /_astro/. In the first seconds of a deploy, before a new script is there, a phone
+// would then keep "not found" for a year in its place.
+app.notFound(async (c) => {
+  if (c.req.path.startsWith("/api/")) return c.json({ error: "Not found." }, 404);
+  const page = await c.env.ASSETS.fetch(new URL("/404", c.req.url));
+  const { body, headers } = new Response(page.body, page);
+  headers.set("Cache-Control", "no-store");
+  return new Response(body, { status: 404, headers });
+});
 app.onError((error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
   console.error(error.name);
