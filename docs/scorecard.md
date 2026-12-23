@@ -7,7 +7,7 @@ How we score TarCare out of 100, and how we use the score to make it better. Not
 If any of these fails, the version is not kept, whatever its score.
 
 - The nearest ER is never hidden, and is never an infirmary.
-- A missing listing says "HMOs not confirmed yet". It never says a hospital refuses an HMO.
+- The terms page says that a missing HMO means we do not know. No page ever says a hospital refuses an HMO.
 - Nobody is blocked for refusing to share a location.
 - No critical or serious accessibility failure on any screen.
 - A location is never stored, logged or put in an address.

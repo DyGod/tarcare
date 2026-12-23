@@ -18,7 +18,7 @@ When a request fails, the page shows the last results saved on the phone and a l
 
 ## Rules
 
-- A missing listing says "HMOs not confirmed yet". It never says a hospital refuses an HMO.
+- The terms page says that a missing HMO means we do not know. No page ever says a hospital refuses an HMO.
 - The nearest ER is always a Level 1 to 3 hospital.
 - The server uses a location to answer one request. It does not store or log it.
 - Nobody can pay for a higher position.

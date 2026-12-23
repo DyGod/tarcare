@@ -18,16 +18,17 @@
 4. **Build through every layer**, thinnest version first: rule, API, page.
 5. **Check.** Run `pnpm check`, then `pnpm e2e` once it exists. Look at the screen at 360px and 1280px, by keyboard, and with JavaScript off.
 6. **Review once**, by someone who did not write it. They read the change against the "Done when" lines and [coding-standards.md](coding-standards.md).
-7. **Open one pull request into `main`.** [CONTRIBUTING.md](../CONTRIBUTING.md) has the format. Say what was not checked.
+7. **Open one pull request onto the branch before it.** The first one goes onto `dev`. [CONTRIBUTING.md](../CONTRIBUTING.md) has the format. Say what was not checked.
 8. **Score**, when the change touches a page. The [scorecard](scorecard.md) must not go down.
 
-One slice is open at a time, on its own branch from `main`. Do not stack branches.
+While the first version is being built, each slice has its own branch and stacks on the slice before it. The project owner tests https://dev.tarcare.com, then merges `dev` into `main`.
 
 ## Who decides
 
-- Only the project owner merges, deploys, changes the live database, or loosens a check or budget.
+- Only the project owner merges into `main`, deploys tarcare.com, changes its database, or loosens a check or budget.
+- `pnpm deploy:dev` updates dev.tarcare.com and its own database. It needs no approval.
 - Work that needs a secret, a payment or a live change waits for them. Everything else keeps moving.
-- A pushed branch is not rewritten. Merge `main` into it.
+- A pushed branch is not rewritten. Merge its base into it.
 
 ## When something goes wrong
 

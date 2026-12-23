@@ -1,95 +1,71 @@
 ---
-import font from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
 import Icon from "../components/Icon.astro";
-import Scene from "../components/scene.svg";
+import Layout from "../components/Layout.astro";
 import Tarsier from "../components/tarsier.svg";
-import "../styles/tokens.css";
-import "../styles/base.css";
 import "../styles/home.css";
 
-const title = "TarCare: find the nearest hospital";
-const description =
-  "See the hospitals nearest to you in Luzon, Cebu and Davao, with directions and phone numbers.";
 const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20near%20me";
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={Astro.site?.href} />
-    <link rel="icon" href="data:," />
-    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
-  </head>
-  <body>
-    <div class="scene" aria-hidden="true"><Scene /></div>
-    <div class="page">
-      <header><h1>TarCare</h1></header>
-      <main>
-        <div class="perch" id="perch" aria-hidden="true"><Tarsier /></div>
+<Layout
+  title="TarCare: find the nearest hospital"
+  description="See the hospitals nearest to you in Luzon, Cebu and Davao, with directions and phone numbers."
+>
+  <header><h1 class="brand">TarCare</h1></header>
+  <main>
+    <div class="perch" id="perch" aria-hidden="true"><Tarsier /></div>
 
-        <section class="card" id="start" aria-labelledby="start-title">
-          <h2 id="start-title" tabindex="-1">Find the nearest hospital</h2>
-          <p>In Luzon, Cebu and Davao, with directions and phone numbers.</p>
-          <button type="button" class="act solid needs-script" id="locate">
-            <Icon name="here" size={34} />Use my location
-          </button>
-          <noscript>
-            <p>TarCare needs JavaScript to find hospitals near you.</p>
-            <a class="act solid" href={googleMaps}>Search Google Maps</a>
-          </noscript>
-          <p class="small needs-script">
-            We use your location once to find hospitals. We do not store it.
-          </p>
-        </section>
+    <section class="card" id="start" aria-labelledby="start-title">
+      <h2 id="start-title" tabindex="-1">Find the nearest hospital</h2>
+      <p>In Luzon, Cebu and Davao, with directions and phone numbers.</p>
+      <button type="button" class="act solid needs-script" id="locate">
+        <Icon name="here" size={34} />Use my location
+      </button>
+      <noscript>
+        <p>TarCare needs JavaScript to find hospitals near you.</p>
+        <a class="act solid" href={googleMaps}>Search Google Maps</a>
+      </noscript>
+      <p class="small needs-script">
+        We use your location once to find hospitals. We do not store it.
+      </p>
+    </section>
 
-        <section class="card" id="wait" aria-labelledby="wait-title" hidden>
-          <h2 id="wait-title" role="status">Finding you</h2>
-          <ol class="ghosts" aria-hidden="true">
-            <li></li><li></li><li></li>
-          </ol>
-          <a class="act" id="wait-maps" href={googleMaps} target="_blank" rel="noopener" hidden>
-            <Icon name="route" size={24} />Search Google Maps
-          </a>
-        </section>
+    <section class="card" id="wait" aria-labelledby="wait-title" hidden>
+      <h2 id="wait-title" role="status">Finding you</h2>
+      <ol class="ghosts" aria-hidden="true">
+        <li></li><li></li><li></li>
+      </ol>
+      <a class="act" id="wait-maps" href={googleMaps} target="_blank" rel="noopener" hidden>
+        <Icon name="route" size={24} />Search Google Maps
+      </a>
+    </section>
 
-        <section class="card" id="problem" aria-labelledby="problem-title" hidden>
-          <h2 id="problem-title" tabindex="-1">Something went wrong</h2>
-          <p id="problem-text"></p>
-          <a class="act solid" href={googleMaps} target="_blank" rel="noopener">
-            <Icon name="route" size={24} />Search Google Maps
-          </a>
-          <button type="button" class="act" id="again">Try again</button>
-        </section>
+    <section class="card" id="problem" aria-labelledby="problem-title" hidden>
+      <h2 id="problem-title" tabindex="-1">Something went wrong</h2>
+      <p id="problem-text"></p>
+      <a class="act solid" href={googleMaps} target="_blank" rel="noopener">
+        <Icon name="route" size={24} />Search Google Maps
+      </a>
+      <button type="button" class="act" id="again">Try again</button>
+    </section>
 
-        <section id="results" aria-labelledby="results-title" hidden>
-          <button type="button" class="back" id="back"><Icon name="back" size={24} />Back</button>
-          <p class="risk">
-            <strong>If a life is at risk, go to the nearest ER first.</strong>
-            An infirmary may not have one.
-          </p>
-          <div class="list">
-            <h2 id="results-title" tabindex="-1">Nearest to you</h2>
-            <ol id="places"></ol>
-            <p class="small">
-              Distances are in a straight line. Some hospitals are still missing from this list.
-              Call before you go.
-            </p>
-          </div>
-        </section>
-      </main>
-      <footer class="small">
-        <p>TarCare is not an HMO, a hospital or a government service.</p>
-        <p>
-          Hospital locations ©{" "}
-          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+    <section id="results" aria-labelledby="results-title" hidden>
+      <button type="button" class="back" id="back"><Icon name="back" size={24} />Back</button>
+      <p class="risk">
+        <strong>If a life is at risk, go to the nearest ER first.</strong>
+        An infirmary may not have one.
+      </p>
+      <div class="list">
+        <h2 id="results-title" tabindex="-1">Nearest to you</h2>
+        <ol id="places"></ol>
+        <p class="small">
+          Distances are in a straight line. Some hospitals are still missing from this list.
+          Call before you go.
         </p>
-      </footer>
-    </div>
-
+      </div>
+    </section>
+  </main>
+  <Fragment slot="after">
     <template id="place">
       <li>
         <h3>Hospital</h3>
@@ -109,5 +85,5 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
     <script>
       import "../browser/home.ts";
     </script>
-  </body>
-</html>
+  </Fragment>
+</Layout>

@@ -5,4 +5,19 @@
   "compatibility_date": "2026-12-15",
   "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "tarcare" }],
+  "env": {
+    // https://dev.tarcare.com, updated by `pnpm deploy:dev`.
+    "dev": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "dev.tarcare.com", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tarcare-dev",
+          "database_id": "468527c8-4f0e-4536-abe2-dd2da5a441b5",
+        },
+      ],
+    },
+  },
 }
