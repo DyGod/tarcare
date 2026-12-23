@@ -20,7 +20,9 @@ import {
   type FoundNearby,
   type NearbyPlace,
 } from "../rules/nearby.ts";
+import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
+import { closeMap, openMap, prepareMap } from "./map.ts";
 import {
   ask,
   cutOff,
@@ -50,10 +52,19 @@ interface Step {
   er: boolean;
   /** Why a place must be typed. */
   why: string;
-  /** When they chose it. See saveLast(). */
+  /** When they chose it. See saveLast(). The map over the same results keeps it. */
   chosen: number;
+  map: boolean;
 }
-let now: Step = { step: "start", hmo: savedHmo(), spot: null, er: false, why: "", chosen: 0 };
+let now: Step = {
+  step: "start",
+  hmo: savedHmo(),
+  spot: null,
+  er: false,
+  why: "",
+  chosen: 0,
+  map: false,
+};
 
 function readStep(state: unknown): Step | null {
   if (!isObject(state)) return null;
@@ -69,6 +80,7 @@ function readStep(state: unknown): Step | null {
     er: state.er === true,
     why: typeof why === "string" ? why : "",
     chosen: typeof chosen === "number" ? chosen : 0,
+    map: state.map === true,
   };
 }
 
@@ -89,6 +101,8 @@ const savedBox = find("#saved", HTMLElement);
 const riskBox = find("#risk", HTMLElement);
 const closerBox = find("#closer", HTMLElement);
 const list = find("#places", HTMLElement);
+const resultsTop = find("#results-top", HTMLElement);
+const toMap = find("#to-map", HTMLElement);
 const placeTemplate = find("#place", HTMLTemplateElement);
 
 /** Without an HMO, only the nearest ER is shown. `last` is there when this is a saved answer. */
@@ -97,6 +111,8 @@ interface Shown {
   hmo: Hmo | null;
   spot: Named;
   last: Last | null;
+  /** Where they are, for the map. It is only here, and never saved. A saved answer has none. */
+  at: Point | null;
 }
 
 function show(name: keyof typeof screens, shown: Shown | null = null) {
@@ -199,6 +215,10 @@ function rowFor(place: NearbyPlace, shown: Shown) {
   return row;
 }
 
+/** The map of the results on screen, if there can be one. */
+let mapped: Parameters<typeof openMap>[0] | null = null;
+const youAt = (spot: Named) => (spot === "here" ? "You" : spot.name);
+
 const nameAndKm = ({ name, km }: NearbyPlace, shown: Shown) =>
   `${name}, ${kmOf(km, shown)}${isRough(shown) ? " from where you were" : ""}`;
 
@@ -227,7 +247,7 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
   find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
     ? `${nameAndKm(er, shown)}${pinned ? "" : ", marked ER in the list"}.`
     : "";
-  if (shown.hmo) side.append(closerBox);
+  if (shown.hmo) riskBox.after(closerBox);
   else list.after(closerBox);
   if (!infirmary) return;
   fillWays(closerBox, infirmary);
@@ -250,7 +270,7 @@ function noteFor(shown: Shown, isUnlisted: boolean) {
 }
 
 function showAnswer(shown: Shown) {
-  const { answer, hmo, spot, last } = shown;
+  const { answer, hmo, spot, last, at } = shown;
   if (hmo && !answer.places.length) {
     fillNotices(shown, []);
     showProblem(
@@ -267,13 +287,24 @@ function showAnswer(shown: Shown) {
   const note = find("#results-note", HTMLElement);
   note.textContent = noteFor(shown, isUnlisted);
   note.hidden = !note.textContent;
-  find("#results-top", HTMLElement).classList.toggle("unseen", !hmo && !last);
+  resultsTop.classList.toggle("unseen", !hmo && !last);
   find("#about-hmo", HTMLElement).hidden = !hmo;
   find("#more-may", HTMLElement).hidden = isUnlisted;
   fillNotices(shown, places);
   screens.results.classList.toggle("er", !hmo);
   list.replaceChildren(...places.map((place) => rowFor(place, shown)));
+  // Saved results show when the signal is gone or bad, and the map needs a good one.
+  mapped = at && {
+    at,
+    you: youAt(spot),
+    pins: pinsFor(places, answer),
+    card: (place) => rowFor(place, shown),
+  };
+  toMap.hidden = !mapped;
+  if (hmo) resultsTop.append(toMap);
+  else list.after(toMap);
   show("results", shown);
+  if (now.map && mapped) openMap(mapped);
 }
 
 /** Trying again only helps when the answer could change. Otherwise another place might. */
@@ -311,7 +342,7 @@ function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: Asked
   // Someone who wants only the nearest ER gets the one in the last answer, whatever that was for.
   const hmo = asked.hmo && hmoOf(last.hmo);
   fillAsked(hmo, nearOf(last.spot, last));
-  showAnswer({ answer: last.answer, hmo, spot: last.spot, last });
+  showAnswer({ answer: last.answer, hmo, spot: last.spot, last, at: null });
 }
 
 function showFault(fault: unknown, hmo: Hmo | null, spot: AskedSpot) {
@@ -391,7 +422,7 @@ async function search(hmo: Hmo | null, spot: Spot | "here") {
     offerLast(null);
     if (answer.covered) {
       saveLast(toLast(hmo?.id ?? null, spot, at, answer, new Date()), chosen);
-      showAnswer({ answer, hmo, spot, last: null });
+      showAnswer({ answer, hmo, spot, last: null, at });
     } else
       showProblem(
         "We are not there yet",
@@ -413,6 +444,7 @@ let typed = "";
 function follow() {
   closeHmos();
   closePlaces();
+  closeMap();
   const hmo = hmoOf(now.hmo);
   if (now.step === "near" && (hmo || now.er) && now.spot) {
     void search(now.er ? null : hmo, now.spot);
@@ -432,7 +464,7 @@ function follow() {
 }
 
 function go(change: Partial<Step>, how: "pushState" | "replaceState") {
-  now = { ...now, why: "", chosen: Date.now(), ...change };
+  now = { ...now, why: "", map: false, chosen: Date.now(), ...change };
   history[how](now, "");
   follow();
 }
@@ -468,7 +500,21 @@ onClick("#er-now", () => {
 onClick("#go", () => {
   goOn("pushState");
 });
-onClick("#asked", back);
+onClick("#asked", () => {
+  // The map is a step of its own.
+  history.go(now.map ? -2 : -1);
+});
+prepareMap({
+  open: () => {
+    if (!mapped) return;
+    // Closing the map keeps the place in the list, and the browser would move it.
+    history.scrollRestoration = "manual";
+    now = { ...now, map: true };
+    history.pushState(now, "");
+    openMap(mapped);
+  },
+  close: back,
+});
 onClick("#wait-type", () => {
   typeInstead("We have not found you yet. Type a place instead.");
 });
@@ -513,12 +559,19 @@ onClick("#where-locate", () => {
 
 addEventListener("popstate", ({ state }) => {
   const step = readStep(state);
+  // Only the map opens or closes over the same results, so nothing is asked again.
+  if (step?.step === "near" && step.chosen === now.chosen && mapped && !screens.results.hidden) {
+    now = step;
+    if (now.map) openMap(mapped);
+    else closeMap();
+    return;
+  }
   if (step && step.step !== "start") now = step;
   else {
     // The start shows the newest answers, not the ones it was left with. Only looking for an ER
     // from here does not replace a place that was typed before.
     const typed = now.er && (now.spot === null || now.spot === "here") ? step?.spot : null;
-    now = { ...now, step: "start", spot: typed ?? now.spot, er: false, why: "" };
+    now = { ...now, step: "start", spot: typed ?? now.spot, er: false, why: "", map: false };
     history.replaceState(now, "");
   }
   follow();

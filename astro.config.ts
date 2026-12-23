@@ -88,6 +88,12 @@ export default defineConfig({
   site: "https://tarcare.com",
   // The content security policy allows no inline script or style.
   build: { inlineStylesheets: "never" },
-  vite: { build: { assetsInlineLimit: 0 } },
+  vite: {
+    build: {
+      assetsInlineLimit: 0,
+      // The licence of the map library asks for its notice to stay in the file.
+      rolldownOptions: { output: { comments: { legal: true } } },
+    },
+  },
   integrations: [turnstilePolicy, offline],
 });

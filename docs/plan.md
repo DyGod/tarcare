@@ -31,7 +31,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 | Page            | Astro, static, with plain TypeScript                                                                                  |
 | API             | One Cloudflare Worker with Hono: nearby, place search, report                                                         |
 | Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory |
-| Map             | MapLibre with OpenFreeMap                                                                                             |
+| Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap                                                      |
 | Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                               |
 | Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                             |
 
@@ -50,7 +50,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 6   | Edit and publish listings from the admin                                               | Done  |
 | 7   | Report a change                                                                        | Done  |
 | 8   | Still get help when the signal drops                                                   | Done  |
-| 9   | Open the map                                                                           |       |
+| 9   | Open the map                                                                           | Done  |
 | 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |       |
 | 11  | Use the site at its own address                                                        | Owner |
 

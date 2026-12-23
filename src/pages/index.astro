@@ -53,6 +53,29 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         </p>
         <Ways />
       </div>
+      <section class="map" id="map" aria-label="Map of hospitals" tabindex="-1" hidden>
+        <div id="map-box"></div>
+        <button type="button" class="close" id="map-close" aria-label="Close map">
+          <Icon name="close" size={24} />
+        </button>
+        <div class="map-says">
+          <p id="map-text" role="status"></p>
+          <button type="button" class="act" id="map-again" hidden>Try again</button>
+        </div>
+        <div class="map-foot">
+          <p class="small">
+            © <a class="tap" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
+            <a class="tap" href="https://openmaptiles.org/">OpenMapTiles</a>{" "}
+            <a class="tap" href="https://openfreemap.org/">OpenFreeMap</a>
+          </p>
+          <div class="chosen" id="chosen" hidden>
+            <ul id="chosen-place"></ul>
+            <button type="button" class="close" id="unchoose" aria-label="Close this hospital">
+              <Icon name="close" size={24} />
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
     <div class="perch" id="perch" aria-hidden="true"><Tarsier /></div>
 
@@ -126,8 +149,14 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
 
     <section class="list" id="results" aria-labelledby="results-title" hidden>
       <div class="title" id="results-top">
-        <h2 id="results-title" tabindex="-1">Near you</h2>
-        <p id="results-note" hidden></p>
+        <div>
+          <h2 id="results-title" tabindex="-1">Near you</h2>
+          <p id="results-note" hidden></p>
+        </div>
+        <div class="to-map" id="to-map">
+          <button type="button" class="act" id="show-map"><Icon name="map" size={26} />Show map</button>
+          <p class="small">The map is from OpenFreeMap. It can see which area you look at.</p>
+        </div>
       </div>
       <ol id="places"></ol>
       <p class="small">
@@ -183,8 +212,9 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
     </PlaceSheet>
     <template id="place">
       <li>
+        <button type="button" class="num"></button>
         <div>
-          <h3>Hospital</h3>
+          <h3 tabindex="-1">Hospital</h3>
           <p class="meta">
             <span class="er-mark" data-er><Icon name="er" size={22} />Nearest ER</span>
             <span data-km></span>
