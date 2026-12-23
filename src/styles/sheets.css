@@ -1,6 +1,8 @@
 .sheet {
   --above: var(--gap);
 
+  container: sheet / inline-size;
+
   width: min(28.5rem, 100% - 2 * var(--gap));
   max-height: calc(var(--seen, 100dvh) - var(--above) - var(--gap));
   margin: auto auto var(--gap);
@@ -84,6 +86,20 @@
 .field input::placeholder {
   color: var(--soft);
   opacity: 1;
+}
+
+@container sheet (width < 12rem) {
+  .field {
+    padding: 0 var(--inset-act);
+  }
+
+  .field .icon {
+    display: none;
+  }
+
+  .field input::placeholder {
+    font-size: var(--text-small);
+  }
 }
 
 .typing .idle,

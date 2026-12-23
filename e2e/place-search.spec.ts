@@ -85,7 +85,7 @@ test("refusing location leads straight to typing", async ({ page }) => {
   await box(page).fill("cubao");
   await spots(page).first().click();
   await expect(near(page, "Cubao")).toBeVisible();
-  await page.getByRole("button", { name: /Change$/ }).click();
+  await page.getByRole("button", { name: /Change HMO or place$/ }).click();
   await expect(startTitle(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
 });
@@ -109,7 +109,7 @@ test("back, refresh and another place land where a person expects", async ({ pag
   await page.reload();
   await expect(near(page, "Cubao")).toBeVisible();
 
-  await page.getByRole("button", { name: /Change$/ }).click();
+  await page.getByRole("button", { name: /Change HMO or place$/ }).click();
   const place = page.getByRole("button", { name: "My place Cubao" });
   await place.click();
   await page.keyboard.press("Escape");

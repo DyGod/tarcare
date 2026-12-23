@@ -1,6 +1,21 @@
 export const SLOW_MS = 5_000;
 export const GIVE_UP_MS = 15_000;
 
+const SETTLE_MS = 500;
+let settled: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Call it when a sheet or a screen appears. The second tap of a double tap would land on something
+ * the person has not seen yet, so for a moment nothing takes a tap. The keyboard still works.
+ */
+export function settle() {
+  clearTimeout(settled);
+  document.documentElement.classList.add("settling");
+  settled = setTimeout(() => {
+    document.documentElement.classList.remove("settling");
+  }, SETTLE_MS);
+}
+
 export function find<T extends Element>(
   selector: string,
   kind: new () => T,

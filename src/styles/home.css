@@ -123,15 +123,6 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   height: 2.375rem;
 }
 
-/* Large text on a small screen needs the room more than these signs do. */
-@container (width < 12rem) {
-  .pick > .hmo-card ~ .icon,
-  .pick > .icon ~ .icon,
-  .asked > .icon {
-    display: none;
-  }
-}
-
 /* What was asked, and the one risk line. The map goes under them. */
 .side {
   display: grid;
@@ -160,6 +151,16 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
 
 .asked b {
   font-weight: 800;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .risk {
@@ -243,6 +244,27 @@ h3 {
   .ways {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Large text on a small screen gets the whole width, under the signs. */
+@container (width < 12rem) {
+  .pick,
+  .asked {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .pick > span,
+  .asked > :nth-child(2) {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  /* The longest word in an HMO's name must fit on a line. */
+  .pick b,
+  #results-title {
+    font-size: var(--text-action);
   }
 }
 

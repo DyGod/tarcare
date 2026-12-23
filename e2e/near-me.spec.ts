@@ -99,7 +99,7 @@ test("goes back to the start, and a refresh keeps the list", async ({ page }) =>
   await expect(near(page, "you")).toBeVisible();
   await page.reload();
   await expect(near(page, "you")).toBeVisible();
-  await page.getByRole("button", { name: "Maxicare near my location Change" }).click();
+  await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
   await expect(startTitle(page)).toBeFocused();
 });
 

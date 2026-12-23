@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   allowLocation,
   chooseHmo,
@@ -42,13 +42,14 @@ test("a new visitor gets Directions in 4 taps", async ({ page }) => {
   await expect(rows.getByText(/^Checked \d+ [A-Z][a-z]+( \d{4})?$/)).toHaveCount(count);
   await expect(rows.getByRole("link", { name: /^Directions to / })).toHaveCount(count);
   await expect(page.getByText("If a life is at risk, go to the nearest ER first.")).toBeVisible();
+  await expect(page.getByText("Other hospitals may list your HMO too.")).toBeVisible();
 });
 
 test("a returning visitor sees the matches without a tap", async ({ page }) => {
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
   // A person taps somewhere before going back. Without that, browsers may skip the start.
-  await page.getByRole("button", { name: "Maxicare near my location Change" }).click();
+  await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
   await expect(myHmo(page, "Maxicare")).toBeVisible();
   await expect(page.getByRole("button", { name: "My place My location" })).toBeVisible();
   // Going back was a choice, so a refresh does not undo it.
@@ -59,7 +60,9 @@ test("a returning visitor sees the matches without a tap", async ({ page }) => {
 
   await myHmo(page, "Maxicare").click();
   await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
-  await expect(page.getByRole("button", { name: "Etiqa near my location Change" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Etiqa near my location Change HMO or place" }),
+  ).toBeVisible();
   await expect(near(page, "you")).toBeVisible();
 });
 
@@ -82,6 +85,8 @@ test("says so when no place near lists the HMO, and shows the nearest", async ({
     page.getByText("These are the nearest. Call and ask before you go.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /^Directions to / })).toHaveCount(20);
+  // It would say that the ones shown list it.
+  await expect(page.getByText("Other hospitals may list your HMO too.")).toBeHidden();
   await expect(page.locator("#places")).not.toContainText(/checked|confirmed|accept|refuse/i);
   await expectSound(page);
 });
@@ -123,6 +128,7 @@ test("a tap beside the sheet closes it, and a tap between two buttons does not",
 }) => {
   await page.goto("/");
   await myHmo(page, "Choose").click();
+  await expect(page.locator(".settling")).toHaveCount(0);
   const box = await hmoSheet(page).boundingBox();
   if (!box) throw new Error("The sheet has no size.");
   await page.mouse.click(box.x + 6, box.y + box.height / 2);
@@ -130,6 +136,53 @@ test("a tap beside the sheet closes it, and a tap between two buttons does not",
   await page.mouse.click(box.x + box.width / 2, box.y - 6);
   await expect(hmoSheet(page)).toBeHidden();
   await expect(startTitle(page)).toBeVisible();
+});
+
+for (const gap of [150, 300])
+  test(`a double tap ${gap} ms apart chooses nothing on what just opened`, async ({ page }) => {
+    await allowLocation(page, PASIG);
+    let opened = 0;
+    page.context().on("page", () => (opened += 1));
+    const doubleTap = async (target: Locator) => {
+      // Waits until the target takes a tap, as a person would.
+      await target.click({ trial: true });
+      const box = await target.boundingBox();
+      if (!box) throw new Error("There is nothing to tap.");
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.mouse.click(x, y);
+      await page.waitForTimeout(gap);
+      await page.mouse.click(x, y);
+      await page.waitForTimeout(600);
+    };
+    const saved = () => page.evaluate(() => localStorage.getItem("hmo"));
+
+    for (const start of [
+      page.getByRole("button", { name: "Show hospitals" }),
+      myHmo(page, "Choose"),
+    ]) {
+      await page.goto("/");
+      await doubleTap(start);
+      await expect(hmoSheet(page)).toBeVisible();
+      expect(await saved()).toBeNull();
+    }
+    await doubleTap(hmoSheet(page).getByRole("button", { name: "PhilCare" }));
+    await expect(placeSheet(page)).toBeVisible();
+    expect(await saved()).toBe("philcare");
+    await doubleTap(placeSheet(page).getByRole("button", { name: "Use my location" }));
+    await expect(near(page, "you")).toBeVisible();
+    await doubleTap(page.getByRole("button", { name: /Change HMO or place$/ }));
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    expect(opened).toBe(0);
+  });
+
+test("the keyboard does not wait for a sheet to settle", async ({ page }) => {
+  await page.goto("/");
+  await myHmo(page, "Choose").press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(placeSheet(page)).toBeVisible({ timeout: 400 });
 });
 
 for (const saved of ["", "gone-hmo", '{"id":"maxicare"}', "__proto__"])
@@ -165,7 +218,7 @@ test("works with storage blocked, and a refresh keeps the answers", async ({ pag
   await expect(near(page, "you")).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Maxicare near my location Change" }),
+    page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }),
   ).toBeVisible();
   await expect(near(page, "you")).toBeVisible();
 });
@@ -177,4 +230,26 @@ test("the HMO is never in an address or the console", async ({ page }) => {
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
   expect([...(await addresses()), ...said].filter((one) => /maxicare/i.test(one))).toEqual([]);
+});
+
+test("large text on a small screen breaks no HMO name and hides no way to change it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await comeBack(page, PASIG, "hmi");
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await expect(page.locator(".change .icon")).toBeVisible();
+  const linesOf = (name: Locator) =>
+    name.evaluate((one) => {
+      const text = one.firstChild;
+      if (!text) throw new Error("There is no name.");
+      const word = document.createRange();
+      word.setStart(text, "Health ".length);
+      word.setEnd(text, "Health Maintenance,".length);
+      return word.getClientRects().length;
+    });
+  expect(await linesOf(page.locator("#asked-hmo"))).toBe(1);
+  await page.locator("#asked").click();
+  expect(await linesOf(page.locator("#my-hmo b"))).toBe(1);
+  await expectSound(page);
 });

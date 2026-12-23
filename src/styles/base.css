@@ -100,6 +100,11 @@ svg {
   outline-offset: 3px;
 }
 
+/* A new sheet or screen takes no taps yet. See settle() in page.ts. */
+.settling {
+  pointer-events: none;
+}
+
 /* Titles take focus when a screen changes so that screen readers start there. */
 [tabindex="-1"]:focus {
   outline: none;

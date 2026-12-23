@@ -4,7 +4,7 @@ import { hmoOf, type Hmo } from "../rules/hmos.ts";
 import { formatChecked } from "../rules/listings.ts";
 import { isMatch, isNearbyAnswer, isObject, kindLabel, type NearbyPlace } from "../rules/nearby.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
-import { ask, find, GIVE_UP_MS, ServerFault, SLOW_MS } from "./page.ts";
+import { ask, find, GIVE_UP_MS, ServerFault, settle, SLOW_MS } from "./page.ts";
 import { savedHmo, saveHmo } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, openHmos, prepareHmos } from "./which.ts";
@@ -54,6 +54,7 @@ function show(name: keyof typeof screens) {
   find("#perch", HTMLElement).hidden = name === "results";
   document.body.classList.toggle("looking", name === "wait");
   scrollTo(0, 0);
+  settle();
   focusTitle();
 }
 const focusTitle = () => {
@@ -132,6 +133,7 @@ function showResults(places: NearbyPlace[], hmo: Hmo, spot: Spot | "here") {
       : spot.area
     : "These are the nearest. Call and ask before you go.";
   note.hidden = !note.textContent;
+  find("#more-may", HTMLElement).hidden = !matched;
   list.replaceChildren(...places.map(rowFor));
   show("results");
 }

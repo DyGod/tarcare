@@ -23,8 +23,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <button type="button" class="asked" id="asked">
         <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
         <span><b id="asked-hmo"></b> <span id="asked-near"></span></span>
-        <span class="unseen">Change</span>
-        <Icon name="change" size={24} />
+        <span class="change">Change<span class="unseen">&nbsp;HMO or place</span><Icon name="change" size={24} /></span>
       </button>
       <p class="risk" id="risk">
         <strong>If a life is at risk, go to the nearest ER first.</strong>
@@ -93,8 +92,9 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </div>
       <ol id="places"></ol>
       <p class="small">
-        Distances are in a straight line. Other hospitals may list your HMO too, and a plan can
-        still exclude a hospital. Call before you go.
+        Distances are in a straight line.
+        <span id="more-may">Other hospitals may list your HMO too.</span>
+        A plan can still exclude a hospital, so call before you go.
       </p>
     </section>
   </main>

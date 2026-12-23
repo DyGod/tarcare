@@ -1,7 +1,8 @@
-import { find } from "./page.ts";
+import { find, settle } from "./page.ts";
 
 export function openSheet(sheet: HTMLDialogElement) {
   if (!sheet.open) sheet.showModal();
+  settle();
   // A screen reader starts at the title, and no phone keyboard covers the choices.
   find("h2", HTMLElement, sheet).focus();
 }
