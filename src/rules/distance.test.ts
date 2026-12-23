@@ -18,11 +18,11 @@ test("the box holds every point at its distance", () => {
 
 describe("shows a distance", () => {
   test.each([
-    [0, "50 m"],
-    [0.42, "400 m"],
-    [0.96, "950 m"],
-    [0.98, "1.0 km"],
-    [12.34, "12.3 km"],
+    [0, "50\u00a0m"],
+    [0.42, "400\u00a0m"],
+    [0.96, "950\u00a0m"],
+    [0.98, "1.0\u00a0km"],
+    [12.34, "12.3\u00a0km"],
   ])("%f as %s", (km, shown) => {
     expect(formatKm(km)).toBe(shown);
   });

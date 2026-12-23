@@ -1,0 +1,222 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  allowLocation,
+  chooseHmo,
+  comeBack,
+  expectNothingCutOff,
+  expectSound,
+  near,
+  PASIG,
+  startTitle,
+  useMyLocation,
+  watchAddresses,
+} from "./page.ts";
+
+const RISK = "If a life is at risk, go to the nearest ER first.";
+const BAGUIO = { latitude: 16.4124, longitude: 120.593 };
+/** An island with no hospital of any kind within 50 km. */
+const BALABAC = { latitude: 7.987, longitude: 117.064 };
+/** An island with one infirmary. */
+const CUYO = { latitude: 10.85, longitude: 121.01 };
+const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
+const pin = (page: Page) => page.locator("#risk");
+const rows = (page: Page) => page.locator("#places > li");
+const erButton = (page: Page) => page.getByRole("button", { name: "Nearest ER now" });
+const marks = (page: Page) => rows(page).getByText("Nearest ER", { exact: true });
+
+/** One place says it, with nothing hidden. */
+const expectOneRiskLine = (page: Page) =>
+  expect(page.getByText(/life is at risk/).filter({ visible: true })).toHaveCount(1);
+
+async function expectOnlyTheEr(page: Page, name: string, place = "you") {
+  await expect(near(page, place)).toBeFocused();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).getByRole("heading", { name })).toBeVisible();
+  await expect(marks(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: `Directions to ${name}` })).toHaveCount(1);
+  await expectOneRiskLine(page);
+}
+
+async function refuseLocation(page: Page) {
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (_, fail) => {
+      fail?.({ code: 1, message: "" } as GeolocationPositionError);
+    };
+  });
+}
+
+test("pins the nearest ER when it is closer than the first match", async ({ page }) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeFocused();
+  await expect(near(page, "you")).toHaveAccessibleDescription(
+    /^If a life is at risk, go to the nearest ER first\. Rizal Medical Center, 1\.\d\skm\.$/,
+  );
+  await expect(
+    pin(page).getByRole("link", { name: "Directions to Rizal Medical Center" }),
+  ).toHaveAttribute("href", /destination=14\.\d+%2C121\.\d+$/);
+  await expect(pin(page).getByRole("link", { name: /^Call Rizal Medical Center/ })).toBeVisible();
+  await expect(rows(page).getByText("Rizal Medical Center")).toHaveCount(0);
+  await expect(marks(page).filter({ visible: true })).toHaveCount(0);
+  await expectOneRiskLine(page);
+  await expectSound(page);
+});
+
+test("marks the nearest ER in the list when it is there, also when nothing is listed", async ({
+  page,
+}) => {
+  await comeBack(page, BAGUIO, "valucare");
+  await expect(page.getByRole("heading", { name: /^No ValuCare hospital/ })).toBeVisible();
+  await expect(rows(page).first().getByText("Nearest ER", { exact: true })).toBeVisible();
+  await expect(marks(page).filter({ visible: true })).toHaveCount(1);
+  await expect(pin(page)).toContainText(RISK);
+  await expect(pin(page)).toContainText(/Notre Dame De Chartres Hospital, \d+\sm, marked ER/i);
+  await expect(pin(page).getByRole("link")).toHaveCount(0);
+  await expectSound(page);
+});
+
+test("pins an ER that is beyond an infirmary", async ({ page }) => {
+  await comeBack(page, CUYO);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).getByText("Infirmary", { exact: true })).toBeVisible();
+  await expect(pin(page)).toContainText(/, 15\d\.\d\skm\./);
+  await expect(pin(page).getByRole("link", { name: /^Directions to / })).toBeVisible();
+});
+
+test("finds the ER when nothing is within 50 km", async ({ page }) => {
+  await comeBack(page, BALABAC);
+  const title = page.getByRole("heading", { name: "Nothing within 50 km" });
+  await expect(title).toBeFocused();
+  await expect(title).toHaveAccessibleDescription(/nearest ER first\. .+, 98\.\d\skm\.$/);
+  await expect(pin(page).getByRole("link", { name: /^Directions to / })).toBeVisible();
+  await expectOneRiskLine(page);
+  await expectSound(page);
+
+  await page.getByRole("button", { name: /Change HMO or place$/ }).click();
+  await erButton(page).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText(/98\.\d\skm/);
+});
+
+test("Nearest ER now takes one tap and no HMO, and does not send one", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  const sent: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/nearby")) sent.push(request.postDataJSON());
+  });
+  const addresses = watchAddresses(page);
+  await page.goto("/");
+  await erButton(page).click();
+  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expect(rows(page).getByRole("link", { name: /^Call / })).toBeVisible();
+  await expect(page.getByText("A plan can still exclude a hospital")).toBeHidden();
+  expect(sent).toEqual([{ lat: PASIG.latitude, lon: PASIG.longitude }]);
+  expect((await addresses()).filter((one) => /14\.5605|121\.0765/.test(one))).toEqual([]);
+  await expectSound(page);
+
+  await page.reload();
+  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+  await page.goForward();
+  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await page
+    .getByRole("button", { name: "Nearest ER near my location Change HMO or place" })
+    .click();
+  // The next search is for an HMO again.
+  await page.getByRole("button", { name: "Show hospitals" }).click();
+  await expect(page.getByRole("dialog", { name: "Which HMO?" })).toBeVisible();
+});
+
+test("Nearest ER now, by keyboard and without a location, leads to typing and then the ER", async ({
+  page,
+}) => {
+  await refuseLocation(page);
+  await page.goto("/");
+  await erButton(page).focus();
+  await page.keyboard.press("Enter");
+  const input = page.getByRole("textbox", { name: "Type a place" });
+  await expect(page.getByText("Location is off. Type a place instead.")).toBeVisible();
+  await expect(input).toBeFocused();
+  // A refresh here must not turn it into a search for an HMO.
+  await page.reload();
+  await input.fill("Burnham Park");
+  await expect(page.locator("#spots button").first()).toBeVisible();
+  await input.press("Enter");
+  await page.keyboard.press("Enter");
+  await expectOnlyTheEr(page, "Baguio Medical Center", "Burnham Park");
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+});
+
+test("closing the place sheet forgets that it was for the ER", async ({ page }) => {
+  await refuseLocation(page);
+  await page.goto("/");
+  await erButton(page).click();
+  await page.locator("#where").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Show hospitals" }).click();
+  await expect(page.getByRole("dialog", { name: "Which HMO?" })).toBeVisible();
+});
+
+test("Nearest ER now can be tried again after the signal drops or we fail", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await page.goto("/");
+  await page.route("**/api/nearby", (route) => route.abort());
+  await erButton(page).click();
+  await expect(page.getByRole("heading", { name: "No connection" })).toBeFocused();
+  await expect(pin(page)).toBeHidden();
+  await page.route("**/api/nearby", (route) => route.fulfill({ status: 500, body: "Down" }));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeFocused();
+  await page.unroute("**/api/nearby");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expectOnlyTheEr(page, "Rizal Medical Center");
+});
+
+test("Nearest ER now says when the signal is slow, and offers to type while finding you", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = () => undefined;
+  });
+  await page.goto("/");
+  await erButton(page).click();
+  await page.clock.runFor(5_000);
+  await expect(page.getByText("Still finding you.")).toBeVisible();
+  await page.getByRole("button", { name: "Type a place" }).click();
+  await page.route("**/api/nearby", () => undefined);
+  await page.getByRole("textbox", { name: "Type a place" }).fill("Pasig");
+  await page.clock.runFor(1_000);
+  await page.locator("#spots button").first().click();
+  await expect(page.getByText("Finding hospitals")).toBeVisible();
+  await page.clock.runFor(5_000);
+  await expect(page.getByText("Still looking. Your signal may be slow.")).toBeVisible();
+});
+
+test("Nearest ER now outside the area leads to another place, then the ER", async ({ page }) => {
+  await allowLocation(page, DUMAGUETE);
+  await page.goto("/");
+  await erButton(page).click();
+  await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeFocused();
+  await page.getByRole("button", { name: "Choose another place" }).click();
+  await page.getByRole("textbox", { name: "Type a place" }).fill("Pasig");
+  await page.locator("#spots button").first().click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(marks(page)).toBeVisible();
+});
+
+test("the pin fits a small screen with text at twice the size", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await allowLocation(page, PASIG);
+  await chooseHmo(page);
+  await useMyLocation(page);
+  await expect(near(page, "you")).toBeVisible();
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await expectNothingCutOff(page);
+  await expectSound(page);
+  await page.goBack();
+  await erButton(page).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expectNothingCutOff(page);
+  await expectSound(page);
+});

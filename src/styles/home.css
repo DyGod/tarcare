@@ -123,8 +123,9 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   height: 2.375rem;
 }
 
-/* What was asked, and the one risk line. The map goes under them. */
+/* What was asked, and the nearest ER. The map goes under them. */
 .side {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-small);
@@ -164,6 +165,10 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
 }
 
 .risk {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
   padding: var(--gap) var(--inset);
   border-radius: var(--round-small);
   background: var(--red);
@@ -173,6 +178,35 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
 .risk strong {
   display: block;
   font-weight: 800;
+}
+
+.risk > .icon {
+  border: 2px solid var(--white);
+  border-radius: 0.5rem;
+}
+
+.risk > .ways {
+  grid-column: 1 / -1;
+}
+
+.risk .act {
+  border-color: var(--white);
+  background: none;
+  color: var(--white);
+}
+
+.risk .act.solid {
+  background: var(--white);
+  color: var(--red);
+}
+
+.risk .act:focus-visible {
+  outline-color: var(--white);
+}
+
+.risk .act .f,
+.er .act .f {
+  fill: none;
 }
 
 .list {
@@ -218,6 +252,11 @@ h3 {
   gap: 0.25rem;
 }
 
+.er-mark {
+  color: var(--red);
+  font-weight: 800;
+}
+
 .meta small {
   flex-basis: 100%;
   font-size: var(--text-small);
@@ -241,6 +280,15 @@ h3 {
     padding-block: var(--gap);
   }
 
+  .risk {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .risk > .ways {
+    grid-column: 3;
+    width: 18rem;
+  }
+
   .ways {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -249,6 +297,10 @@ h3 {
 
 /* Large text on a small screen gets the whole width, under the signs. */
 @container (width < 12rem) {
+  .risk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .pick,
   .asked {
     flex-wrap: wrap;
@@ -270,7 +322,6 @@ h3 {
 
 @media (width >= 48rem) {
   .side {
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
     margin-bottom: var(--gap);
   }
 
@@ -318,7 +369,6 @@ h3 {
     position: sticky;
     top: var(--gap);
     grid-area: 1 / 1 / -1 / 2;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   main > .card,

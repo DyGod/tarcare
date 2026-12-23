@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   allowLocation,
   chooseHmo,
+  comeBack,
   expectSound,
   near,
   PASIG,
@@ -16,15 +17,6 @@ const placeSheet = (page: Page) => page.getByRole("dialog", { name: "Where are y
 const others = (page: Page) => page.getByRole("combobox", { name: "Other HMO" });
 const myHmo = (page: Page, answer: string) =>
   page.getByRole("button", { name: `My HMO ${answer}`, exact: true });
-
-/** Someone who picked an HMO on an earlier visit and allows their location. */
-async function comeBack(page: Page, at = PASIG, hmo = "maxicare") {
-  await allowLocation(page, at);
-  await page.addInitScript((id) => {
-    localStorage.setItem("hmo", id);
-  }, hmo);
-  await page.goto("/");
-}
 
 test("a new visitor gets Directions in 4 taps", async ({ page }) => {
   await allowLocation(page, PASIG);

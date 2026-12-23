@@ -3,6 +3,7 @@ import HmoCards from "../components/HmoCards.astro";
 import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import Sheet from "../components/Sheet.astro";
+import Ways from "../components/Ways.astro";
 import Tarsier from "../components/tarsier.svg";
 import { HMOS } from "../rules/hmos.ts";
 import { MOST_TYPED } from "../rules/spots.ts";
@@ -25,10 +26,14 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <span><b id="asked-hmo"></b> <span id="asked-near"></span></span>
         <span class="change">Change<span class="unseen">&nbsp;HMO or place</span><Icon name="change" size={24} /></span>
       </button>
-      <p class="risk" id="risk">
-        <strong>If a life is at risk, go to the nearest ER first.</strong>
-        An infirmary may not have one.
-      </p>
+      <div class="risk" id="risk">
+        <Icon name="er" size={40} />
+        <p id="risk-text">
+          <strong>If a life is at risk, go to the nearest ER first.</strong>{" "}
+          <span id="risk-er"></span>
+        </p>
+        <Ways />
+      </div>
     </div>
     <div class="perch" id="perch" aria-hidden="true"><Tarsier /></div>
 
@@ -47,6 +52,9 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           <Icon name="pin" size={38} />
           <span><small>My place</small> <b>Choose</b></span>
           <Icon name="next" size={24} /><Icon name="change" size={24} />
+        </button>
+        <button type="button" class="act er" id="er-now">
+          <Icon name="er" size={34} />Nearest ER now
         </button>
         <button type="button" class="act solid" id="go">
           <Icon name="hospital" size={30} />Show hospitals
@@ -87,14 +95,16 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
 
     <section class="list" id="results" aria-labelledby="results-title" hidden>
       <div class="title">
-        <h2 id="results-title" tabindex="-1" aria-describedby="risk">Near you</h2>
+        <h2 id="results-title" tabindex="-1">Near you</h2>
         <p id="results-note" hidden></p>
       </div>
       <ol id="places"></ol>
       <p class="small">
-        Distances are in a straight line.
-        <span id="more-may">Other hospitals may list your HMO too.</span>
-        A plan can still exclude a hospital, so call before you go.
+        Distances are in a straight line.{" "}
+        <span id="about-hmo">
+          <span id="more-may">Other hospitals may list your HMO too.</span>{" "}
+          A plan can still exclude a hospital, so call before you go.
+        </span>
       </p>
     </section>
   </main>
@@ -170,18 +180,14 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <div>
           <h3>Hospital</h3>
           <p class="meta">
+            <span class="er-mark" data-er><Icon name="er" size={22} />Nearest ER</span>
             <span data-km></span>
             <span><Icon name="level" size={18} /><span data-kind></span></span>
             <span data-town></span>
             <small data-checked></small>
           </p>
         </div>
-        <div class="ways">
-          <a class="act solid" data-directions href="https://www.google.com/maps/dir/" target="_blank" rel="noopener">
-            <Icon name="route" size={24} />Directions
-          </a>
-          <a class="act" data-call href="tel:"><Icon name="phone" size={24} />Call</a>
-        </div>
+        <Ways />
       </li>
     </template>
     <script>

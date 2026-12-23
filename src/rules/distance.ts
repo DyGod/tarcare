@@ -23,6 +23,9 @@ export function boxAround({ lat, lon }: Point, km: number) {
   return { south: lat - dLat, north: lat + dLat, west: lon - dLon, east: lon + dLon };
 }
 
+/** The space in it never breaks, so a number is not cut off from its unit. */
 export function formatKm(km: number): string {
-  return km < 0.975 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1)} km`;
+  return km < 0.975
+    ? `${Math.max(50, Math.round(km * 20) * 50)}\u00a0m`
+    : `${km.toFixed(1)}\u00a0km`;
 }
