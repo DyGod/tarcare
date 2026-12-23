@@ -82,15 +82,29 @@ test("keeps a report sent again once, until 10 minutes have passed", async () =>
   expect(kept()).toHaveLength(4);
 });
 
+// Its sender is thanked too, so nobody would notice that it was dropped.
+test.each(["place = 13", "hmo = 'avega'", "day = '2026-01-01'", "how = 'saw'"])(
+  "a report is no copy of one with %s",
+  async (other) => {
+    await send(good);
+    database.exec(`UPDATE reports SET ${other}`);
+    await send(good);
+    expect(kept()).toHaveLength(2);
+  },
+);
+
 test("keeps at most 20 reports a day about one place and HMO, and still says thank you", async () => {
   const links = Array.from({ length: 22 }, (_, i) => `https://example.com/${i}`);
   for (const link of links) expect((await send({ ...good, link })).status).toBe(200);
   expect(kept()).toHaveLength(20);
   await send({ ...good, hmo: "avega" });
   expect(kept()).toHaveLength(21);
-  database.exec("UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours')");
+  database.exec("UPDATE reports SET place = 13");
   await send(good);
   expect(kept()).toHaveLength(22);
+  database.exec("UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours')");
+  await send(good);
+  expect(kept()).toHaveLength(23);
 });
 
 test("changes nothing that the site shows", async () => {
