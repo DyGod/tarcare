@@ -9,6 +9,7 @@ import {
   yearBefore,
   type Problems,
 } from "../rules/report.ts";
+import { linkedIn, linkTo } from "../rules/hospital.ts";
 import { linkedHospital } from "./linked.ts";
 import { ask, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { isHospital, readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
@@ -25,15 +26,20 @@ const SAVE_MS = 500;
 
 const form = find("#report", HTMLFormElement);
 const pick = find("#report-place", HTMLButtonElement);
+const placeAgain = find("#place-again", HTMLButtonElement);
 const send = find("#report-send", HTMLButtonElement);
 const status = find("#form-problem", HTMLElement);
 const screens = { ask: find("#ask", HTMLElement), sent: find("#sent", HTMLElement) };
 
 let hospital: Hospital | null = null;
+/** The hospital whose page they came from, until we have read its name or they choose one. */
+let linked = linkedIn(location.hash);
 let pause: ReturnType<typeof setTimeout> | undefined;
 
 function showHospital(chosen: Hospital | null) {
   hospital = chosen;
+  if (chosen) linked = null;
+  placeAgain.hidden = true;
   pick.classList.toggle("filled", chosen !== null);
   find("b", HTMLElement, pick).textContent = chosen?.name ?? "Choose";
   find("[data-area]", HTMLElement, pick).textContent = chosen?.area ?? "";
@@ -64,8 +70,9 @@ const isSheet = (state: unknown) => isObject(state) && state.sheet === true;
 
 /** What is filled in stays in this tab's history, so Back and refresh do not lose it. */
 function save(sheet = isSheet(history.state)) {
-  // The address loses its mark, so a copy of it opens an empty form.
-  history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", location.pathname);
+  // The address loses its mark, so a copy of it opens an empty form. A refresh needs it a bit longer.
+  const address = location.pathname + (linked === null ? "" : linkTo(linked));
+  history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", address);
 }
 
 /** Puts words on the page, with our email address as a link. */
@@ -108,6 +115,34 @@ function showSent(hmo: string) {
   history.replaceState(null, "");
   show("sent");
   find("#sent-title", HTMLElement).focus({ preventScroll: true });
+}
+
+/** Fills in the hospital whose page they came from. The rest of the form works meanwhile. */
+async function takeLinked() {
+  if (linked === null) return;
+  placeAgain.hidden = true;
+  tell("place");
+  find("b", HTMLElement, pick).textContent = "Finding the hospital";
+  let problem = "We do not have that hospital. Choose one here.";
+  try {
+    const found = await linkedHospital(linked);
+    // By now the person may have chosen one themselves.
+    if (hospital) return;
+    linked = null;
+    if (isHospital(found)) {
+      const { place, name, area } = found;
+      showHospital({ place, name, area });
+      problem = "";
+    } else showHospital(null);
+    save();
+  } catch (error) {
+    if (hospital) return;
+    showHospital(null);
+    const { title, text } = faultOf(error, "choose it here");
+    problem = `${title}. ${text}`;
+    placeAgain.hidden = false;
+  }
+  tell("place", problem);
 }
 
 let isSending = false;
@@ -213,15 +248,12 @@ const draft = !isNewVisit()
     ? passed
     : null;
 if (draft) fill(draft);
-if (isNewVisit())
-  void linkedHospital(location.hash).then((linked) => {
-    // By now the person may have chosen one themselves.
-    if (!isHospital(linked) || hospital) return;
-    const { place, name, area } = linked;
-    showHospital({ place, name, area });
-    tell("place");
-    save();
-  });
+void takeLinked();
+placeAgain.addEventListener("click", () => {
+  void takeLinked();
+  // This button is gone now.
+  pick.focus();
+});
 save(!isNewVisit() && isSheet(history.state));
 if (isSheet(history.state)) openPlaces("");
 started();

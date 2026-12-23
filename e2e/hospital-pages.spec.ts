@@ -10,6 +10,8 @@ test.beforeEach(async ({ context }) => {
 // These depend on data/places.json and the made-up listings.
 const MANY = { address: "/hospitals/659/", listed: 11 };
 const NO_HMO = "/hospitals/1/";
+/** The only one within reach that lists Maxicare, and its own nearest ER. */
+const LONE = "/hospitals/127/";
 const NO_POINT = "/hospitals/2/";
 const INFIRMARY = "/hospitals/337/";
 const PROVINCE = "/hospitals/metro-manila/";
@@ -104,8 +106,95 @@ test("someone who allows their location still gets what is near the hospital", a
   await page.goto(NO_HMO);
   await link(page, "Find other hospitals near here").click();
   await expect(
-    page.getByRole("heading", { name: /confirmed near Abra Provincial Hospital yet$/ }),
+    page.getByRole("heading", {
+      name: /^No other Maxicare .* confirmed near Abra Provincial Hospital yet$/,
+    }),
   ).toBeVisible();
+});
+
+test("others near a hospital never hide that it is also the nearest ER", async ({ page }) => {
+  await page.goto(LONE);
+  const name = await title(page).innerText();
+  await link(page, "Find other hospitals near here").click();
+  await page.locator("#which").getByRole("button", { name: "Maxicare" }).click();
+  // It lists Maxicare itself, and no other hospital within reach does.
+  await expect(
+    page.getByRole("heading", { name: `No other Maxicare hospital confirmed near ${name} yet` }),
+  ).toBeVisible();
+  await expect(page.locator("#places h3").first()).toBeVisible();
+  await expect(page.locator("#places h3").filter({ hasText: name })).toHaveCount(0);
+  const er = page.locator("#risk");
+  await expect(er).toContainText(name);
+  await expect(er.getByRole("link", { name: `Directions to ${name}` })).toBeVisible();
+});
+
+test("while the hospital is looked up, and when that fails, nothing they picked is lost", async ({
+  page,
+}) => {
+  await page.goto(MANY.address);
+  const name = await title(page).innerText();
+  let answer = () => {};
+  const asked = new Promise<void>((done) => (answer = done));
+  await page.route(`**${MANY.address}`, async (route) => {
+    await asked;
+    await route.abort();
+  });
+  await link(page, "Find other hospitals near here").click();
+  await page.locator("#which").getByRole("button", { name: "Maxicare" }).click();
+  await expect(page.getByRole("status").getByText("Finding the hospital")).toBeVisible();
+  await expect(page.locator("#asked")).toContainText("Maxicare near the hospital you came from");
+  answer();
+  await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible();
+  await expectSound(page);
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "My place The hospital you came from" }),
+  ).toBeVisible();
+  await expectSound(page);
+  await page.getByRole("button", { name: "Show hospitals" }).click();
+  await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible();
+  await page.unroute(`**${MANY.address}`);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(near(page, name)).toBeVisible();
+  await page.reload();
+  await expect(near(page, name)).toBeVisible();
+});
+
+test("the hospital they had open is known without a signal", async ({ page }) => {
+  await chooseHmo(page);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.goto(MANY.address);
+  const name = await title(page).innerText();
+  await page.context().setOffline(true);
+  await link(page, "Report a change").click();
+  await expect(page.getByRole("button", { name: /^Hospital / })).toContainText(name);
+  await page.context().setOffline(false);
+});
+
+test("a report says when the hospital could not be looked up, and tries again", async ({
+  page,
+}) => {
+  await page.goto(MANY.address);
+  const name = await title(page).innerText();
+  await page.route(`**${MANY.address}`, (route) => route.abort());
+  await link(page, "Report a change").click();
+  const place = page.getByRole("button", { name: /^Hospital / });
+  await expect(place).toHaveAccessibleDescription(
+    "No connection. Check your signal, then try again.",
+  );
+  await expectSound(page);
+  await page.getByLabel("HMO", { exact: true }).selectOption("PhilCare");
+  await page.waitForFunction(() => JSON.stringify(history.state).includes("philcare"));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.unroute(`**${MANY.address}`);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(place).toContainText(name);
+  await expect(place).toHaveAccessibleDescription("");
+  await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("philcare");
+  await expect(page).toHaveURL("/report/");
 });
 
 test("a report has the hospital filled in, also for one that is not on the map", async ({
@@ -135,6 +224,12 @@ test("a link to a hospital that is not there opens the page as usual", async ({ 
     await expect(page.getByRole("button", { name: "Hospital Choose" })).toBeVisible();
     await expect(page.locator("#unstarted")).toBeHidden();
   }
+  await comeBack(page);
+  await page.goto("about:blank");
+  await page.goto("/#hospital-999999");
+  await expect(
+    page.getByText("We do not know where that hospital is. Type a place instead."),
+  ).toBeVisible();
 });
 
 test("the service worker leaves the pages of hospitals to the network", async ({ page }) => {
@@ -143,7 +238,7 @@ test("the service worker leaves the pages of hospitals to the network", async ({
     await navigator.serviceWorker.ready;
   });
   const response = await page.goto(MANY.address);
-  expect(response?.fromServiceWorker()).toBe(true);
+  expect(response?.fromServiceWorker()).toBe(false);
   await expect(page.locator(".hmos li")).toHaveCount(MANY.listed);
   const kept = await page.evaluate(async () => {
     const files = [];

@@ -41,11 +41,14 @@ const byDistance = (places: Place[], at: Point): NearbyPlace[] =>
 
 const isHospital = ({ kind }: Place) => kind === "hospital";
 
-/** Takes every place we have, because the nearest ER can be far. */
-export function findNearby(at: Point, every: Place[]): NearbyAnswer {
+/**
+ * Takes every place we have, because the nearest ER can be far. `except` is a place they already know.
+ * It leaves only the list, and is still the nearest ER when it is.
+ */
+export function findNearby(at: Point, every: Place[], except?: number): NearbyAnswer {
   if (!isCovered(at)) return { covered: false, places: [], er: null, infirmary: null };
   const known = byDistance(every, at);
-  const near = known.filter(({ km }) => km <= REACH_KM);
+  const near = known.filter(({ id, km }) => km <= REACH_KM && id !== except);
   const er = known.find(isHospital);
   if (!er) throw new Error("There is no hospital to show as the nearest ER.");
   const [closest] = known;

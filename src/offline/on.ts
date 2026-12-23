@@ -41,11 +41,9 @@ async function tidy() {
 const kept = (file: Request | string, where?: MultiCacheQueryOptions) =>
   caches.match(file, where).catch(() => undefined);
 
-async function openPage({ request, preloadResponse }: FetchEvent): Promise<Response> {
+async function openPage(page: string, { request, preloadResponse }: FetchEvent): Promise<Response> {
   const answer = async () =>
     ((await preloadResponse) as Response | undefined) ?? (await fetch(request));
-  const { pathname } = new URL(request.url);
-  const page = pathname.endsWith("/") ? pathname : `${pathname}/`;
   const saved = await kept(page, { cacheName: VERSION });
   if (!saved) return answer();
   const load = async () => {
@@ -62,15 +60,25 @@ async function openPage({ request, preloadResponse }: FetchEvent): Promise<Respo
 
 const openFile = async (request: Request) => (await kept(request)) ?? fetch(request);
 
-self.addEventListener("install", (event) => {
+/** Chrome has it, and TypeScript does not know it yet. */
+interface Routed extends ExtendableEvent {
+  addRoutes?: (route: object) => Promise<void>;
+}
+
+self.addEventListener("install", (event: Routed) => {
   event.waitUntil(save());
+  // Without this, Chrome asks for those pages twice: once ahead of this worker and once after it.
+  void event.addRoutes?.({ condition: { urlPattern: "/hospitals/*" }, source: "network" });
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(tidy());
 });
 self.addEventListener("fetch", (event) => {
   const { origin, pathname } = new URL(event.request.url);
-  if (event.request.mode === "navigate") event.respondWith(openPage(event));
-  else if (origin === self.origin && pathname.startsWith("/_astro/"))
+  const page = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  if (event.request.mode === "navigate") {
+    // The browser opens the other pages by itself, and then says itself when there is no signal.
+    if (Object.hasOwn(PAGES, page)) event.respondWith(openPage(page, event));
+  } else if (origin === self.origin && pathname.startsWith("/_astro/"))
     event.respondWith(openFile(event.request));
 });

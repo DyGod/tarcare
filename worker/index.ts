@@ -42,6 +42,7 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
     findNearby(
       at,
       places.map((place) => ({ ...place, checked: checked?.get(place.id) ?? null })),
+      "except" in at && typeof at.except === "number" ? at.except : undefined,
     ),
   );
 });
