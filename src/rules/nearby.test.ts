@@ -23,8 +23,14 @@ test("leaves out places more than 50 km away", () => {
   expect(nearby([place(1, 0.44), place(2, 0.46)], at).places.map(({ id }) => id)).toEqual([1]);
 });
 
-test("says the area is not covered when nothing is near", () => {
-  expect(nearby([place(1, 2)], at)).toEqual({ covered: false, places: [] });
+test("does not offer a place across the water to someone outside the area", () => {
+  const dumaguete = { lat: 9.307, lon: 123.308 };
+  const oslob = { ...place(1, 0), lat: 9.52, lon: 123.43 };
+  expect(nearby([oslob], dumaguete)).toEqual({ covered: false, places: [] });
+});
+
+test("says a covered spot with nothing near is covered", () => {
+  expect(nearby([place(1, 2)], at)).toEqual({ covered: true, places: [] });
 });
 
 test("shows at most 20 places", () => {

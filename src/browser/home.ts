@@ -47,6 +47,9 @@ const locate = () =>
     );
   });
 
+/** We were reached but could not answer, so the person's signal is not the problem. */
+class ServerFault extends Error {}
+
 async function askNearby(at: Point): Promise<NearbyAnswer> {
   const response = await fetch("/api/nearby", {
     method: "POST",
@@ -54,8 +57,11 @@ async function askNearby(at: Point): Promise<NearbyAnswer> {
     body: JSON.stringify(at),
     signal: AbortSignal.timeout(GIVE_UP_MS),
   });
-  const answer: unknown = await response.json();
-  if (!response.ok || !isNearbyAnswer(answer)) throw new Error("The answer could not be read");
+  const answer: unknown = await response.json().catch((error: unknown) => {
+    // A dropped or timed out connection also lands here. Only unreadable text is our fault.
+    throw error instanceof SyntaxError ? new ServerFault() : error;
+  });
+  if (!response.ok || !isNearbyAnswer(answer)) throw new ServerFault();
   return answer;
 }
 
@@ -88,10 +94,20 @@ let latest = 0;
 async function search() {
   const mine = ++latest;
   const stale = () => mine !== latest;
-  waitTitle.textContent = "Finding you";
+  /** Says what is happening, and offers another way when it takes long. */
+  const wait = (text: string, slowText: string) => {
+    waitTitle.textContent = text;
+    return setTimeout(() => {
+      if (stale()) return;
+      waitTitle.textContent = slowText;
+      waitMaps.hidden = false;
+    }, SLOW_MS);
+  };
   waitMaps.hidden = true;
   show("wait");
 
+  // The browser may be waiting for a yes or no, and gives no time limit for that.
+  let slow = wait("Finding you", "Still finding you. Allow location if your browser asks.");
   let at: Point;
   try {
     at = await locate();
@@ -106,29 +122,31 @@ async function search() {
       );
     else showProblem("We could not find you", "Try again, or search Google Maps.");
     return;
+  } finally {
+    clearTimeout(slow);
   }
   if (stale()) return;
 
-  waitTitle.textContent = "Finding hospitals";
-  const slow = setTimeout(() => {
-    if (stale()) return;
-    waitTitle.textContent = "Still looking. Your signal may be slow.";
-    waitMaps.hidden = false;
-  }, SLOW_MS);
+  slow = wait("Finding hospitals", "Still looking. Your signal may be slow.");
   try {
     const { covered, places } = await askNearby(at);
     if (stale()) return;
-    if (!covered) {
+    if (!covered)
       showProblem(
         "We are not there yet",
         "TarCare does not cover this area yet. It covers Luzon, Cebu and Davao.",
       );
-      return;
+    else if (!places.length)
+      showProblem("Nothing within 50 km", "We have no hospital on our list near you.");
+    else {
+      list.replaceChildren(...places.map(rowFor));
+      show("results");
     }
-    list.replaceChildren(...places.map(rowFor));
-    show("results");
-  } catch {
-    if (!stale()) showProblem("No connection", "Check your signal, then try again.");
+  } catch (error) {
+    if (stale()) return;
+    if (error instanceof ServerFault)
+      showProblem("Something went wrong", "The problem is ours. Try again, or search Google Maps.");
+    else showProblem("No connection", "Check your signal, then try again.");
   } finally {
     clearTimeout(slow);
   }

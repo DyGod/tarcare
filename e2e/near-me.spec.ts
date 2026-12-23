@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Pasig City Hall
 const PASIG = { latitude: 14.5605, longitude: 121.0765 };
+const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
 const ILOILO = { latitude: 10.7202, longitude: 122.5621 };
 
 async function allowLocation(page: Page, geolocation: { latitude: number; longitude: number }) {
@@ -114,11 +115,54 @@ test("offers another way when location is refused", async ({ page }) => {
   await expectSound(page);
 });
 
-test("says so outside the area", async ({ page }) => {
-  await allowLocation(page, ILOILO);
+for (const [city, at] of Object.entries({ Iloilo: ILOILO, Dumaguete: DUMAGUETE }))
+  test(`says so outside the area, in ${city}`, async ({ page }) => {
+    await allowLocation(page, at);
+    await page.goto("/");
+    await useMyLocation(page);
+    await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeVisible();
+  });
+
+test("offers another way while the browser still waits for permission", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = () => undefined;
+  });
   await page.goto("/");
   await useMyLocation(page);
-  await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeVisible();
+  await expect(page.getByText("Finding you", { exact: true })).toBeVisible();
+  await page.clock.runFor(5_000);
+  await expect(page.getByText("Still finding you.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
+});
+
+test("says when the signal is slow, then gives up", async ({ page }) => {
+  test.setTimeout(40_000);
+  await allowLocation(page, PASIG);
+  await page.route("**/api/nearby", () => undefined);
+  await page.goto("/");
+  await useMyLocation(page);
+  await expect(page.getByText("Still looking. Your signal may be slow.")).toBeVisible({
+    timeout: 8_000,
+  });
+  await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
+test("does not blame the signal for our own fault", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await page.route("**/api/nearby", (route) => route.fulfill({ status: 500, body: "Down" }));
+  await page.goto("/");
+  await useMyLocation(page);
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeFocused();
+});
+
+test("a wrong address gets a page that leads home", async ({ page }) => {
+  expect((await page.goto("/nowhere"))?.status()).toBe(404);
+  await expect(page.getByRole("link", { name: "Find the nearest hospital" })).toBeVisible();
+  await expectSound(page);
 });
 
 test("can try again after the signal drops", async ({ page }) => {
@@ -135,6 +179,8 @@ test("can try again after the signal drops", async ({ page }) => {
 test("the API refuses anything that is not a location", async ({ request }) => {
   for (const data of ["not json", "{}", '{"lat":"14","lon":"121"}', '{"lat":999,"lon":121}'])
     expect((await request.post("/api/nearby", { data })).status()).toBe(400);
+  const huge = await request.post("/api/nearby", { data: " ".repeat(2_000) });
+  expect(huge.status()).toBe(413);
 });
 
 test.describe("without JavaScript", () => {
