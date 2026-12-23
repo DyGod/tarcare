@@ -132,19 +132,18 @@ function mapStyle(): StyleSpecification {
   };
 }
 
-let ready = false;
+// Here and not in prepare(), which can run twice at once when the map is closed and opened again.
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(styles);
+document.adoptedStyleSheets.push(sheet);
+setWorkerUrl(workerUrl);
+
 /** Everything that is ours to send, so that only the map's own server is left to wait for. */
 export async function prepare() {
-  if (ready) return;
   // The library asks for it again, and then it is already here.
   const response = await fetch(workerUrl);
   if (!response.ok) throw new Error("The map has no worker");
   await response.arrayBuffer();
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(styles);
-  document.adoptedStyleSheets.push(sheet);
-  setWorkerUrl(workerUrl);
-  ready = true;
 }
 
 function pinFor(pin: Pin, choose: Wanted["choose"]) {

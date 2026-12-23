@@ -601,6 +601,31 @@ test("a tile that never comes leaves a gap, and the rest of the map shows", asyn
   await isDrawn(page);
 });
 
+test("a map closed while it loads leaves nothing behind", async ({ page, context }) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  const { promise: slow, resolve: send } = Promise.withResolvers<undefined>();
+  await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
+    await slow;
+    await route.continue();
+  });
+  for (let i = 0; i < 2; i += 1) {
+    await settled(page);
+    const asked = page.waitForRequest("**/_astro/maplibre-gl-worker*");
+    await show(page).click();
+    await asked;
+    await settled(page);
+    await page.goBack();
+  }
+  await page.goForward();
+  send(undefined);
+  await isDrawn(page);
+  expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(1);
+  await page.goBack();
+  await expect(page.locator("#map-box")).toBeEmpty();
+  await expect.poll(() => page.workers().length).toBe(0);
+});
+
 test("after a refresh without a location, Back does not ask for the place again", async ({
   page,
   context,
