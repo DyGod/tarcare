@@ -19,8 +19,8 @@ const places: Place[] = mappedPlaces(true).map((place) => ({
 }));
 
 const now = new Date("2026-12-22T13:40:00Z");
-function save(at: Point): Last {
-  const answer = findNearby(at, places);
+function save(at: Point, from = places): Last {
+  const answer = findNearby(at, from);
   if (!answer.covered) throw new Error("Not covered.");
   return JSON.parse(JSON.stringify(toLast("maxicare", "here", at, answer, now))) as Last;
 }
@@ -76,12 +76,24 @@ test("what is saved is the same for everyone in about a square kilometre", () =>
       [-0.0049, 0.0049],
       [-0.0049, -0.0049],
     ].map(([north = 0, east = 0]) => ({ lat: y + north, lon: x + east }));
-    const all = [{ lat, lon }, ...around].map(save);
+    const all = [{ lat, lon }, ...around].map((one) => save(one));
     const listed = all.map(({ answer }) => answer.places);
     for (const one of listed) expect(one, `${lat}, ${lon}`).toEqual(listed[0]);
     // So the point that fits cannot be near all of them.
     const errors = around.map((at, i) => distanceKm(at, solve(all[i + 1] ?? save(at))));
     expect(Math.max(...errors), `${lat}, ${lon}`).toBeGreaterThan(0.7);
+  }
+});
+
+test("the list says no more where hospitals stand close together and none lists the HMO", () => {
+  const unlisted = places.map((place) => ({ ...place, checked: null }));
+  for (const at of [
+    { lat: 14.68587, lon: 120.99447 },
+    { lat: 14.62766, lon: 121.00505 },
+    { lat: 14.59796, lon: 120.99558 },
+  ]) {
+    const middle = { lat: Math.round(at.lat * 100) / 100, lon: Math.round(at.lon * 100) / 100 };
+    expect(save(at, unlisted).answer.places).toEqual(save(middle, unlisted).answer.places);
   }
 });
 
