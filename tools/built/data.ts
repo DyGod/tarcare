@@ -16,7 +16,7 @@ export interface BuiltFrom {
   mark: string;
   /** Of everything on the pages. The database has no street, and no place that is not on the map. */
   pages: string;
-  /** The commit, because old code can show the same data in another way. */
+  /** The commit and what is not in it yet, because other code can show the same data in another way. */
   code: string;
 }
 
@@ -31,11 +31,20 @@ export const markOfPages = (places: ListedPlace[], listings: Listing[]) =>
     .update(JSON.stringify(places.map((place) => hospitalFrom(place, listings))))
     .digest("hex");
 
+const PAGES_CODE = ["src", "public", "astro.config.ts"];
+export function codeIn(folder: string): string {
+  const git = (...words: string[]) =>
+    execFileSync("git", words, { cwd: folder, encoding: "utf8", maxBuffer: 2 ** 28 }).trim();
+  const changes = git("diff", "HEAD", "--", ...PAGES_CODE);
+  const mark = createHash("sha256").update(changes).digest("hex").slice(0, 16);
+  return git("rev-parse", "HEAD") + (changes && ` with changes ${mark}`);
+}
+
 export const builtFrom = (listings: Listing[]): BuiltFrom => ({
   sample: listings.some(isMadeUp),
   mark: markOf(tablesWith(listings).map(({ rows }) => rows)),
   pages: markOfPages(everyPlace(), listings),
-  code: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  code: codeIn("."),
 });
 
 const AGAIN = "Run `pnpm deploy:dev`, which makes everything from the same files.";
@@ -50,7 +59,7 @@ export function whyNot(
   const wanted = now();
   if (pages !== wanted.pages)
     return `A place or a listing changed after these pages were built. ${AGAIN}`;
-  if (code !== wanted.code) return `These pages were built from another commit. ${AGAIN}`;
+  if (code !== wanted.code) return `These pages were built from other code. ${AGAIN}`;
   if (mark !== markInDatabase())
     return `These pages and the database do not have the same data. ${AGAIN}`;
   return null;

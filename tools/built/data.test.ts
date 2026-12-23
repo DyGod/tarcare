@@ -1,12 +1,14 @@
-import { spawnSync } from "node:child_process";
-import { globSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test, vi } from "vitest";
 import { listings } from "../../src/data/hospitals.ts";
 import { everyPlace } from "../../src/data/places.ts";
 import { sql } from "../database/listed.ts";
 import { markOf } from "../database/tables.ts";
-import { builtFrom, markOfPages, tablesWith, whyNot } from "./data.ts";
+import { builtFrom, codeIn, markOfPages, tablesWith, whyNot } from "./data.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 
@@ -27,7 +29,36 @@ test("only the database with the same data will do", () => {
 test("pages from before a change to a file, or from other code, are refused", () => {
   const now = (change: object) => () => ({ ...built, ...change });
   expect(whyNot(built, now({ pages: "other" }), () => built.mark)).toContain("changed after");
-  expect(whyNot(built, now({ code: "other" }), () => built.mark)).toContain("another commit");
+  expect(whyNot(built, now({ code: "other" }), () => built.mark)).toContain("other code");
+});
+
+test("other code is another commit, or a change that is not in one", () => {
+  const folder = mkdtempSync(join(tmpdir(), "code-"));
+  const git = (...words: string[]) =>
+    execFileSync("git", ["-c", "user.name=A", "-c", "user.email=a@example.com", ...words], {
+      cwd: folder,
+    });
+  const write = (text: string) => {
+    writeFileSync(join(folder, "astro.config.ts"), text);
+  };
+  const commit = () => git("commit", "--quiet", "--all", "--message", "A");
+  try {
+    git("init", "--quiet");
+    write("1");
+    git("add", ".");
+    commit();
+    const first = codeIn(folder);
+    write("2");
+    const changed = codeIn(folder);
+    write("3");
+    const again = codeIn(folder);
+    commit();
+    expect(new Set([first, changed, again, codeIn(folder)]).size).toBe(4);
+    git("checkout", "--quiet", "HEAD~1");
+    expect(codeIn(folder)).toBe(first);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });
 
 test("the mark of the pages changes with all they show, also what is not in the database", () => {
