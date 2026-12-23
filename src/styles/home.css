@@ -176,9 +176,13 @@ h3 {
 }
 
 .typing .idle,
-#where-status:empty,
 #spots:empty {
   display: none;
+}
+
+/* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
+#where-status:empty {
+  position: absolute;
 }
 
 /* The only part that scrolls, so the text box is always in reach. */

@@ -26,6 +26,18 @@ for (const [typed, name, area] of [
   ["paranaque", "Parañaque", "Metro Manila"],
   ["Brgy. Sta. Cruz, Makati", "Santa Cruz", "Makati, Metro Manila"],
   ["cub", "Cubao", "Quezon City, Metro Manila"],
+  ["caloocan", "Caloocan", "Metro Manila"],
+  ["laspinas", "Las Piñas", "Metro Manila"],
+  ["kapitolyo pasig city", "Kapitolyo", "Pasig, Metro Manila"],
+  ["brgy san roque marikina city", "San Roque", "Marikina, Metro Manila"],
+  ["san isidro antipolo city", "San Isidro", "Antipolo, Rizal"],
+  ["cubao qc", "Cubao", "Quezon City, Metro Manila"],
+  ["malapit ako sa kyapo", "Quiapo", "Manila, Metro Manila"],
+  ["moa", "SM Mall of Asia", "Pasay, Metro Manila"],
+  ["pgh", "UP-Philippine General Hospital", "Ermita, Manila, Metro Manila"],
+  ["pup", "Polytechnic University of the Philippines", "Manila, Metro Manila"],
+  ["lrt cubao", "Araneta Center - Cubao Station", "Quezon City, Metro Manila"],
+  ["colon cebu", "Colon Obelisk", "Cebu City, Cebu"],
 ])
   test(`offers ${name} near the top for "${typed}"`, async ({ request }) => {
     const response = await request.post("/api/places", { data: { text: typed } });
@@ -183,6 +195,44 @@ test("drops a late answer to older text", async ({ page }) => {
   await expect(spots(page).first()).toContainText("Cubao");
 });
 
+test("Enter waits for the answer to what is typed now", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/api/places", async (route) => {
+    if (route.request().postData()?.includes("quiapo")) await held;
+    await route.continue();
+  });
+  await type(page, "cubao");
+  await expect(spots(page).first()).toContainText("Cubao");
+  await box(page).fill("quiapo");
+  await expect(page.getByText("Still looking. Your signal may be slow.")).toBeVisible({
+    timeout: 8_000,
+  });
+  await expect(spots(page)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toBeFocused();
+  release();
+  await expect(spots(page).first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(near(page, "Quiapo")).toBeVisible();
+});
+
+test("says what to type when there is too little to look for", async ({ page }) => {
+  const status = page.locator("#where").getByRole("status");
+  const hint = page.getByText("A city, town, barangay, hospital or landmark.");
+  await openSheet(page);
+  for (const typed of ["🏥", "--", "c"]) {
+    await box(page).fill(typed);
+    await expect(hint).toBeVisible();
+    await expect(status).toHaveText("Type at least 2 letters or numbers.");
+    await box(page).fill("");
+    await expect(status).toBeEmpty();
+  }
+  await box(page).fill("cubao");
+  await expect(hint).toBeHidden();
+});
+
 test("says what happened when nothing comes back, and what to do next", async ({ page }) => {
   const status = page.locator("#where").getByRole("status");
   const maps = page.locator("#where").getByRole("link", { name: "Search Google Maps" });
@@ -228,6 +278,20 @@ test("fits a small screen with text at twice the size", async ({ page }) => {
   await expectSound(page);
   await expectNothingCutOff(page);
 });
+
+for (const height of [380, 300])
+  test(`shows the text box and a match on a screen ${height} high with large text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: height === 380 ? 360 : 320, height });
+    await page.goto("/");
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    await page.getByRole("button", { name: "Type a place" }).click();
+    await box(page).fill("medical city");
+    await expect(spots(page).first().getByText("The Medical City")).toBeInViewport();
+    await expect(page.locator("#where .field")).toBeInViewport({ ratio: 1 });
+    await expectSound(page);
+  });
 
 test("can still use the phone's location from the sheet", async ({ page }) => {
   await allowLocation(page, PASIG);

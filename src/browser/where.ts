@@ -2,9 +2,14 @@ import { isEnough, isSpotsAnswer, type Spot } from "../rules/spots.ts";
 import { ask, find, ServerFault, SLOW_MS } from "./page.ts";
 
 const PAUSE_MS = 250;
+/** Longer, so that someone who types slowly is not told off after one letter. */
+const TOO_LITTLE_MS = 1_000;
+/** Keeps the focus line around the text box in view. */
+const ROOM_PX = 8;
 
 const sheet = find("#where", HTMLDialogElement);
 const note = find("#where-note", HTMLElement);
+const field = find("#where .field", HTMLElement);
 const input = find("#where-input", HTMLInputElement);
 const status = find("#where-status", HTMLElement);
 const list = find("#spots", HTMLElement);
@@ -15,6 +20,8 @@ const spotTemplate = find("#spot", HTMLTemplateElement);
 /** Goes up with every change to the text, so a late answer to an old one is dropped. */
 let latest = 0;
 let asked = "";
+/** True when the list belongs to the text now in the box. */
+let answered = false;
 /** True when the person pressed Enter and waits to be taken to the list. */
 let hurried = false;
 let pause: ReturnType<typeof setTimeout> | undefined;
@@ -26,6 +33,12 @@ function say(text: string, { count = false, retry = false, elsewhere = false } =
   status.classList.toggle("unseen", count);
   again.hidden = !retry;
   maps.hidden = !elsewhere;
+  // On a very small screen the title scrolls away, so that the answer shows below the text box.
+  if (text) sheet.scrollTop = field.offsetTop - ROOM_PX;
+}
+
+function askForMore() {
+  say("Type at least 2 letters or numbers.");
 }
 
 function rowFor(spot: Spot) {
@@ -49,6 +62,9 @@ async function look(text: string) {
   const mine = ++latest;
   const stale = () => mine !== latest;
   asked = text;
+  answered = false;
+  // Old rows must not be chosen for new text.
+  list.replaceChildren();
   say("");
   const slow = setTimeout(() => {
     if (!stale()) say("Still looking. Your signal may be slow.", { elsewhere: true });
@@ -56,15 +72,14 @@ async function look(text: string) {
   try {
     const { spots } = await ask("/api/places", { text }, isSpotsAnswer);
     if (stale()) return;
+    answered = true;
     list.replaceChildren(...spots.map(rowFor));
-    list.scrollTop = 0;
     if (hurried) toList();
     if (spots.length)
       say(spots.length === 1 ? "1 place found" : `${spots.length} places found`, { count: true });
     else say("No place found. Try a city or a landmark.", { elsewhere: true });
   } catch (error) {
     if (stale()) return;
-    list.replaceChildren();
     say(
       error instanceof ServerFault
         ? "Something went wrong. The problem is ours. Try again, or search Google Maps."
@@ -80,6 +95,7 @@ function forget() {
   clearTimeout(pause);
   latest += 1;
   asked = "";
+  answered = false;
   hurried = false;
   list.replaceChildren();
   say("");
@@ -88,12 +104,17 @@ function forget() {
 function onType() {
   clearTimeout(pause);
   const text = input.value.trim();
-  sheet.classList.toggle("typing", text !== "");
-  if (!isEnough(text)) forget();
-  else if (text !== asked) {
+  const enough = isEnough(text);
+  // Until there is enough to ask, the hint of what to type stays.
+  sheet.classList.toggle("typing", enough);
+  if (!enough) {
+    forget();
+    if (text) pause = setTimeout(askForMore, TOO_LITTLE_MS);
+  } else if (text !== asked) {
     // An answer to the old text must not arrive under the new one.
     latest += 1;
     asked = "";
+    answered = false;
     hurried = false;
     pause = setTimeout(() => void look(text), PAUSE_MS);
   }
@@ -124,9 +145,9 @@ export function prepareSheet(on: { choose: (spot: Spot) => void; leave: () => vo
   input.addEventListener("input", onType);
   input.addEventListener("keydown", ({ key, isComposing }) => {
     if (key !== "Enter" || isComposing) return;
-    // While an answer is still to come, the list belongs to older text.
-    if (asked && status.textContent) toList();
-    else hurried = isEnough(input.value);
+    if (answered) toList();
+    else if (isEnough(input.value)) hurried = true;
+    else if (input.value.trim()) askForMore();
   });
   again.addEventListener("click", () => {
     input.focus();
