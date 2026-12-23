@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
+import { listings } from "./src/data/hospitals.ts";
 import { builtFrom, BUILT_FROM } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 
@@ -112,7 +113,7 @@ const marked: AstroIntegration = {
   name: "marked",
   hooks: {
     "astro:build:done": ({ dir }) => {
-      writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(builtFrom()));
+      writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(builtFrom(listings)));
     },
   },
 };

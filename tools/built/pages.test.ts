@@ -2,7 +2,7 @@
 // dist. Run it after a build, with the same LISTINGS.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { hospitals } from "../../src/data/hospitals.ts";
+import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import { directionsTo, kindOf, pageOf, sourceOf } from "../../src/rules/hospital.ts";
 import { formatDay } from "../../src/rules/listings.ts";
@@ -64,7 +64,7 @@ const provincePages = publicPages.filter(([address]) => /^\/hospitals\/\D+\/$/.t
 
 test("the pages were built from the files that are here now", () => {
   expect(existsSync(new URL("index.html", dist)), "Run `pnpm build` first.").toBe(true);
-  expect(JSON.parse(read(BUILT_FROM))).toEqual(builtFrom());
+  expect(JSON.parse(read(BUILT_FROM))).toEqual(builtFrom(listings));
 });
 
 test("every place has a page that says all we know about it, without a script", () => {
