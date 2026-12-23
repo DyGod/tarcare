@@ -214,9 +214,12 @@ const today = manilaDay(new Date());
 const day = find("#report-day", HTMLInputElement);
 day.max = today;
 day.min = yearBefore(today);
-day.value = today;
+// On a slow signal, people answer before this script is here. Their answers stay.
+const answered = Object.entries(typed()).filter(([, value]) => value);
+day.value ||= today;
 // A draft that nobody came for is dropped here.
 const passed = takeDraft();
+if (passed) Object.assign(passed.fields, Object.fromEntries(answered));
 const draft = !isNewVisit()
   ? readDraft(history.state)
   : location.hash === "#from-card"

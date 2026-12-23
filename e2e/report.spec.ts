@@ -242,6 +242,29 @@ test("an answer that comes while the hospital sheet is open closes it", async ({
   await expect(place(page)).toContainText("Choose");
 });
 
+test("what is answered before the script is there stays", async ({ page }) => {
+  // As someone who comes from a card.
+  await page.addInitScript(() => {
+    const hospital = { place: 1, name: "Some Hospital", area: "" };
+    sessionStorage.setItem("report", JSON.stringify({ hospital, fields: { hmo: "maxicare" } }));
+  });
+  let load = () => {};
+  const waiting = new Promise<void>((done) => (load = done));
+  await page.route(/report\.astro.*\.js$/, async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto("/report/#from-card", { waitUntil: "commit" });
+  const yesterday = new Date(Date.now() - 24 * 60 * 60_000).toISOString().slice(0, 10);
+  await page.getByLabel("When?").fill(yesterday);
+  await page.getByLabel("HMO", { exact: true }).selectOption("PhilCare");
+  await expect(place(page)).toContainText("Choose");
+  load();
+  await expect(place(page)).toContainText("Some Hospital");
+  await expect(page.getByLabel("When?")).toHaveValue(yesterday);
+  await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("philcare");
+});
+
 test("Back closes the hospital sheet and stays on the form", async ({ page }) => {
   await comeBack(page);
   await page.locator("#places a", { hasText: "Report a change" }).first().click();
