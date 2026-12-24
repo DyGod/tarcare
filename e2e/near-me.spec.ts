@@ -167,6 +167,22 @@ test("says when the signal is slow, then gives up", async ({ page }) => {
   });
 });
 
+test("on a phone on its side, a slow search shows the ways out without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.clock.install();
+  await neverLocate(page);
+  await chooseHmo(page);
+  await useMyLocation(page);
+  await page.clock.runFor(5_000);
+  for (const way of [
+    page.getByRole("button", { name: "Type a place" }),
+    page.getByRole("link", { name: "Search Google Maps" }),
+  ])
+    await expect(way).toBeInViewport({ ratio: 1 });
+});
+
 test("does not blame the signal for our own fault", async ({ page }) => {
   await allowLocation(page, PASIG);
   await page.route("**/api/nearby", (route) => route.fulfill({ status: 500, body: "Down" }));

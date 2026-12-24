@@ -833,6 +833,11 @@ h3 {
   main:has(#start:not([hidden])) {
     grid-template-rows: auto;
   }
+
+  /* The ways out of a slow search then need no scrolling. */
+  #wait:has(.act:not([hidden])) .ghosts {
+    display: none;
+  }
 }
 
 @media (width >= 64rem) {
