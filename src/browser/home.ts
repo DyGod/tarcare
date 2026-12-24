@@ -675,7 +675,11 @@ prepareMap({
   },
 });
 onClick("#wait-type", () => {
-  typeInstead("We have not found you yet. Type a place instead.");
+  typeInstead(
+    now.spot === "here"
+      ? "We have not found you yet. Type a place instead."
+      : "We have not found that place yet. Type another one instead.",
+  );
 });
 onClick("#elsewhere", () => {
   typeInstead();

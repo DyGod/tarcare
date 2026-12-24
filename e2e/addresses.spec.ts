@@ -440,3 +440,16 @@ test("while the person's own HMO is looked for, nothing says that the link is fo
   await expect(wait).toBeFocused();
   await expect(wait).toHaveAccessibleDescription("");
 });
+
+test("a slow look for the place of a link says so to someone who types another", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route("**/api/places", () => undefined);
+  await page.goto("/#hmo=icare&near=pasig");
+  await page.clock.runFor(5_000);
+  await page.getByRole("button", { name: "Type a place" }).click();
+  await expect(page.locator("#where-note")).toHaveText(
+    "We have not found that place yet. Type another one instead.",
+  );
+});
