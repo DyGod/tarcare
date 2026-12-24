@@ -608,19 +608,27 @@ test("a map that gives up leaves the list where it was, and says so there", asyn
   await expect(page.locator("html.settling")).toHaveCount(1);
 });
 
-test("a slow connection gets the time it needs for the library", async ({ page, context }) => {
-  await comeBack(page);
-  await expect(near(page, "you")).toBeVisible();
+/** The worker of the library only comes once the answer is called. */
+async function holdWorker(context: BrowserContext) {
   const { promise: slow, resolve: send } = Promise.withResolvers<undefined>();
   await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
     await slow;
     await route.fallback();
   });
+  return () => {
+    send(undefined);
+  };
+}
+
+test("a slow connection gets the time it needs for the library", async ({ page, context }) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  const send = await holdWorker(context);
   await page.clock.install();
   await show(page).click();
   await page.clock.runFor(40_000);
   await expect(page.getByText("Still loading the map. The list works without it.")).toBeVisible();
-  send(undefined);
+  send();
   await isDrawn(page);
 });
 
@@ -651,11 +659,7 @@ test("a tile that never comes leaves a gap, and the rest of the map shows", asyn
 test("a map closed while it loads leaves nothing behind", async ({ page, context }) => {
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
-  const { promise: slow, resolve: send } = Promise.withResolvers<undefined>();
-  await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
-    await slow;
-    await route.fallback();
-  });
+  const send = await holdWorker(context);
   for (let i = 0; i < 2; i += 1) {
     await settled(page);
     const asked = page.waitForRequest("**/_astro/maplibre-gl-worker*");
@@ -665,7 +669,7 @@ test("a map closed while it loads leaves nothing behind", async ({ page, context
     await page.goBack();
   }
   await page.goForward();
-  send(undefined);
+  send();
   await isDrawn(page);
   expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(1);
   await page.goBack();

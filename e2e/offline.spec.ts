@@ -300,43 +300,36 @@ test("without last results, refusing the location leads to typing without a chec
   expect(asked).not.toContain("HEAD");
 });
 
-test("after clearing, going back saves nothing, and a new choice does", async ({ page }) => {
+async function searchThenClear(page: Page) {
   await allowLocation(page, PASIG);
   await chooseHmo(page);
   await useMyLocation(page);
   await expect(near(page, "you")).toBeVisible();
   await page.goto("/terms/");
   await page.getByRole("button", { name: "Clear my HMO and last results" }).click();
+}
+async function expectOnlyANewChoiceSaved(page: Page) {
+  const last = () => page.evaluate(() => localStorage.getItem("last"));
   await page.goBack();
   await page.reload();
   await expect(near(page, "you")).toBeVisible();
-  const last = () => page.evaluate(() => localStorage.getItem("last"));
   expect(await last()).toBeNull();
   await page.locator("#asked").click();
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await expect(near(page, "you")).toBeVisible();
   expect(await last()).not.toBeNull();
+}
+
+test("after clearing, going back saves nothing, and a new choice does", async ({ page }) => {
+  await searchThenClear(page);
+  await expectOnlyANewChoiceSaved(page);
 });
 
 test("a clock that was ahead when they cleared does not stop later choices", async ({ page }) => {
-  const last = () => page.evaluate(() => localStorage.getItem("last"));
-  await allowLocation(page, PASIG);
   await page.clock.setFixedTime("2030-01-01T00:00:00Z");
-  await chooseHmo(page);
-  await useMyLocation(page);
-  await expect(near(page, "you")).toBeVisible();
-  await page.goto("/terms/");
-  await page.getByRole("button", { name: "Clear my HMO and last results" }).click();
+  await searchThenClear(page);
   await page.clock.setFixedTime("2026-12-24T00:00:00Z");
-  // The search from before still does not come back.
-  await page.goBack();
-  await page.reload();
-  await expect(near(page, "you")).toBeVisible();
-  expect(await last()).toBeNull();
-  await page.locator("#asked").click();
-  await page.getByRole("button", { name: "Show hospitals" }).click();
-  await expect(near(page, "you")).toBeVisible();
-  expect(await last()).not.toBeNull();
+  await expectOnlyANewChoiceSaved(page);
 });
 
 test("the terms say what is kept, and clear it", async ({ page }) => {
