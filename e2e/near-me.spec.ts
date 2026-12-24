@@ -71,6 +71,13 @@ test("opened over plain HTTP, the site moves to HTTPS, where it can find them", 
   await expect(page.locator("#report-place")).toContainText("University of the East");
 });
 
+test("every page tells the browser to use only HTTPS from then on", async ({ request }) => {
+  for (const address of ["/", "/hospitals/1/", "/report", "/no-such-page"]) {
+    const headers = (await request.get(address, { maxRedirects: 0 })).headers();
+    expect(headers["strict-transport-security"], address).toBe("max-age=31536000");
+  }
+});
+
 test("fits a small screen with text at twice the size", async ({ page }) => {
   await allowLocation(page, PASIG);
   await page.setViewportSize({ width: 320, height: 640 });
