@@ -36,19 +36,35 @@
   box-shadow: none;
 }
 
-/* The sharp corner points at the place. */
 .pin {
   z-index: var(--above);
   min-width: 2.125rem;
   height: 2.125rem;
   padding: 0 0.375rem;
   border: 2px solid var(--white);
-  border-radius: 1rem 1rem 1rem 0.25rem;
+  border-radius: 1rem;
   background: var(--plum);
   box-shadow: 0 2px 6px var(--veil);
   color: var(--white);
   font-size: var(--text-small);
   font-weight: 800;
+}
+
+/* The sharp corner points at the place. The library names it. */
+.pin.maplibregl-marker-anchor-bottom-left {
+  border-bottom-left-radius: 0.25rem;
+}
+
+.pin.maplibregl-marker-anchor-bottom-right {
+  border-bottom-right-radius: 0.25rem;
+}
+
+.pin.maplibregl-marker-anchor-top-left {
+  border-top-left-radius: 0.25rem;
+}
+
+.pin.maplibregl-marker-anchor-top-right {
+  border-top-right-radius: 0.25rem;
 }
 
 /* A bigger red square, as in the box at the top. Its number stands beside it, as on the other pins. */
@@ -58,7 +74,7 @@
   overflow: hidden;
   height: 2.375rem;
   padding: 0;
-  border-radius: 0.5rem 0.5rem 0.5rem 0.25rem;
+  border-radius: 0.5rem;
 }
 
 .pin.er b {
@@ -89,8 +105,8 @@
   font-size: var(--text-brand);
 }
 
-/* Where the person is, or the place they typed. A pin may stand on the dot, but the word goes where
-   none does. */
+/* Where the person is, or the place they typed. Pins lean away from the dot, and the word goes where
+   none stands. */
 .you {
   width: 1.5rem;
   height: 1.5rem;

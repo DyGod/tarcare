@@ -499,9 +499,9 @@ test("roads and towns are drawn, and every pin is at its own place", async ({ pa
   const here = flat(PASIG);
   const offsets = [];
   for (const [i, place] of places.entries()) {
-    const { left, bottom } = await box(pins(page).nth(i));
+    const corner = await cornerOf(pins(page).nth(i));
     const { x, y } = flat(place);
-    offsets.push({ is: [left - dot.x, bottom - dot.y], should: [x - here.x, y - here.y] });
+    offsets.push({ is: [corner.x - dot.x, corner.y - dot.y], should: [x - here.x, y - here.y] });
   }
   const far = offsets.toSorted(
     (a, b) => Math.hypot(...b.should.map(Number)) - Math.hypot(...a.should.map(Number)),
@@ -796,9 +796,17 @@ const chosenPin = (page: Page) => map(page).locator('.pin[aria-current="true"]')
 const erPin = (page: Page) => map(page).locator(".pin.er");
 // How far apart the person and a pin are on the screen, which tells how close the map is.
 async function apart(page: Page, pin: Locator) {
-  const [a, b] = [await box(dot(page)), await box(pin)];
-  return Math.hypot((a.left + a.right) / 2 - b.left, (a.top + a.bottom) / 2 - b.bottom);
+  const [a, { x, y }] = [await box(dot(page)), await cornerOf(pin)];
+  return Math.hypot((a.left + a.right) / 2 - x, (a.top + a.bottom) / 2 - y);
 }
+// The corner of a pin that points at its place, which is the one towards the person.
+const cornerOf = (pin: Locator) =>
+  pin.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const [, down, across] =
+      /anchor-(top|bottom)-(left|right)/.exec([...element.classList].join(" ")) ?? [];
+    return { x: across === "left" ? left : right, y: down === "top" ? top : bottom };
+  });
 const topOf = async (one: Locator) => (await box(one)).top;
 // Many hospitals to the north and east of it, where the buttons are.
 const CALOOCAN = { latitude: 14.6507, longitude: 120.9668 };

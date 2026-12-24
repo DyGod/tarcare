@@ -227,13 +227,16 @@ export async function drawMap(
   // The sizes in map.css follow the size of the text, so what is kept free does too.
   const rem = (count: number) =>
     count * parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const rise = ({ floor }: Pin) => rem(FLOOR_REM * floor);
+  // A pin points at its place with one corner and leans away from the person, so that it never stands
+  // on them, however far away the map is.
+  const leans = ({ place }: Pin) => ({ left: place.lon < at.lon, down: place.lat < at.lat });
+  const rise = (pin: Pin) => rem(FLOOR_REM * pin.floor) * (leans(pin).down ? 1 : -1);
 
   const buttons = pins.map((pin) => {
     const button = pinFor(pin, choose);
-    new Marker({ element: button, anchor: "bottom-left", offset: [0, -rise(pin)] })
-      .setLngLat(pin.place)
-      .addTo(map);
+    const { left, down } = leans(pin);
+    const anchor = `${down ? "top" : "bottom"}-${left ? "right" : "left"}` as const;
+    new Marker({ element: button, anchor, offset: [0, rise(pin)] }).setLngLat(pin.place).addTo(map);
     // The keyboard can reach a pin that is outside the part in view.
     button.addEventListener("focus", () => {
       if (button.matches(":focus-visible") && !isClear(pin)) frame("slide", pin);
@@ -269,9 +272,11 @@ export async function drawMap(
   const wordMarker = new Marker({ element: word, anchor: "top-left" }).setLngLat(at).addTo(map);
 
   const markOf = (pin: Pin): Mark => {
-    const { offsetWidth: right = 0, offsetHeight = 0 } = buttons[pins.indexOf(pin)] ?? {};
-    const bottom = -rise(pin);
-    return { place: pin.place, covers: { left: 0, top: bottom - offsetHeight, right, bottom } };
+    const { offsetWidth = 0, offsetHeight = 0 } = buttons[pins.indexOf(pin)] ?? {};
+    const { left, down } = leans(pin);
+    const covers = { left: 0, top: 0, right: offsetWidth, bottom: offsetHeight };
+    const y = rise(pin) - (down ? 0 : offsetHeight);
+    return { place: pin.place, covers: moved(covers, left ? -offsetWidth : 0, y) };
   };
   // Where the word can go: under the dot, beside it or over it.
   const sides = (): Box[] => {
