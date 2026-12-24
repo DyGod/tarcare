@@ -227,12 +227,14 @@ html:has(.with-map) {
 .with-map > .list {
   z-index: 2;
   display: flex;
-  overflow: clip;
   flex-direction: column;
   grid-area: 2 / 1 / -1;
   align-self: end;
   height: var(--short);
   max-height: calc(100% - var(--gap));
+  /* Cuts off what is outside. With overflow: clip, Chrome without a graphics chip leaves a hole in the
+     map. */
+  contain: paint;
   transition: height 0.28s ease-out;
 }
 
