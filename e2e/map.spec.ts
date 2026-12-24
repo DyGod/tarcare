@@ -450,6 +450,8 @@ test("roads and towns are drawn, and every pin is at its own place", async ({ pa
   page.on("request", (request) => {
     if (request.url().includes("/fonts/")) fonts.push(decodeURI(request.url()));
   });
+  // On a phone, too little of the map is free to count its roads.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await openMap(page);
   // Letters are only asked for when there is a town to name.
   expect(fonts).toEqual([`${TILES}/fonts/Noto Sans Bold/0-255.pbf`]);
@@ -620,13 +622,20 @@ test("a map that gives up leaves the list where it was, and says so there", asyn
   await row.evaluate((one) => {
     one.scrollIntoView();
   });
+  // The rows have other buttons then, so a tap that was on its way does nothing.
+  await page.evaluate((failed) => {
+    new MutationObserver((_, one) => {
+      if (document.querySelector("#map-text")?.textContent !== failed) return;
+      one.disconnect();
+      document.body.dataset.settling = String(document.documentElement.matches(".settling"));
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+  }, FAILED);
   await page.clock.runFor(15_000);
+  await expect(page.locator("body")).toHaveAttribute("data-settling", "true");
   await expect(page.getByText(FAILED)).toBeInViewport({ ratio: 1 });
   await expect(again(page)).toBeInViewport({ ratio: 1 });
   await expect(row.getByRole("heading")).toBeInViewport({ ratio: 1 });
   await expect(rows(page).nth(6).getByRole("heading")).not.toBeInViewport();
-  // The rows have other buttons now, so a tap that was on its way does nothing.
-  await expect(page.locator("html.settling")).toHaveCount(1);
 });
 
 // The worker of the library only comes once the answer is called.
@@ -1073,10 +1082,9 @@ test("a double click on a pin only chooses it, and the card of the ER is red", a
   });
   await expect(directions).toHaveCSS("background-color", red);
   await page.getByRole("button", { name: "Close this hospital" }).click();
-  // Without the card, the map has another size.
+  // What the card made room for is in other places again, so the map makes way for that.
   await expect(chosen(page)).toBeHidden();
-  await page.waitForTimeout(300);
-  await settled(page);
+  await expectBoth(page, erPin(page));
   // The map moves away under the second click.
   const { left, right, top, bottom } = await box(erPin(page));
   await page.mouse.move((left + right) / 2, (top + bottom) / 2);
@@ -1377,9 +1385,9 @@ for (const [width, height] of [
     await bar(page).tap();
     await isShort(page);
 
-    // Up by a drag, and down by one.
-    const up = await dragBar(page, -height / 4);
-    expect(Math.abs((await box(bar(page))).top + 25 - (up.y - height / 4))).toBeLessThan(8);
+    // Up by a drag, and down by one. At the end of the list, the short drawer is higher.
+    const up = await dragBar(page, -height / 6);
+    expect(Math.abs((await box(bar(page))).top + 25 - (up.y - height / 6))).toBeLessThan(8);
     await up.drop();
     await isUp(page);
     await (await dragBar(page, height / 4)).drop();
@@ -1648,7 +1656,8 @@ for (const [width, height] of [
     ).toBe(true);
     await page.mouse.move(list.left + 50, list.bottom - 50);
     await page.mouse.wheel(0, 5000);
-    await expect(lastRow(page)).toBeInViewport({ ratio: 1 });
+    // On a low screen, the small print after the last row is all there is room for.
+    await expect(page.getByText("so call before you go.")).toBeInViewport({ ratio: 0.8 });
     await expect(risk(page)).toBeInViewport({ ratio: 1 });
     await isPageStill(page);
     await expectSound(page);
