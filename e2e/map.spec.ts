@@ -835,7 +835,10 @@ for (const [width, height] of [
     // Also from far away.
     const zoomOut = map(page).getByRole("button", { name: "Zoom out" });
     for (let i = 0; i < 12 && (await zoomOut.isEnabled()); i += 1) {
-      await zoomOut.click();
+      // Not click(), which waits for a button that was switched off just now.
+      await zoomOut.evaluate((button: HTMLElement) => {
+        button.click();
+      });
       await page.waitForTimeout(350);
     }
     expect(await apart(page, erPin(page))).toBeLessThan(10);
