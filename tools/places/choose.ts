@@ -147,7 +147,7 @@ function areas(usable: Usable[]): (one: Usable) => string {
 }
 
 const SAME_SPOT_KM = 2;
-const people = ({ tags }: MappedSpot) => Number(tags.population ?? 0) || 0;
+const people = ({ tags }: MappedSpot) => Number(tags.population) || 0;
 
 type Chosen = ChosenSpot & { weight: number; isLandmark: boolean };
 const SAME_LANDMARK_KM = 0.5;

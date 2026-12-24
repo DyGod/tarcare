@@ -105,7 +105,7 @@ const FIELDS: Record<keyof PlaceEdit, (value: unknown) => boolean> = {
   number: Number.isSafeInteger,
   listed: isLine,
   name: isLine,
-  level: orNull((value) => [1, 2, 3].includes(value as number)),
+  level: orNull((value) => value === 1 || value === 2 || value === 3),
   phone: orNull(isLine),
   street: orNull(isLine),
   town: isLine,

@@ -3,6 +3,8 @@ import {
   Marker,
   NavigationControl,
   setWorkerUrl,
+  type FillLayerSpecification,
+  type FilterSpecification,
   type LayerSpecification,
   type StyleSpecification,
 } from "maplibre-gl";
@@ -64,7 +66,12 @@ function mapStyle(): StyleSpecification {
   const tokens = getComputedStyle(document.documentElement);
   const color = (name: string) => tokens.getPropertyValue(`--${name}`).trim();
   const layer = (name: string) => ({ source: "osm", "source-layer": name });
-  const area = (id: string, from: string, fill: string): LayerSpecification => ({
+  const ofClass = (classes: string[]): FilterSpecification => [
+    "in",
+    ["get", "class"],
+    ["literal", classes],
+  ];
+  const area = (id: string, from: string, fill: string): FillLayerSpecification => ({
     id,
     type: "fill",
     ...layer(from),
@@ -81,7 +88,7 @@ function mapStyle(): StyleSpecification {
     type: "line",
     ...layer("transportation"),
     minzoom,
-    filter: ["in", ["get", "class"], ["literal", classes]],
+    filter: ofClass(classes),
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": color(line),
@@ -109,7 +116,7 @@ function mapStyle(): StyleSpecification {
     type: "symbol",
     ...layer("place"),
     minzoom,
-    filter: ["in", ["get", "class"], ["literal", classes]],
+    filter: ofClass(classes),
     layout: {
       "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
       "text-font": [font],
@@ -130,10 +137,7 @@ function mapStyle(): StyleSpecification {
     sources: { osm: { type: "vector", url: `${TILES}/planet` } },
     layers: [
       { id: "land", type: "background", paint: { "background-color": color("map-land") } },
-      {
-        ...area("green", "landcover", "map-park"),
-        filter: ["in", ["get", "class"], ["literal", ["grass", "wood"]]],
-      } as LayerSpecification,
+      { ...area("green", "landcover", "map-park"), filter: ofClass(["grass", "wood"]) },
       area("parks", "park", "map-park"),
       area("water", "water", "map-water"),
       {

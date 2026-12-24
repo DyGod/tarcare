@@ -60,7 +60,7 @@ export function readHospitalTable(words: Word[]): ListedPlace[] {
     const headingTops = starts.filter((word) => !/^\d+$/.test(word.text)).map((word) => word.top);
     const onHeading = (word: Word) => headingTops.some((top) => Math.abs(top - word.top) <= 2);
     const numbers = starts.filter((word) => /^\d+$/.test(word.text));
-    const cells = new Map(numbers.map((number) => [number, [] as Word[]]));
+    const cells = new Map<Word, Word[]>(numbers.map((number) => [number, []]));
 
     for (const word of page) {
       if (word.left < NUMBER_COLUMN_END || onHeading(word)) continue;
