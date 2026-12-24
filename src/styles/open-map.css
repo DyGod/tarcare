@@ -460,14 +460,6 @@ html:has(.with-map) {
     display: none;
   }
 
-  .with-map .risk {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .map-free {
-    min-height: 3rem;
-  }
-
   .with-map:has(#chosen:not([hidden])) .map-free {
     visibility: hidden;
     min-height: 0;
@@ -547,7 +539,7 @@ html:has(.with-map) {
     grid-template-columns: min(50%, 18rem) minmax(0, 1fr);
   }
 
-  .with-map .risk > .icon {
+  .with-map :is(.risk > .icon, .asked > .hmo-card) {
     display: none;
   }
 }

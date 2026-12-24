@@ -205,7 +205,8 @@ footer * {
 }
 
 .risk {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--gap-small);
   padding: var(--gap-small) var(--inset-act);
   background: var(--red);
@@ -224,6 +225,11 @@ footer * {
   min-height: 2.75rem;
   padding: 0;
   border-radius: 0.75rem;
+}
+
+/* The buttons go under the text when a line would have no room for a word. */
+#risk-text {
+  flex: 1 1 7.5rem;
 }
 
 .risk strong {
