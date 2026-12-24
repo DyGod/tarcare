@@ -65,6 +65,7 @@ test("first shows the few nearest, and the ER however far it is", () => {
     [1, 2, 3, 50],
     [1, 2, 50],
     [1, 50],
+    [50],
   ]);
-  expect(seen([place(1, 10), place(2, 30)], place(1, 10))).toEqual([[1], [1], [1], [1]]);
+  expect(seen([place(1, 10), place(2, 30)], place(1, 10))).toEqual([[1], [1], [1], [1], [1]]);
 });

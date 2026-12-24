@@ -1190,6 +1190,7 @@ for (const [where, at, width, height, limit] of [
   });
 
 for (const [width, height] of [
+  [360, 480],
   [375, 553],
   [375, 629],
 ] as const)
