@@ -285,6 +285,11 @@ test("an HMO we do not know leaves that answer empty and says so", async ({ page
   await expect(startTitle(page)).toBeFocused();
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await asked(page, "Maxicare near Pasig");
+
+  // Nor does a place that cannot be one stand there as an answer without words.
+  await page.goto("/#hmo=philhealth&near=🏥");
+  await expect(page.getByRole("button", { name: "My HMO Choose" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "My place Choose" })).toBeVisible();
 });
 
 test("a place we do not know leaves that answer empty and says so", async ({ page }) => {

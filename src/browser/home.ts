@@ -221,8 +221,8 @@ function fillForm() {
   const hmo = hmoOf(now.hmo);
   const fill = (selector: string, answer: string | undefined) => {
     const field = find(selector, HTMLButtonElement);
-    field.classList.toggle("filled", answer !== undefined);
-    find("b", HTMLElement, field).textContent = answer ?? "Choose";
+    field.classList.toggle("filled", Boolean(answer));
+    find("b", HTMLElement, field).textContent = answer || "Choose";
     return field;
   };
   drawCard(fill("#my-hmo", hmo?.name), hmo);
