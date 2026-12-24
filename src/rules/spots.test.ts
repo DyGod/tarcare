@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   isEnough,
   isSpotsAnswer,
+  matchingSlug,
+  pickSlug,
   rankSpots,
   readTyped,
   spotKeys,
@@ -9,10 +11,12 @@ import {
   type FoundSpot,
   type Tier,
 } from "./spots.ts";
+import { slugOf } from "./words.ts";
 
 const spot = (tier: Tier, name: string, area: string, ...others: string[]): FoundSpot => ({
   name,
   area,
+  slug: [name, ...area.split(", ")].map(slugOf).join(","),
   tier,
   kind: "place",
   lat: 14,
@@ -142,7 +146,45 @@ test("shows a short list", () => {
 
 test("sends no more than the page needs", () => {
   const [only] = rankSpots(readTyped("cubao"), [spot(TIER.known, "Cubao", "Quezon City")]);
-  expect(only).toEqual({ name: "Cubao", area: "Quezon City", kind: "place", lat: 14, lon: 121 });
+  expect(only).toEqual({
+    name: "Cubao",
+    area: "Quezon City",
+    slug: "cubao,quezon-city",
+    kind: "place",
+    lat: 14,
+    lon: 121,
+  });
+});
+
+describe("finds a spot by its slug", () => {
+  test("by its words, as they are in the database", () => {
+    expect(matchingSlug("pasig")).toBe('keys : ("PASIG")');
+    expect(matchingSlug("sta-cruz,quezon-city")).toBe(
+      'keys : ("SANTA" AND "CRUZ") AND area_keys : ("QUEZON" AND "CITY")',
+    );
+    expect(matchingSlug("386,manila")).toBe('keys : ("386") AND area_keys : ("MANILA")');
+    expect(matchingSlug("banga-i,plaridel,bulacan,2")).toBe(
+      'keys : ("BANGA" AND "I") AND area_keys : ("PLARIDEL" AND "BULACAN")',
+    );
+  });
+
+  const cubao = spot(TIER.known, "Cubao", "Quezon City");
+  const cathedral = spot(TIER.known, "Cubao Cathedral", "Quezon City");
+  const pasig = { ...spot(TIER.city, "Pasig", "Metro Manila", "Pasig City"), slug: "pasig" };
+
+  test("only the one that has it, and no more than the page needs", () => {
+    const answer = pickSlug("cubao,quezon-city", [cathedral, cubao]);
+    expect(answer).toEqual({ spots: rankSpots(readTyped("cubao"), [cubao]) });
+    expect(isSpotsAnswer(answer)).toBe(true);
+  });
+
+  test("never one that is like it, but says when something has that name", () => {
+    expect(pickSlug("cubao", [cathedral, cubao])).toEqual({ spots: [], named: true });
+    expect(pickSlug("cubao,manila", [cubao])).toEqual({ spots: [], named: true });
+    expect(pickSlug("pasig-city", [pasig])).toEqual({ spots: [], named: true });
+    expect(pickSlug("cubao", [cathedral])).toEqual({ spots: [] });
+    expect(pickSlug("cubao", [])).toEqual({ spots: [] });
+  });
 });
 
 test("accepts what the API sends and refuses anything else", () => {
@@ -151,5 +193,8 @@ test("accepts what the API sends and refuses anything else", () => {
   ).toBe(true);
   expect(isSpotsAnswer({ spots: [] })).toBe(true);
   expect(isSpotsAnswer({ spots: [{ name: "Cubao", area: "Manila" }] })).toBe(false);
+  expect(
+    isSpotsAnswer({ spots: [{ name: "Cubao", area: "Manila", kind: "place", lat: 14, lon: 121 }] }),
+  ).toBe(false);
   expect(isSpotsAnswer({ error: "Down" })).toBe(false);
 });

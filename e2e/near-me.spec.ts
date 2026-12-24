@@ -67,7 +67,7 @@ test("opened over plain HTTP, the site moves to HTTPS, where it can find them", 
   await page.getByRole("button", { name: "Nearest ER now" }).click();
   await expect(near(page, "you")).toBeVisible();
   // A link from the page of a hospital keeps what it is about.
-  await page.goto("http://tarcare.test/report/#hospital-652");
+  await page.goto("http://tarcare.test/report/#at=652");
   await expect(page).toHaveURL("https://tarcare.test/report/");
   await expect(page.locator("#report-place")).toContainText("University of the East");
 });

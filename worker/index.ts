@@ -1,13 +1,17 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
+import { isSlug, numberIn } from "../src/rules/address.ts";
 import { hmoOf } from "../src/rules/hmos.ts";
 import { findNearby, isObject, isPoint } from "../src/rules/nearby.ts";
 import type { ReportAnswer } from "../src/rules/report.ts";
 import {
+  FIND_SPOTS,
   isEnough,
+  matchingSlug,
   MOST_SHOWN,
   MOST_TYPED,
+  pickSlug,
   rankSpots,
   readTyped,
   type FoundSpot,
@@ -53,29 +57,38 @@ const matching = ({ whole, last }: Typed) =>
     ...whole.map((word) => `"${word}"`),
     `(${last.map((start) => `"${start}" *`).join(" OR ")})`,
   ].join(" AND ");
-// Rows are stored most important first, so the first ones found are the ones worth ranking.
-const FIND_SPOTS =
-  "SELECT rowid AS id, keys, name, area, tier, kind, place, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
+const findSpots = async (db: D1Database, match: string) =>
+  (await db.prepare(FIND_SPOTS).bind(match).all<FoundSpot>()).results;
 
 // Like a location, what someone types is used once and never logged.
 app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
   const asked: unknown = await c.req.json().catch(() => null);
-  const { text, only } = isObject(asked) ? asked : {};
+  const { text, only, slug } = isObject(asked) ? asked : {};
+  if (slug !== undefined) {
+    if (typeof slug !== "string" || !isSlug(slug))
+      return c.json({ error: "Send what an address calls a place as slug." }, 400);
+    const place = numberIn(slug);
+    if (place === null)
+      return c.json(pickSlug(slug, await findSpots(c.env.DB, matchingSlug(slug))));
+    // One that has two buildings is only once among the spots, and each building has its own number.
+    const { places } = await known(c.env.DB, c.executionCtx);
+    const spots = places
+      .filter(({ id }) => id === place)
+      .map(({ name, town: area, lat, lon }) => {
+        return { name, area, slug, kind: "hospital" as const, place, lat, lon };
+      });
+    return c.json({ spots } satisfies SpotsAnswer);
+  }
   if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
     return c.json({ error: "Send at least 2 letters as text." }, 400);
   const typed = readTyped(text);
   const kind = only === "hospitals" ? "kind : hospital AND " : "";
-  const find = async (match: string) =>
-    (
-      await c.env.DB.prepare(FIND_SPOTS)
-        .bind(kind + match)
-        .all<FoundSpot & { id: number }>()
-    ).results;
+  const find = (match: string) => findSpots(c.env.DB, kind + match);
   const words = matching(typed);
   // Names come first, or every barangay in Rizal would push out the towns called Rizal.
   const named = await find(`keys : (${words})`);
   const around = named.length < MOST_SHOWN ? await find(`{keys area_keys} : (${words})`) : [];
-  const found = new Map([...named, ...around].map(({ id, ...spot }) => [id, spot]));
+  const found = new Map([...named, ...around].map((spot) => [spot.slug, spot]));
   return c.json({ spots: rankSpots(typed, [...found.values()]) } satisfies SpotsAnswer);
 });
 

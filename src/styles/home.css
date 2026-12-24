@@ -195,6 +195,21 @@ footer * {
   width: 100%;
 }
 
+#linked {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+#linked > p {
+  flex: 1 1 7.5rem;
+}
+
+#linked > .act {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 2.75rem;
+}
+
 .saved .tap {
   grid-row: 3;
   justify-self: start;

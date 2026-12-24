@@ -98,7 +98,7 @@ test("finding others near a hospital starts from it, and Back leads to it again"
   await link(page, "Find other hospitals near here").click();
   await page.locator("#which").getByRole("button", { name: "Maxicare" }).click();
   await expect(near(page, name)).toBeVisible();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/#hmo=maxicare&near=659&others=1");
   await page.goBack();
   await expect(page.getByRole("button", { name: `My place ${name}` })).toBeVisible();
   await page.goBack();
@@ -140,7 +140,7 @@ test("while the hospital is looked up, and when that fails, nothing they picked 
   const name = await title(page).innerText();
   let answer = () => {};
   const asked = new Promise<void>((done) => (answer = done));
-  await page.route(`**${MANY.address}`, async (route) => {
+  await page.route("**/api/places", async (route) => {
     await asked;
     await route.abort();
   });
@@ -158,7 +158,7 @@ test("while the hospital is looked up, and when that fails, nothing they picked 
   await expectSound(page);
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible();
-  await page.unroute(`**${MANY.address}`);
+  await page.unroute("**/api/places");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(near(page, name)).toBeVisible();
   await page.reload();
@@ -223,7 +223,7 @@ test("a report has the hospital filled in, also for one that is not on the map",
 });
 
 test("a link to a hospital that is not there opens the page as usual", async ({ page }) => {
-  for (const hash of ["#hospital-999999", "#hospital-x", "#hospital-1/../terms"]) {
+  for (const hash of ["#at=999999", "#at=x", "#at=1/../terms"]) {
     await page.goto("about:blank");
     await page.goto(`/report/${hash}`);
     await expect(page.getByRole("button", { name: "Hospital Choose" })).toBeVisible();
@@ -231,7 +231,7 @@ test("a link to a hospital that is not there opens the page as usual", async ({ 
   }
   await comeBack(page);
   await page.goto("about:blank");
-  await page.goto("/#hospital-999999");
+  await page.goto("/#near=999999&others=1");
   await expect(
     page.getByText("We do not know where that hospital is. Type a place instead."),
   ).toBeVisible();

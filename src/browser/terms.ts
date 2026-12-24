@@ -7,5 +7,5 @@ clear.hidden = false;
 clear.addEventListener("click", () => {
   forget();
   find("#cleared", HTMLElement).textContent =
-    "Cleared. Nothing is saved again until you make a new choice. A tab that is open on your results still remembers them until you close it.";
+    "Cleared. Nothing is saved again until you make a new choice. The history of your browser still has the HMO and the place of your results. You can clear that in your browser.";
 });

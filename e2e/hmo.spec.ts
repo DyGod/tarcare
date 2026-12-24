@@ -8,7 +8,7 @@ import {
   PASIG,
   startTitle,
   useMyLocation,
-  watchAddresses,
+  watchRequests,
 } from "./page.ts";
 
 const BAGUIO = { latitude: 16.4124, longitude: 120.593 };
@@ -269,13 +269,16 @@ test("works with storage blocked, and a refresh keeps the answers", async ({ pag
   await expect(near(page, "you")).toBeVisible();
 });
 
-test("the HMO is never in an address or the console", async ({ page }) => {
+test("the HMO is in the address of the page, and never in that of a request or the console", async ({
+  page,
+}) => {
   const said: string[] = [];
   page.on("console", (message) => said.push(message.text()));
-  const addresses = watchAddresses(page);
+  const requests = watchRequests(page);
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
-  expect([...(await addresses()), ...said].filter((one) => /maxicare/i.test(one))).toEqual([]);
+  await expect(page).toHaveURL("/#hmo=maxicare&near=here");
+  expect([...requests, ...said].filter((one) => /maxicare/i.test(one))).toEqual([]);
 });
 
 test("large text on a small screen breaks no HMO name and hides no way to change it", async ({

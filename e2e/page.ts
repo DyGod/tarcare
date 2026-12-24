@@ -69,6 +69,17 @@ export const near = (page: Page, place: string) =>
 export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
 
+// What a server or someone on the way could read of each request: its address, without what comes after
+// the #, and where it came from.
+export function watchRequests(page: Page) {
+  const seen: string[] = [];
+  page.on("request", (request) => {
+    const [address = ""] = request.url().split("#");
+    seen.push(address, request.headers().referer ?? "");
+  });
+  return seen;
+}
+
 // Every address the page asks for or shows, to prove what is never in one.
 export function watchAddresses(page: Page) {
   const seen: string[] = [];

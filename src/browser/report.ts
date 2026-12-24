@@ -1,3 +1,4 @@
+import { hashOf, readAddress } from "../rules/address.ts";
 import { hmoOf } from "../rules/hmos.ts";
 import { isObject } from "../rules/nearby.ts";
 import {
@@ -9,7 +10,6 @@ import {
   yearBefore,
   type Problems,
 } from "../rules/report.ts";
-import { linkedIn, linkTo } from "../rules/hospital.ts";
 import { linkedHospital } from "./linked.ts";
 import { ask, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { isHospital, readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
@@ -33,7 +33,7 @@ const screens = { ask: find("#ask", HTMLElement), sent: find("#sent", HTMLElemen
 
 let hospital: Hospital | null = null;
 // The hospital whose page they came from, until we have read its name or they choose one.
-let linked = linkedIn(location.hash);
+let linked = readAddress(location.hash).at;
 let pause: ReturnType<typeof setTimeout> | undefined;
 
 function showHospital(chosen: Hospital | null) {
@@ -71,7 +71,7 @@ const isSheet = (state: unknown) => isObject(state) && state.sheet === true;
 // What is filled in stays in this tab's history, so Back and refresh do not lose it.
 function save(sheet = isSheet(history.state)) {
   // The address loses its mark, so a copy of it opens an empty form. A refresh needs it a bit longer.
-  const address = location.pathname + (linked === null ? "" : linkTo(linked));
+  const address = location.pathname + hashOf({ at: linked });
   history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", address);
 }
 

@@ -16,14 +16,6 @@ export const directionsTo = ({ lat, lon }: Point) =>
 export const mapSearchFor = ({ name, area }: { name: string; area: string }) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${area}`)}`;
 
-// Names a hospital to another page of ours. What comes after the # is never sent to a server, and the
-// page takes it out of its address. See src/browser/linked.ts.
-export const linkTo = (place: number) => `#hospital-${place}`;
-export const linkedIn = (hash: string) => {
-  const number = /^#hospital-([1-9]\d{0,8})$/.exec(hash)?.[1];
-  return number === undefined ? null : Number(number);
-};
-
 export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   street: string | null;
   // "Pasig City, Metro Manila"

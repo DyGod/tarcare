@@ -170,6 +170,23 @@ test("when the phone cannot be found and has no signal, the last results still s
   await expect(title(page, OLD_HERE)).toBeVisible();
 });
 
+test("a link opens without a signal too, and says what the last results are for", async ({
+  page,
+}) => {
+  await searchThenLoseSignal(page);
+  await page.goto("about:blank");
+  await page.goto("/#hmo=philcare&near=cubao,quezon-city");
+  await expect(title(page, OLD_HERE)).toBeFocused();
+  await expect(bar(page)).toContainText(
+    "You asked for PhilCare near Cubao, Quezon City. Nothing is saved for that.",
+  );
+  // It stays, so that they can try again later or send it on.
+  await expect(page).toHaveURL("/#hmo=philcare&near=cubao,quezon-city");
+  await page.context().setOffline(false);
+  await again(page).click();
+  await expect(near(page, "Cubao")).toBeVisible();
+});
+
 test("last results that were cleared in another tab are no longer offered", async ({ page }) => {
   await searchThenLoseSignal(page);
   await page.context().clearPermissions();

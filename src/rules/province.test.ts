@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { areaOf, provinceOf, slugOf } from "./province.ts";
+import { areaOf, provinceOf } from "./province.ts";
+import { slugOf } from "./words.ts";
 
 const NCR = "NATIONAL CAPITAL REGION & RIZAL";
 

@@ -3,7 +3,8 @@ import Icon from "../../components/Icon.astro";
 import Layout from "../../components/Layout.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { count } from "../../rules/hospital.ts";
-import { PARTS, slugOf } from "../../rules/province.ts";
+import { PARTS } from "../../rules/province.ts";
+import { slugOf } from "../../rules/words.ts";
 import "../../styles/hospitals.css";
 
 const parts = PARTS.map((part) => ({

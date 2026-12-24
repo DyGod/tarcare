@@ -1,20 +1,23 @@
 import type { Point } from "./distance.ts";
 import { isObject, isPoint } from "./nearby.ts";
-import { spellOut, writtenWords } from "./words.ts";
+import { spellOut, typedWords } from "./words.ts";
 
 // Somewhere a person can name instead of sharing a location.
 export interface Spot extends Point {
   name: string;
   // The city or town and the province, which tell two spots with the same name apart.
   area: string;
+  // What an address calls it, which no other spot has: "pasig", "cubao,quezon-city", or the number of a
+  // hospital. See tools/database/spots.ts.
+  slug: string;
   kind: "hospital" | "place";
   // Its number in data/places.json, when it is one of our places.
   place?: number | null;
-  // They came from the page of this hospital, so they want others and not this one again.
-  others?: true;
 }
 export interface SpotsAnswer {
   spots: Spot[];
+  // No spot has the slug that was asked for, but at least one goes by the name in it.
+  named?: true;
 }
 
 // How likely someone is to mean it. The lowest comes first.
@@ -34,16 +37,12 @@ const BETWEEN = " ; ";
 
 const spell = (word: string) => (/^(BRGY|BGY)$/.test(word) ? "BARANGAY" : spellOut(word));
 
-// "U.P." is typed as "UP", and "Ⅱ" as "II".
-const typeable = (text: string) =>
-  text.normalize("NFKC").replace(/(?<!\p{L})(\p{L})\.(?=\p{L}(?!\p{L}))/gu, "$1");
-
-export const isEnough = (typed: string) => writtenWords(typeable(typed)).join("").length >= 2;
+export const isEnough = (typed: string) => typedWords(typed).join("").length >= 2;
 
 // Every name of a spot in one line of plain words, for the database to search.
 export const spotKeys = (names: string[]) =>
   [...new Set(names.flatMap((name) => [name, name.replaceAll("-", "")]))]
-    .map((name) => writtenWords(typeable(name)).map(spell).join(" "))
+    .map((name) => typedWords(name).map(spell).join(" "))
     .filter((key, i, all) => key && all.indexOf(key) === i)
     .join(BETWEEN);
 
@@ -54,7 +53,7 @@ export interface Typed {
 }
 
 export function readTyped(typed: string): Typed {
-  const written = writtenWords(typeable(typed));
+  const written = typedWords(typed);
   const needed = written.filter((word) => !OPTIONAL.has(spell(word)));
   // Alone, "an" or "sa" is the start of a name and not a word to leave out.
   const kept = needed.length ? needed : written.slice(-1);
@@ -63,6 +62,38 @@ export function readTyped(typed: string): Typed {
     whole: kept.slice(0, -1).map(spell),
     last: last === undefined ? [] : [...new Set([last, spell(last)])],
   };
+}
+
+// Rows are stored most important first, so the first ones found are the ones worth ranking.
+export const FIND_SPOTS =
+  "SELECT keys, name, area, slug, tier, kind, place, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
+
+const wordsIn = (part: string) => part.toUpperCase().split("-").map(spell);
+
+// What the database looks for, given a slug. The slugs themselves have no index, so looking for one
+// would read every row.
+export function matchingSlug(slug: string): string {
+  const [name = "", ...area] = slug.split(",");
+  const all = (parts: string[]) =>
+    parts
+      .flatMap(wordsIn)
+      .map((word) => `"${word}"`)
+      .join(" AND ");
+  // A number only tells two spots apart, and is no part of the area.
+  const around = area.filter((part) => !/^\d+$/.test(part));
+  return `keys : (${all([name])})${around.length ? ` AND area_keys : (${all(around)})` : ""}`;
+}
+
+const withoutKeys = ({ keys: _keys, tier: _tier, ...spot }: FoundSpot): Spot => spot;
+
+// Only the spot that has the slug, never one that is like it.
+export function pickSlug(slug: string, found: FoundSpot[]): SpotsAnswer {
+  const exact = found.find((spot) => spot.slug === slug);
+  if (exact) return { spots: [withoutKeys(exact)] };
+  const [name = ""] = slug.split(",");
+  const key = wordsIn(name).join(" ");
+  const isNamed = found.some(({ keys }) => keys.split(BETWEEN).includes(key));
+  return { spots: [], ...(isNamed && { named: true }) };
 }
 
 type Rank = [far: number, tier: Tier, lesser: number];
@@ -88,19 +119,21 @@ function rankOf({ whole, last }: Typed, key: string, isShown: boolean, tier: Tie
 // Takes the spots that match, most important first, and returns the few to show.
 export const rankSpots = (typed: Typed, found: FoundSpot[]): Spot[] =>
   found
-    .map(({ keys, tier, ...spot }) => {
+    .map((spot) => {
+      const { keys, tier } = spot;
       const ranks = keys.split(BETWEEN).map((key, i) => rankOf(typed, key, i === 0, tier));
       return { spot, rank: ranks.reduce((a, b) => (compare(b, a) < 0 ? b : a)) };
     })
     .sort((a, b) => compare(a.rank, b.rank))
     .slice(0, MOST_SHOWN)
-    .map(({ spot }) => spot);
+    .map(({ spot }) => withoutKeys(spot));
 
-export const isSpot = (value: unknown): value is Spot =>
+const isSpot = (value: unknown): value is Spot =>
   isObject(value) &&
   isPoint(value) &&
   typeof value.name === "string" &&
   typeof value.area === "string" &&
+  typeof value.slug === "string" &&
   (value.kind === "hospital" || value.kind === "place");
 
 export const isSpotsAnswer = (value: unknown): value is SpotsAnswer =>

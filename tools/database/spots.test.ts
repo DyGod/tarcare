@@ -1,9 +1,18 @@
+import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "vitest";
+import { hashOf, isSlug, numberIn, readAddress } from "../../src/rules/address.ts";
 import { readableName } from "../../src/rules/names.ts";
-import { spotKeys, TIER } from "../../src/rules/spots.ts";
+import {
+  FIND_SPOTS,
+  matchingSlug,
+  pickSlug,
+  spotKeys,
+  TIER,
+  type FoundSpot,
+} from "../../src/rules/spots.ts";
 import { CALLED } from "./called.ts";
-import { mappedPlaces } from "./listed.ts";
-import { spotRows } from "./spots.ts";
+import { mappedPlaces, readData } from "./listed.ts";
+import { mapSpots, spotRows } from "./spots.ts";
 
 const all = spotRows(mappedPlaces(true));
 
@@ -39,6 +48,55 @@ test("no two spots have the same row, and a hospital keeps its own", () => {
 test("no two spots look the same", () => {
   const seen = Map.groupBy(all, ({ name, area }) => `${name}, ${area}`);
   expect([...seen].filter(([, rows]) => rows.length > 1).map(([shown]) => shown)).toEqual([]);
+});
+
+const onMap = all.filter(({ kind }) => kind === "place");
+
+test("every spot has a slug of its own, which an address keeps as it is", () => {
+  expect(onMap).toHaveLength((readData("spots.json") as unknown[]).length);
+  expect(new Set(all.map(({ slug }) => slug)).size).toBe(all.length);
+  for (const { slug, place } of all) {
+    expect(isSlug(slug), slug).toBe(true);
+    expect(readAddress(hashOf({ near: slug })).near).toBe(slug);
+    // So a barangay called "386" is never taken for hospital 386.
+    expect(numberIn(slug), slug).toBe(place);
+  }
+});
+
+test("every spot on the map is found by its slug, without reading the whole table", () => {
+  const database = new DatabaseSync(":memory:");
+  database.exec(mapSpots().fill);
+  const find = database.prepare(FIND_SPOTS);
+  let read = 0;
+  for (const { slug, name, area, lat, lon } of onMap) {
+    const found = find.all(matchingSlug(slug)) as unknown as FoundSpot[];
+    read += found.length;
+    expect(pickSlug(slug, found).spots, slug).toEqual([
+      expect.objectContaining({ slug, name, area, lat, lon }),
+    ]);
+  }
+  expect(read / onMap.length).toBeLessThan(5);
+  const plan = database.prepare(`EXPLAIN QUERY PLAN ${FIND_SPOTS}`).all(matchingSlug("pasig"));
+  // A number after the table's name says that the index for words is used.
+  expect(JSON.stringify(plan)).toMatch(/VIRTUAL TABLE INDEX \d+:M/);
+});
+
+test.each([
+  ["Pasig, Metro Manila", "pasig"],
+  ["Parañaque, Metro Manila", "paranaque"],
+  ["Cebu City, Cebu", "cebu"],
+  // Seven others are called Quezon.
+  ["Quezon City, Metro Manila", "quezon-city"],
+  ["San Fernando, Pampanga", "san-fernando,pampanga"],
+  ["San Fernando, La Union", "san-fernando,la-union"],
+  ["Cubao, Quezon City, Metro Manila", "cubao,quezon-city"],
+  ["386, Manila, Metro Manila", "386,manila"],
+  // The two look the same on screen.
+  ["Banga Ⅰ, Plaridel, Bulacan", "banga-i,plaridel,bulacan,1"],
+  ["Banga I, Plaridel, Bulacan", "banga-i,plaridel,bulacan,2"],
+  ["The Medical City, Pasig City, Metro Manila", "611"],
+])("an address calls %s %s", (shown, slug) => {
+  expect(all.find(({ name, area }) => `${name}, ${area}` === shown)?.slug).toBe(slug);
 });
 
 const CITIES: Record<string, string> = {
