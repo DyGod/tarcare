@@ -24,7 +24,7 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 - Switching a lint rule off needs a reason beside it. One that silences nothing fails.
 - Never loosen a rule, a type setting or a budget to make a change pass. Ask first.
 
-`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API. The tests of the map run in WebKit too, which every iPhone has.
+`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API. The tests of the map and of the addresses run in WebKit too, which every iPhone has.
 
 ## Where code goes
 
@@ -66,6 +66,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - One `h1` for each page, headings in order, and landmarks: `header`, `nav`, `main`, `footer`.
 - Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. There are no pages for HMO and city pairs.
 - Anything a person may share or come back to has its own address. The exact location never goes in it.
+- What someone chose goes after a `#`, which never reaches a server. Only `src/rules/address.ts` writes and reads that part. It checks everything, because anyone can type it. `e2e/addresses.spec.ts` has one address of each kind, and none is ever taken away.
 
 **CSS**
 
@@ -99,10 +100,10 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types.
 - A report holds only the fields of its form and the time it came. Until it is sent, it stays in that tab's history. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.
-- The HMO someone picked is kept on the phone, and goes only in the body of a request.
+- The HMO someone picked is kept on the phone. It goes only in the body of a request, and after the `#` of the address. One that came with a link is not kept.
 - The last results are kept on the phone too, with the name of the place but not its position. For a position from the phone, the distances and the order are worked out from a point on a grid of about 1 km, because exact distances to a few hospitals give the position away. The nearest ER is still the true one. The terms page lists what is kept and clears it.
-- The place someone chose stays in that tab's history, so that Back and refresh work. A position from the phone does not.
-- Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed.
+- The address of results has the HMO and the name of the place, and so does the state of each step, so that Back and refresh work. The browser keeps both in its own history, also after the tab is closed. So neither ever has a position, also not that of a place that was typed. For the phone they say "here", and where a place is gets looked up again.
+- Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed: its script leaves out what comes after the `#`.
 
 ## Browser support
 
