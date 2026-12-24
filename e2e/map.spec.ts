@@ -1268,7 +1268,11 @@ async function dragBar(page: Page, by: number, isSlow = true) {
   return { drop: () => page.mouse.up(), y };
 }
 const isPageStill = async (page: Page) => {
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const scrolled = await page.evaluate(() => {
+    scrollBy(0, 100);
+    return scrollY;
+  });
+  expect(scrolled).toBe(0);
 };
 
 for (const [width, height] of [

@@ -11,6 +11,11 @@ html:has(.with-map) {
   display: none;
 }
 
+/* What is hidden after the page would otherwise make it higher than the window. */
+.page:has(.with-map) {
+  min-height: 0;
+}
+
 .with-map {
   position: fixed;
   inset: 0;
@@ -105,18 +110,15 @@ html:has(.with-map) {
   gap: var(--gap-small);
   place-self: center;
   margin-inline: 3.25rem;
+  text-align: center;
+}
+
+/* Empty, it stays there unseen, because a screen reader may miss text in a part that just came. */
+.map-says:has(#map-text:not(:empty)) {
   padding: var(--gap-small) var(--inset-act);
   border-radius: var(--round-small);
   background: var(--white);
   box-shadow: var(--lift);
-  text-align: center;
-}
-
-/* Empty, it stays there without a size, because a screen reader may miss text in a part that just
-   came. */
-.map-says:has(#map-text:empty) {
-  padding: 0;
-  box-shadow: none;
 }
 
 /* The pins would be under the message. */
