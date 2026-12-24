@@ -170,6 +170,11 @@ html:has(.with-map) {
   padding-right: 2.5rem;
 }
 
+/* Nothing comes after it here, and it may just fit on the line. */
+.chosen [data-page] {
+  margin: 0;
+}
+
 .chosen .ways {
   margin-top: var(--gap-small);
 }
@@ -206,6 +211,11 @@ html:has(.with-map) {
 /* A small phone has no room for all of it. This comes back with the card closed. */
 @media (width < 48rem) and (height < 44rem) {
   .with-map:has(#chosen:not([hidden])) .asked {
+    display: none;
+  }
+
+  /* Its own card says the rest. */
+  .with-map:not(.up):has(.chosen.er:not([hidden])) .risk :is([data-near], .small-ways) {
     display: none;
   }
 
@@ -412,7 +422,8 @@ html:has(.with-map) {
 }
 
 @media (width < 30rem), (width < 48rem) and (height > 30rem) {
-  /* The nearest ER on its own is a short list that shows all it has, so it needs no bar. */
+  /* The nearest ER on its own is a short list that shows all it has, so it needs no bar. Its card has
+     the same in it. */
   .with-map:not(.map-failed):has(.list.er) {
     grid-template-rows: auto minmax(50%, 1fr) auto minmax(0, auto);
 
@@ -420,6 +431,10 @@ html:has(.with-map) {
       grid-row: 4;
       height: auto;
       max-height: 100%;
+    }
+
+    &:has(#chosen:not([hidden])) .list {
+      display: none;
     }
   }
 

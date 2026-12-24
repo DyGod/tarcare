@@ -1234,9 +1234,38 @@ for (const [width, height] of [
     });
     await openMap(page);
     await settled(page);
+    const { left, right } = await box(risk(page));
+    for (const way of await boxes(risk(page).getByRole("link"))) {
+      expect(way.left).toBeGreaterThan(left);
+      expect(way.right).toBeLessThan(right);
+    }
     await erPin(page).click();
     for (const name of [/^Directions to /, /^Call /])
       await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+  });
+
+for (const [width, height] of [
+  [320, 640],
+  [360, 480],
+] as const)
+  test(`on ${width} by ${height}, the card of the ER alone takes the place of its row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await allowLocation(page, PASIG);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Nearest ER now" }).click();
+    await show(page).click();
+    await isDrawn(page);
+    await settled(page);
+    await erPin(page).click();
+    await expectBoth(page, chosenPin(page));
+    for (const name of [/^Directions to /, /^Call /])
+      await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    await expect(rows(page)).toBeHidden();
+    await page.getByRole("button", { name: "Close this hospital" }).click();
+    await expect(rows(page).getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await expectBoth(page, erPin(page));
   });
 
 test("the credit is never cut off, also with the browser's own text at twice the size", async ({

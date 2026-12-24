@@ -63,6 +63,7 @@
 
 .pin.er b {
   display: grid;
+  flex: 1;
   place-items: center;
   height: 100%;
   min-width: 2.125rem;
