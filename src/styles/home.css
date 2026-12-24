@@ -587,8 +587,8 @@ h3 {
 }
 
 /* With less height, the map and the card of a chosen hospital take all that is left under the nearest
-   ER, so that the buttons of the map are not behind it. */
-@media (width < 48rem) and (30rem <= height < 40rem) {
+   ER, so that the buttons of the map are not behind it. On an even lower screen they do not fit. */
+@media (width < 48rem) and (32rem <= height < 40rem) {
   @container (width >= 16rem) {
     .map:has(#chosen:not([hidden])) {
       grid-template-rows: minmax(7rem, 1fr) auto;

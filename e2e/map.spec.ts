@@ -67,12 +67,13 @@ async function answerTiles(context: BrowserContext) {
       : `${TILES}/planet/{z}/{x}/{y}.pbf`,
   ];
   if (isWebKit)
-    await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
-      const response = await route.fetch();
-      const headers = response.headers();
-      delete headers["content-security-policy"];
-      await route.fulfill({ response, headers });
-    });
+    // From the disk, because asking the server a second time now and then got no answer.
+    await context.route("**/_astro/maplibre-gl-worker*", (route) =>
+      route.fulfill({
+        path: `dist${new URL(route.request().url()).pathname}`,
+        contentType: "text/javascript",
+      }),
+    );
   await context.route(`${TILES}/**`, (route) => {
     const headers = { "Access-Control-Allow-Origin": "*" };
     const url = route.request().url();
