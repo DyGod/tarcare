@@ -72,13 +72,14 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - Colours, spacing, type sizes and shadows come from tokens.
 - Text is sized in `rem`, so it follows the size the person chose in their browser.
 - Start from the phone and add room. Prefer grid, flex and container queries over many breakpoints.
-- Animate only `transform` and `opacity`, and respect `prefers-reduced-motion`.
+- Animate only `transform` and `opacity`, and respect `prefers-reduced-motion`. The drawer over the map is the one exception: its height follows the finger, so that its lower edge stays in place, and nothing outside it has to move.
 - Colour is never the only sign of anything.
 
 **JavaScript**
 
 - Plain TypeScript. No React and no other UI framework.
 - Build elements or set `textContent`. Never pass outside text to `innerHTML`.
+- `drawer.ts` alone says how the drawer over the map stands. It works before the map has loaded.
 - The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, after the tap.
 - Saved data can be missing or old. The page still works without it.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.

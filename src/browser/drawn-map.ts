@@ -27,15 +27,13 @@ import { GIVE_UP_MS } from "./page.ts";
 
 interface Wanted {
   box: HTMLElement;
-  // The credit and the card of the chosen place. They can cover the bottom of the box.
-  foot: HTMLElement;
-  buttons: HTMLElement[];
+  // The part of the box that nothing covers but the buttons of the map, which are in it.
+  free: HTMLElement;
+  tools: HTMLElement;
   at: Point;
   // What it says at that point: "You", or the name of a place.
   you: string;
   pins: Pin[];
-  // Where the part of the screen starts that nothing covers.
-  top: () => number;
   chosen: () => Pin | null;
   choose: (pin: Pin, from: HTMLElement) => void;
 }
@@ -200,7 +198,7 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
 // many times larger than the rest of the site. It fails when nothing but the pins could be shown.
 // Aborting removes the map.
 export async function drawMap(
-  { box, foot, buttons: ours, at, you, pins, top, chosen, choose }: Wanted,
+  { box, free, tools, at, you, pins, chosen, choose }: Wanted,
   signal: AbortSignal,
 ): Promise<Drawn> {
   signal.throwIfAborted();
@@ -222,8 +220,9 @@ export async function drawMap(
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
-  map.addControl(new NavigationControl({ showCompass: false }), "top-right");
-  const zoom = box.querySelector<HTMLElement>(".maplibregl-ctrl-group");
+  map.addControl(new NavigationControl({ showCompass: false }));
+  // With our own buttons. The library still takes it away with the map.
+  tools.append(...box.querySelectorAll(".maplibregl-ctrl-group"));
 
   // The sizes in map.css follow the size of the text, so what is kept free does too.
   const rem = (count: number) =>
@@ -298,20 +297,10 @@ export async function drawMap(
   };
   map.on("zoomend", placeWord);
 
-  // What is free for pins, and the buttons and the credit in and around it.
   const measure = () => {
     const whole = box.getBoundingClientRect();
     const within = (one: Element) => moved(toBox(one), -whole.left, -whole.top);
-    const credit = foot.firstElementChild ?? foot;
-    // The page can have moved the top of the map off a small screen, to show the card.
-    const above = chosen() ? Math.max(0, top() - whole.top) : 0;
-    const room = {
-      left: 0,
-      top: above < whole.height ? above : 0,
-      right: whole.width,
-      bottom: Math.min(whole.height, within(foot).top),
-    };
-    return { room, taken: [...ours, ...(zoom ? [zoom] : []), credit].map(within) };
+    return { room: within(free), taken: [...tools.children].map(within) };
   };
   const isClear = (pin: Pin) => {
     const { room, taken } = measure();
@@ -356,9 +345,9 @@ export async function drawMap(
       around = most.place;
       const { left, right, top: over, bottom } = markOf(most).covers;
       view = look(around, () => [markOf(most)]) ?? {
-        // It does not fit either, so its middle goes in the middle of what is free.
+        // It does not fit either, so its middle goes in the middle of what is free beside the buttons.
         zoom: map.getZoom(),
-        x: (room.left + room.right - left - right) / 2,
+        x: (room.left + Math.min(...taken.map((one) => one.left)) - left - right) / 2,
         y: (room.top + room.bottom - over - bottom) / 2,
         blocked: 0,
       };

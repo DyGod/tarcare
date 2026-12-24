@@ -2,6 +2,7 @@ import type { Point } from "../rules/distance.ts";
 import type { NearbyPlace } from "../rules/nearby.ts";
 import type { Pin } from "../rules/pins.ts";
 import type { Drawn } from "./drawn-map.ts";
+import { bringToTop, prepareDrawer, rowInView, setDrawer } from "./drawer.ts";
 import { find, keepClear, settle, SLOW_MS } from "./page.ts";
 
 // The part of the map that is there before the library: its frame, its messages and the choice.
@@ -9,15 +10,17 @@ const page = find("main", HTMLElement);
 const offer = find("#to-map", HTMLElement);
 const open = find("#show-map", HTMLButtonElement);
 const panel = find("#map", HTMLElement);
+const free = find("#map-free", HTMLElement);
 const text = find("#map-text", HTMLElement);
 const again = find("#map-again", HTMLButtonElement);
 const close = find("#map-close", HTMLButtonElement);
 const me = find("#map-me", HTMLButtonElement);
 const card = find("#chosen", HTMLElement);
+const closer = find("#closer", HTMLElement);
 const list = find("#places", HTMLElement);
-const stay = find("#stay", HTMLElement);
+const drawer = find("#results", HTMLElement);
 // Before anything is scrolled to, because a change of size is only noticed later.
-const measure = keepClear(panel, "--map");
+const measure = keepClear(find("#stay", HTMLElement));
 
 // For what comes from us: about 420 KB. drawMap() has its own limit for the map's server.
 const LIBRARY_MS = 60_000;
@@ -29,68 +32,18 @@ export interface Wanted {
   pins: Pin[];
   card: (place: NearbyPlace) => Node;
 }
-// What the history keeps of the chosen place: its number, which is public, and how far down the screen
-// its row is, so that Back and refresh show it again. Null when it has no row to go back to.
-export interface Choice {
-  place: number;
-  top: number | null;
-}
 let wanted: Wanted | null = null;
 let drawing = new AbortController();
 let drawn: Drawn | null = null;
 let chosen: Pin | null = null;
 // The pin or the row it was chosen with, which gets the focus back.
 let chosenWith: HTMLElement | null = null;
-let chosenTop: number | null = null;
-// How far down the page was before the map opened, and right after.
-let scrolled = { before: 0, after: 0 };
+// How far down the page was before the map opened.
+let before = 0;
 
 const rows = () => [...list.querySelectorAll("li")];
 const rowOf = (pin: Pin | null) => (pin?.number ? rows()[pin.number - 1] : undefined);
-const isBeside = () => panel.getBoundingClientRect().right <= list.getBoundingClientRect().left;
-// On a small screen the map goes by with the page, and the card stands under it.
-const goesBy = () => !isBeside() && getComputedStyle(panel).position === "relative";
-// Under what stays at the top of the screen, if that is there.
-const top = () => Math.max(0, isBeside() ? 0 : stay.getBoundingClientRect().bottom);
-const topOf = (one: Element) => one.getBoundingClientRect().top;
 const headingOf = (within: Element) => find("h3", HTMLElement, within);
-
-// On a small screen, choosing a row leaves it for the card. This goes back to it.
-function toChosenRow() {
-  const row = rowOf(chosen);
-  if (!row || chosenTop === null || !goesBy()) return;
-  card.hidden = true;
-  scrollBy(0, topOf(row) - chosenTop);
-  row.scrollIntoView({ block: "nearest" });
-}
-
-// Makes a change that moves the rows, and then puts the one where the person is back in its place:
-// the chosen one, or else the first in view. The styles keep a row clear of a map that is above it.
-function inPlace(change: () => void) {
-  toChosenRow();
-  const above = [stay, panel].map((one) => one.getBoundingClientRect());
-  const start = list.getBoundingClientRect().left;
-  // What stands beside the list covers none of it.
-  const covered = Math.max(0, ...above.map(({ right, bottom }) => (right > start ? bottom : 0)));
-  const inView = rows().filter((row) => topOf(row) >= covered && topOf(row) < innerHeight);
-  const picked = rowOf(chosen);
-  const row = picked && inView.includes(picked) ? picked : (inView[0] ?? picked);
-  const before = row ? topOf(row) : 0;
-  change();
-  measure();
-  settle();
-  if (!row) return null;
-  scrollBy(0, topOf(row) - before);
-  // Only the chosen one moves for its buttons. The others stay where they are, as long as they show.
-  (row === picked ? row : headingOf(row)).scrollIntoView({ block: "nearest" });
-  return row;
-}
-
-// Where the map goes by with the page, the card stands under it, and both must be seen.
-function showChosen() {
-  if (!goesBy()) rowOf(chosen)?.scrollIntoView({ block: "nearest" });
-  else card.scrollIntoView({ block: card.offsetHeight < innerHeight ? "end" : "start" });
-}
 
 function setChosen(pin: Pin | null) {
   chosen = pin;
@@ -107,20 +60,17 @@ function setChosen(pin: Pin | null) {
   }
   card.classList.toggle("er", Boolean(pin?.isEr));
   card.hidden = !pin;
-  measure();
+  setDrawer(false);
   drawn?.mark();
 }
 
-let keep: (choice: Choice | null) => void;
+// The history keeps only the number of the chosen place, which is public.
+let keep: (place: number | null) => void;
 
 function choose(pin: Pin, from: HTMLElement) {
-  const row = rowOf(pin);
-  const before = row?.contains(from) ? topOf(row) : null;
   chosenWith = from;
   setChosen(pin);
-  showChosen();
-  chosenTop = row && !goesBy() ? topOf(row) : before;
-  keep({ place: pin.place.id, top: chosenTop });
+  keep(pin.place.id);
   drawn?.frame("slide");
   headingOf(card).focus({ preventScroll: true });
   // The card can stand where the pin or the row was.
@@ -128,23 +78,18 @@ function choose(pin: Pin, from: HTMLElement) {
 }
 
 function unchoose() {
-  toChosenRow();
   setChosen(null);
-  // The card may have pushed the buttons of the map behind what stays above it.
-  if (goesBy() && chosenTop === null) panel.scrollIntoView({ block: "nearest" });
   keep(null);
-  chosenWith?.focus({ preventScroll: true });
+  // The list goes to a row that is out of view. The map must not move for a pin.
+  chosenWith?.focus({ preventScroll: !list.contains(chosenWith) });
 }
 
-function chooseAgain({ place, top }: Choice) {
+function chooseAgain(place: number) {
   const pin = wanted?.pins.find((one) => one.place.id === place);
   if (!pin) return;
   const row = rowOf(pin);
   chosenWith = row ? find(".num", HTMLButtonElement, row) : null;
-  chosenTop = top;
   setChosen(pin);
-  if (row && top !== null && !goesBy()) scrollBy(0, topOf(row) - top);
-  showChosen();
 }
 
 // The rows then have their own buttons again, so nothing needs to be chosen.
@@ -155,12 +100,13 @@ function fail() {
   const lost = card.contains(focused)
     ? (rowOf(chosen) ?? panel)
     : rows().find((row) => row.contains(focused));
-  inPlace(() => {
-    setChosen(null);
-    page.classList.add("map-failed");
-    text.textContent = "The map did not load. The list still works.";
-    again.hidden = false;
-  });
+  const row = rowInView();
+  page.classList.add("map-failed");
+  text.textContent = "The map did not load. The list still works.";
+  again.hidden = false;
+  setChosen(null);
+  if (row) bringToTop(row);
+  settle();
   // What had the focus is gone.
   if (lost) (lost === panel ? panel : headingOf(lost)).focus({ preventScroll: true });
 }
@@ -168,13 +114,10 @@ function fail() {
 async function draw({ at, you, pins }: Wanted) {
   const mine = (drawing = new AbortController());
   const { signal } = mine;
-  const start = () => {
-    page.classList.remove("map-failed");
-    again.hidden = true;
-    text.textContent = "Loading the map";
-  };
-  if (page.classList.contains("map-failed")) inPlace(start);
-  else start();
+  page.classList.remove("map-failed");
+  again.hidden = true;
+  text.textContent = "Loading the map";
+  setDrawer(false);
   const slow = setTimeout(() => {
     text.textContent = "Still loading the map. The list works without it.";
   }, SLOW_MS);
@@ -185,15 +128,13 @@ async function draw({ at, you, pins }: Wanted) {
     const { prepare, drawMap } = await import("./drawn-map.ts");
     await prepare();
     clearTimeout(limit);
-    const [box, foot] = [find("#map-box", HTMLElement), find(".map-foot", HTMLElement)];
     const on = {
-      box,
-      foot,
-      buttons: [close, me],
+      box: find("#map-box", HTMLElement),
+      free,
+      tools: find("#map-tools", HTMLElement),
       at,
       you,
       pins,
-      top,
       chosen: () => chosen,
       choose,
     };
@@ -220,12 +161,14 @@ async function draw({ at, you, pins }: Wanted) {
   }
 }
 
-export function openMap(next: Wanted, choice: Choice | null) {
+export function openMap(next: Wanted, choice: number | null) {
   wanted = next;
-  const before = scrollY;
+  before = scrollY;
   page.classList.add("with-map");
   offer.hidden = true;
   panel.hidden = false;
+  // Nothing of the page is above the list now, so it goes in the list.
+  if (!drawer.contains(closer)) list.before(closer);
   for (const [i, row] of rows().entries()) {
     const button = find(".num", HTMLButtonElement, row);
     const pin = next.pins[i];
@@ -236,54 +179,44 @@ export function openMap(next: Wanted, choice: Choice | null) {
       choose(pin, button);
     };
   }
-  measure();
-  // On a phone, the nearest ER stays in view above the map, as far as all of the map fits too.
-  if (!isBeside())
-    (getComputedStyle(stay).position === "sticky"
-      ? page
-      : find("#risk", HTMLElement)
-    ).scrollIntoView();
-  panel.scrollIntoView({ block: "nearest" });
-  scrolled = { before, after: scrollY };
-  if (choice) chooseAgain(choice);
+  void draw(next);
+  if (choice !== null) chooseAgain(choice);
   settle();
   (chosen ? headingOf(card) : panel).focus({ preventScroll: true });
-  void draw(next);
 }
 
 // Leaves the person at the place in the list where they are.
 export function closeMap() {
   if (!wanted) return;
-  const { before, after } = scrolled;
-  const isUntouched = !rowOf(chosen) && scrollY === after;
+  const row = rowInView();
   wanted = null;
   drawing.abort();
   drawn = null;
-  const row = inPlace(() => {
-    setChosen(null);
-    page.classList.remove("with-map", "map-failed");
-    panel.hidden = true;
-    offer.hidden = false;
-  });
-  if (isUntouched) scrollTo(0, before);
-  (isUntouched || !row ? open : headingOf(row)).focus({ preventScroll: true });
+  page.classList.remove("with-map", "map-failed");
+  panel.hidden = true;
+  offer.hidden = false;
+  if (list.previousElementSibling === closer) panel.before(closer);
+  setChosen(null);
+  measure();
+  settle();
+  if (row) row.scrollIntoView();
+  else scrollTo(0, before);
+  (row ? headingOf(row) : open).focus({ preventScroll: true });
 }
 
 export function prepareMap(on: {
   open: () => void;
   close: () => void;
-  keep: (choice: Choice | null) => void;
+  keep: (place: number | null) => void;
 }) {
   keep = on.keep;
+  prepareDrawer();
   open.addEventListener("click", on.open);
   close.addEventListener("click", on.close);
   me.addEventListener("click", () => {
     drawn?.frame("slide");
   });
   find("#unchoose", HTMLButtonElement).addEventListener("click", unchoose);
-  matchMedia("(orientation: landscape)").addEventListener("change", () => {
-    if (chosen) showChosen();
-  });
   again.addEventListener("click", () => {
     if (!wanted) return;
     void draw(wanted);

@@ -1,4 +1,4 @@
-/* Comes with the map library, after a tap. The frame around the map is in home.css. */
+/* Comes with the map library, after a tap. What lies on the map is in open-map.css. */
 @import url("maplibre-gl/dist/maplibre-gl.css");
 
 .maplibregl-map {
@@ -10,16 +10,13 @@
   isolation: isolate;
 }
 
-/* Under our own two buttons. */
-.maplibregl-ctrl-top-right .maplibregl-ctrl {
-  margin: 3.75rem var(--gap-small) 0 0;
+.maplibregl-ctrl-group {
+  display: flex;
   border-radius: var(--round-small);
-  box-shadow: var(--lift);
 }
 
-/* Side by side, because a small map has no height to spare. */
-.maplibregl-ctrl-top-right .maplibregl-ctrl-group {
-  display: flex;
+.maplibregl-ctrl-group:not(:empty) {
+  box-shadow: var(--lift);
 }
 
 .maplibregl-ctrl-group button {

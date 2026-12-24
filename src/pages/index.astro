@@ -9,6 +9,7 @@ import Ways from "../components/Ways.astro";
 import Tarsier from "../components/tarsier.svg";
 import { HMOS } from "../rules/hmos.ts";
 import "../styles/home.css";
+import "../styles/open-map.css";
 import "../styles/sheets.css";
 
 const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20near%20me";
@@ -62,17 +63,21 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </div>
       <section class="map" id="map" aria-label="Map of hospitals" tabindex="-1" hidden>
         <div id="map-box"></div>
-        <button type="button" class="close" id="map-close" aria-label="Close map">
-          <Icon name="close" size={24} />
-        </button>
-        <button type="button" class="close" id="map-me" aria-label="Show me on the map">
-          <Icon name="here" size={26} />
-        </button>
-        <div class="map-says">
-          <p id="map-text" role="status"></p>
-          <button type="button" class="act" id="map-again" hidden>Try again</button>
+        <div class="map-free" id="map-free">
+          <div class="map-says">
+            <p id="map-text" role="status"></p>
+            <button type="button" class="act" id="map-again" hidden>Try again</button>
+          </div>
+          <div class="map-tools" id="map-tools">
+            <button type="button" class="close" id="map-me" aria-label="Show me on the map">
+              <Icon name="here" size={26} />
+            </button>
+            <button type="button" class="close" id="map-close" aria-label="Close map">
+              <Icon name="close" size={24} />
+            </button>
+          </div>
         </div>
-        <div class="map-foot">
+        <div class="map-foot" id="map-foot">
           <p class="small">
             © <a class="tap" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
             © <a class="tap" href="https://openmaptiles.org/">OpenMapTiles</a>{" "}
@@ -159,24 +164,29 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
     </section>
 
     <section class="list" id="results" aria-labelledby="results-title" hidden>
-      <div class="title" id="results-top">
-        <div>
-          <h2 id="results-title" tabindex="-1">Near you</h2>
-          <p id="results-note" hidden></p>
+      <button type="button" class="pull" id="pull" aria-expanded="false">
+        <span></span><Icon name="drop" size={24} />
+      </button>
+      <div class="inside" id="inside">
+        <div class="title" id="results-top">
+          <div>
+            <h2 id="results-title" tabindex="-1">Near you</h2>
+            <p id="results-note" hidden></p>
+          </div>
+          <div class="to-map" id="to-map">
+            <button type="button" class="act" id="show-map"><Icon name="map" size={26} />Show map</button>
+            <p class="small">The map is from OpenFreeMap. It can see which area you look at.</p>
+          </div>
         </div>
-        <div class="to-map" id="to-map">
-          <button type="button" class="act" id="show-map"><Icon name="map" size={26} />Show map</button>
-          <p class="small">The map is from OpenFreeMap. It can see which area you look at.</p>
-        </div>
+        <ol id="places"></ol>
+        <p class="small">
+          Some hospitals are still missing from our list. Distances are in a straight line.{" "}
+          <span id="about-hmo">
+            <span id="more-may">Other hospitals may list your HMO too.</span>{" "}
+            A plan can still exclude a hospital, so call before you go.
+          </span>
+        </p>
       </div>
-      <ol id="places"></ol>
-      <p class="small">
-        Some hospitals are still missing from our list. Distances are in a straight line.{" "}
-        <span id="about-hmo">
-          <span id="more-may">Other hospitals may list your HMO too.</span>{" "}
-          A plan can still exclude a hospital, so call before you go.
-        </span>
-      </p>
     </section>
   </main>
   <Fragment slot="after">

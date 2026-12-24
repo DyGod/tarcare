@@ -66,7 +66,7 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   height: 2.375rem;
 }
 
-/* What was asked, the nearest ER and other notices. The map goes under them. See map.ts. */
+/* What was asked, the nearest ER and other notices. */
 .side {
   /* Its parts are parts of the page, so that the first can stay while all the rest goes by. */
   display: contents;
@@ -278,12 +278,12 @@ footer * {
   container-type: inline-size;
 }
 
-.list > .title:not(.unseen),
-.list > .small {
+.inside > .title:not(.unseen),
+.inside > .small {
   padding: var(--gap-big) var(--inset);
 }
 
-.list > .title {
+.inside > .title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -307,7 +307,7 @@ footer * {
   width: auto;
 }
 
-.list > .to-map {
+.inside > .to-map {
   padding: var(--gap) var(--inset);
   border-top: 1px solid var(--rule);
 }
@@ -327,8 +327,8 @@ footer * {
   border-top: 0;
 }
 
-.list > .notice,
-.list > .small {
+.inside > .notice,
+.inside > .small {
   border-top: 1px solid var(--rule);
 }
 
@@ -344,6 +344,8 @@ h3 {
   margin-top: 0.25rem;
   color: var(--soft);
   text-wrap: wrap;
+  /* With large text, the longest name of a town does not fit beside the number of its row. */
+  overflow-wrap: anywhere;
 }
 
 .meta > span {
@@ -364,236 +366,6 @@ h3 {
 .meta small {
   flex-basis: 100%;
   font-size: var(--text-small);
-}
-
-/* The frame of the map. What is in it comes later, with its own styles: map.css. On a small screen,
-   or with large text, it goes by with the page, and the card of a chosen hospital stands under it. */
-.map {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-  margin-inline: calc(-1 * var(--gap));
-  background: var(--map-land);
-}
-
-#map-box {
-  grid-area: 1 / 1;
-  /* The buttons fit, and on most screens the card does too. */
-  height: max(50svh, 10rem);
-}
-
-#map-close,
-#map-me {
-  position: absolute;
-  z-index: 1;
-  top: var(--gap-small);
-  right: var(--gap-small);
-  margin: 0;
-  border-radius: var(--round-small);
-  background: var(--white);
-  box-shadow: var(--lift);
-}
-
-.map .act {
-  min-height: 2.75rem;
-  font-size: var(--text-body);
-}
-
-#map-me {
-  right: 3.75rem;
-}
-
-.map-says {
-  z-index: 1;
-  display: grid;
-  grid-area: 1 / 1;
-  gap: var(--gap-small);
-  place-self: center;
-  padding: var(--gap) 4rem;
-  text-align: center;
-}
-
-/* Empty, it stays there without a size, because a screen reader may miss text in a part that just
-   came. */
-.map-says:has(#map-text:empty) {
-  padding: 0;
-}
-
-/* The pins would be under the message. */
-.map:has(#map-text:not(:empty)) :is(#map-box, #map-me) {
-  visibility: hidden;
-}
-
-.map-foot {
-  z-index: 1;
-  grid-area: 2 / 1;
-}
-
-.map-foot > .small {
-  width: fit-content;
-  padding: 0 var(--gap-small);
-  background: var(--white);
-}
-
-.chosen {
-  position: relative;
-  max-width: 26rem;
-  margin: var(--gap-small);
-  padding: var(--gap) var(--inset-act);
-  border-radius: var(--round-small);
-  background: var(--mint);
-  box-shadow: var(--lift);
-}
-
-.chosen h3 {
-  padding-right: 2.5rem;
-}
-
-.chosen .ways {
-  margin-top: var(--gap-small);
-}
-
-/* The row has this too, once the map is closed. */
-.chosen [data-report] {
-  display: none;
-}
-
-.chosen .close {
-  position: absolute;
-  top: 0;
-  right: 0;
-  margin: 0;
-}
-
-.with-map > .list {
-  overflow: clip;
-}
-
-.with-map > .list > .title {
-  padding-block: var(--gap);
-}
-
-.with-map #results-title {
-  font-size: var(--text-brand);
-}
-
-.num {
-  display: none;
-}
-
-/* Short rows, so that more of them stand beside their pins. Choosing one shows the rest of it. */
-.with-map:not(.map-failed) {
-  #places li {
-    position: relative;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    padding-block: var(--gap-small);
-  }
-
-  #places .ways {
-    display: none;
-  }
-
-  /* The nearest ER on its own keeps its buttons, above the one that is all of the row. */
-  .er #places .ways {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    grid-column: 1 / -1;
-  }
-
-  #places small {
-    display: none;
-  }
-
-  .num:not(:empty) {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    border: 2px solid var(--plum);
-    border-radius: 1rem 1rem 1rem 0.25rem;
-    background: var(--white);
-    font-size: var(--text-small);
-    font-weight: 800;
-  }
-
-  /* All of the row is the button. */
-  #places .num::after {
-    position: absolute;
-    inset: 0;
-    content: "";
-  }
-
-  .chosen li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 var(--gap-small);
-  }
-
-  .chosen .ways {
-    grid-column: 1 / -1;
-  }
-
-  .num[aria-current="true"],
-  .chosen .num {
-    background: var(--plum);
-    color: var(--white);
-  }
-
-  .chosen .num.er {
-    border-color: var(--red);
-    border-radius: 0.5rem;
-    background: var(--red);
-  }
-
-  #places li:has(.num[aria-current="true"]) {
-    background: var(--mint);
-  }
-}
-
-/* Neither the soft colour nor red can be read on mint. */
-.chosen :is(.meta, .er-mark, small),
-.num[aria-current="true"] ~ * :is(.meta, .er-mark) {
-  color: var(--plum);
-}
-
-/* With room, the map stays on screen while the list goes by under it, and the card stands on it. */
-@media (width >= 48rem), (width >= 36rem) and (height <= 30rem), (height >= 40rem) {
-  @container (width >= 16rem) {
-    #map-box {
-      grid-row: 1 / -1;
-      height: auto;
-    }
-
-    .map {
-      position: sticky;
-      /* A map with a card that is too tall for what is left keeps its end on screen, for the buttons. */
-      top: min(var(--stay, 0px), 100svh - var(--map, 0px));
-      /* Above the tallest card there is still room for the buttons, the person and a pin. */
-      grid-template-rows: minmax(8rem, 1fr) auto;
-      /* The list keeps a good part of what is left under the nearest ER. */
-      min-height: min(50svh, (100svh - var(--stay, 0px)) * 0.6);
-    }
-  }
-}
-
-/* With less height, the map and the card of a chosen hospital take all that is left under the nearest
-   ER, so that the buttons of the map are not behind it. On an even lower screen they do not fit. */
-@media (width < 48rem) and (32rem <= height < 40rem) {
-  @container (width >= 16rem) {
-    .map:has(#chosen:not([hidden])) {
-      grid-template-rows: minmax(7rem, 1fr) auto;
-      min-height: calc(100svh - var(--stay, 0px));
-    }
-
-    .map:has(#chosen:not([hidden])) #map-box {
-      grid-row: 1 / -1;
-      height: auto;
-    }
-  }
 }
 
 /* With room, the buttons stand beside the name, so that more hospitals fit. */
@@ -720,110 +492,6 @@ h3 {
   }
 }
 
-/* What the keyboard or a tap scrolls to must not end up behind the map. */
-@media (width < 48rem) and (height > 30rem), (width < 36rem) {
-  .with-map > .list *,
-  .with-map ~ footer * {
-    scroll-margin-top: calc(var(--stay, 0px) + var(--map, 0px) + var(--gap));
-  }
-}
-
-/* The list and the map side by side. Without much height, what was asked and the ER are above both. */
-@media (width >= 48rem), (width >= 36rem) and (height <= 30rem) {
-  main.with-map {
-    display: grid;
-    grid-template: auto / minmax(0, 1fr) minmax(0, 20rem);
-    gap: var(--gap-small) var(--gap-big);
-    align-items: start;
-  }
-
-  .with-map .side {
-    container-type: normal;
-    display: contents;
-  }
-
-  .with-map .side > * {
-    margin-bottom: 0;
-  }
-
-  .with-map .side > :not(.map) {
-    grid-column: 1 / -1;
-  }
-
-  .with-map .map {
-    top: calc(var(--stay, 0px) + var(--gap-small));
-    height: min(30rem, 100svh - var(--stay, 0px) - 2 * var(--gap-small));
-    /* The card can take nearly all of a phone on its side. Its buttons matter most. */
-    grid-template-rows: minmax(0, 1fr) auto;
-    min-height: 0;
-    margin: 0;
-    overflow: hidden;
-    border-radius: var(--round);
-    box-shadow: var(--lift);
-  }
-
-  .with-map > .list * {
-    scroll-margin-block: calc(var(--stay, 0px) + var(--gap)) var(--gap);
-  }
-}
-
-/* On a small phone on its side, the card needs the width to leave some of the map. */
-@media (36rem <= width < 48rem) and (height <= 30rem) {
-  main.with-map {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
-  }
-}
-
-/* At the end of the page, its foot would push the top of the map behind what stays above it. */
-@media (width >= 48rem) and (30rem < height < 40rem) {
-  .with-map .map {
-    height: max(20.5rem, 100svh - var(--stay, 0px) - 7rem);
-  }
-}
-
-@media (width >= 48rem) and (height >= 40rem) {
-  .with-map .side {
-    position: sticky;
-    container-type: inline-size;
-    top: var(--gap);
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-small);
-    /* All of it is on screen under the name of the site, and above the foot of the page. */
-    min-height: calc(100svh - 8rem);
-    margin: 0;
-  }
-
-  /* All of the column stays already. */
-  .with-map .stay {
-    position: static;
-    margin: 0;
-    padding: 0;
-    background: none;
-  }
-
-  .with-map .map {
-    position: relative;
-    top: 0;
-    flex: 1;
-    height: auto;
-    min-height: 16rem;
-  }
-}
-
-/* The message stays on screen, also for someone who is down the list. */
-.map-failed .side .map {
-  position: sticky;
-  top: var(--stay, 0px);
-  flex: none;
-  height: auto;
-  min-height: 0;
-}
-
-.map-failed :is(#map-box, .map-foot) {
-  display: none;
-}
-
 /* A phone on its side is wide too, and has no height to spare. */
 @media (height <= 30rem) {
   .perch {
@@ -836,22 +504,14 @@ h3 {
 }
 
 @media (width >= 64rem) {
-  main {
-    --list: 42rem;
-  }
-
-  .with-map {
-    --list: 28rem;
-  }
-
-  main:not(:has(#start:not([hidden]))) {
+  main:not(.with-map, :has(#start:not([hidden]))) {
     display: grid;
-    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, var(--list));
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 42rem);
     column-gap: var(--gap-big);
     align-items: start;
   }
 
-  .side {
+  main:not(.with-map) > .side {
     position: sticky;
     container-type: inline-size;
     top: var(--gap);
@@ -876,44 +536,39 @@ h3 {
  * On a list without a match, the tarsier only takes height that is there: what the buttons under the
  * nearest ER took before they stood beside it, and some of the room around the title.
  */
-main.no-match > .perch {
+main.no-match:not(.with-map) > .perch {
   width: 3.5rem;
   margin: 0 var(--gap-big) -2px auto;
   pointer-events: none;
 }
 
-.no-match > .list > .title {
+.no-match .inside > .title {
   padding-block: var(--gap);
 }
 
 @media (width < 48rem) {
-  main.no-match > .perch {
+  main.no-match:not(.with-map) > .perch {
     width: 4rem;
   }
 
-  main.no-match:has(.small-ways:not([hidden])) > .perch {
+  main.no-match:not(.with-map):has(.small-ways:not([hidden])) > .perch {
     width: 8.5rem;
   }
 }
 
-/* The map or the nearest ER is right above the list then. */
-main.no-match.with-map > .perch {
-  display: none;
-}
-
 @container (width < 16rem) {
-  main.no-match > .perch {
+  main.no-match:not(.with-map) > .perch {
     display: none;
   }
 }
 
 /* A list that starts at the top has room above it, beside the name of the site. */
 @media (width >= 64rem) and (height >= 40rem) {
-  main.no-match {
+  main.no-match:not(.with-map) {
     position: relative;
   }
 
-  main.no-match > .perch {
+  main.no-match:not(.with-map) > .perch {
     position: absolute;
     top: calc(2px - 3.5rem);
     right: var(--gap-big);
