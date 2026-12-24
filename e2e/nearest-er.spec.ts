@@ -95,6 +95,14 @@ test("marks the nearest ER in the list when it is there, also when nothing is li
   await expect(pin(page)).toContainText(/Notre Dame De Chartres Hospital, \d+\sm, marked ER/i);
   await expect(pin(page).getByRole("link")).toHaveCount(0);
   await expectSound(page);
+
+  // On the map, the rows have no buttons.
+  await page.getByRole("button", { name: "Show map" }).click();
+  await expect(pin(page).getByRole("link", { name: /^Directions to Notre Dame/ })).toBeVisible();
+  await expect(pin(page).getByRole("link", { name: /^Call Notre Dame/ })).toBeVisible();
+  await expect(pin(page).getByText("marked ER")).toBeHidden();
+  await page.getByRole("button", { name: "Close map" }).click();
+  await expect(pin(page).getByRole("link")).toHaveCount(0);
 });
 
 test("keeps the ER's buttons on top when the ER is further down the list", async ({ page }) => {

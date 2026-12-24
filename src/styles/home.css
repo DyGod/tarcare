@@ -227,6 +227,12 @@ footer * {
   border-radius: 0.75rem;
 }
 
+/* As the first of the list, the nearest ER has its buttons right below. On the map no row has any. */
+main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
+.with-map:not(.map-failed) .in-list {
+  display: none;
+}
+
 /* The buttons go under the text when a line would have no room for a word. */
 #risk-text {
   flex: 1 1 7.5rem;
@@ -575,7 +581,7 @@ main.no-match:not(.with-map) > .perch {
     width: 4rem;
   }
 
-  main.no-match:not(.with-map):has(.small-ways:not([hidden])) > .perch {
+  main.no-match:not(.with-map):has(.risk:not(.first)) > .perch {
     width: 8.5rem;
   }
 }

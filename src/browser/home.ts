@@ -260,11 +260,14 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const { er, infirmary } = shown.answer;
   const pinned = isPinned(er, places);
   fillWays(riskBox, er);
-  find(".small-ways", HTMLElement, riskBox).hidden = !pinned;
+  riskBox.classList.toggle("first", !pinned);
+  find(".small-ways", HTMLElement, riskBox).hidden = !shown.hmo;
+  find(".in-list", HTMLElement, riskBox).textContent =
+    shown.hmo && !pinned ? ", marked ER in the list." : "";
   find("[data-phone]", HTMLElement, riskBox).textContent = (pinned && er.phone?.show) || "";
   // On its own, the ER comes straight after the advice, so its name is not said twice.
   find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
-    ? `${nameAndKm(er, shown)}${pinned ? "" : ", marked ER in the list"}.`
+    ? `${nameAndKm(er, shown)}${pinned ? "." : ""}`
     : "";
   if (shown.hmo) savedBox.after(closerBox);
   else list.after(closerBox);
