@@ -39,13 +39,15 @@ import {
 } from "./page.ts";
 import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
-import { closeHmos, openHmos, prepareHmos } from "./which.ts";
+import { closeHmos, noteHmos, openHmos, prepareHmos } from "./which.ts";
 
 // What an address names, until we have looked up its real name. `typed` stands in for that.
 interface Unnamed {
   typed: string;
   slug: string;
   others?: true;
+  // Why it has none. It is then no answer, and the page asks for another.
+  status?: "unknown" | "shared";
 }
 
 // Where the person is in the page, and their two answers. It is kept in the browser's history, so Back
@@ -82,6 +84,11 @@ let now: Step = {
   choice: null,
 };
 
+const isUnnamed = (value: unknown): value is Unnamed =>
+  isObject(value) && typeof value.typed === "string" && typeof value.slug === "string";
+const statusOf = (spot: Step["spot"]) => (isUnnamed(spot) ? spot.status : undefined);
+const UNKNOWN_PLACE = "We do not know the place in this link.";
+
 const addressOf = ({ step, hmo, spot, er, map, choice }: Step) => {
   const { pathname } = location;
   if (step !== "near" || !spot) return pathname;
@@ -96,9 +103,6 @@ function mark(change: Partial<Step>, how: "pushState" | "replaceState") {
   now = { ...now, ...change };
   history[how](now, "", addressOf(now));
 }
-
-const isUnnamed = (value: unknown): value is Unnamed =>
-  isObject(value) && typeof value.typed === "string" && typeof value.slug === "string";
 
 function readStep(state: unknown): Step | null {
   if (!isObject(state)) return null;
@@ -204,14 +208,29 @@ const drawCard = (within: Element, hmo: Hmo | null) => {
   find("use", SVGUseElement, within).setAttribute("href", `#card-${hmo?.main ? hmo.id : "other"}`);
 };
 
+function sayLinked(hmo: Hmo | null, isOther: boolean) {
+  const { spot } = now;
+  const status = statusOf(spot);
+  const isUnknown = now.linked && !now.er && !hmo;
+  if (isUnknown && status === "unknown") return "We do not know the HMO or the place in this link.";
+  return [
+    status === "unknown" && UNKNOWN_PLACE,
+    status === "shared" && isUnnamed(spot) && `Several places are called ${spot.typed}.`,
+    isUnknown && "We do not know the HMO in this link.",
+    isOther && hmo && `This link is for ${hmo.name}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function fillLinked() {
   const hmo = hmoOf(now.hmo);
   const own = hmoOf(savedHmo());
-  linkBox.hidden = !now.linked || now.er || (hmo !== null && (!own || own === hmo));
-  find("#linked-text", HTMLElement).textContent = hmo
-    ? `This link is for ${hmo.name}`
-    : "We do not know the HMO in this link.";
-  useSaved.hidden = !own;
+  const isOther = now.linked && !now.er && own !== null && own !== hmo;
+  const said = sayLinked(hmo, isOther);
+  linkBox.hidden = !said;
+  find("#linked-text", HTMLElement).textContent = said;
+  useSaved.hidden = !isOther;
   useSaved.textContent = `Use ${own?.name ?? ""}`;
 }
 
@@ -226,9 +245,17 @@ function fillForm() {
     return field;
   };
   drawCard(fill("#my-hmo", hmo?.name), hmo);
-  const { spot } = now;
-  const place = spot && nearOf(spot).replace(/^the hospital/, "The hospital");
-  fill("#my-place", spot === "here" ? "My location" : place);
+  fill("#my-place", placeOf(now.spot));
+}
+
+// Never the words of a link, which anyone can write.
+function placeOf(spot: Step["spot"]) {
+  if (!spot || statusOf(spot)) return null;
+  if (spot === "here") return "My location";
+  if (!isUnnamed(spot)) return spot.name;
+  return numberIn(spot.slug) === null
+    ? "The place in this link"
+    : spot.typed.replace(/^the/, "The");
 }
 
 function fillWays(within: ParentNode, place: NearbyPlace) {
@@ -358,8 +385,8 @@ function showAnswer(shown: Shown) {
   find("#more-may", HTMLElement).hidden = isUnlisted;
   fillNotices(shown, places);
   fillLinked();
-  // Saved results for another HMO already say what was asked for.
-  if (last && last.hmo !== now.hmo) linkBox.hidden = true;
+  // Saved results already say it when something else was asked for.
+  if (last && (now.step !== "near" || last.hmo !== now.hmo)) linkBox.hidden = true;
   list.before(linkBox);
   screens.results.classList.toggle("er", !hmo);
   list.replaceChildren(...places.map((place) => rowFor(place, shown)));
@@ -437,6 +464,40 @@ function toNamed({ name, area, slug, lat, lon }: Spot) {
   return { name, area, slug };
 }
 
+// Its real name, or why it has none.
+async function lookUp(spot: Exclude<Named, "here"> | Unnamed): Promise<Named | Unnamed> {
+  const { slug, others } = spot;
+  const answer = await ask("/api/places", { slug }, isSpotsAnswer);
+  const [found] = answer.spots;
+  const named = found
+    ? toNamed(found)
+    : {
+        typed: nearOf(spot),
+        slug,
+        status: answer.named ? ("shared" as const) : ("unknown" as const),
+      };
+  return { ...named, ...(others && { others }) };
+}
+
+// Before there is an HMO to search for, a link can already have a place that we do not know.
+async function nameSpot() {
+  const { spot, step } = now;
+  if (step === "near" || step === "last" || !isUnnamed(spot) || spot.status) return;
+  let named: Named | Unnamed;
+  try {
+    named = await lookUp(spot);
+  } catch {
+    // The search looks for it again, and says what is wrong.
+    return;
+  }
+  if (now.spot !== spot || now.step === "near" || now.step === "last") return;
+  mark({ spot: named }, "replaceState");
+  fillForm();
+  noteInHmos();
+  // What it says moves the buttons.
+  if (statusOf(named)) settle();
+}
+
 async function search(hmo: Hmo | null, spot: Named | Unnamed) {
   const mine = ++latest;
   const stale = () => mine !== latest;
@@ -471,21 +532,13 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
     );
     show("wait");
     try {
-      const { slug } = spot;
-      const answer = slug ? await ask("/api/places", { slug }, isSpotsAnswer) : { spots: [] };
+      const named = await lookUp(spot);
       if (stale()) return;
-      const [found] = answer.spots;
-      if (found) {
-        const named = { ...toNamed(found), ...(spot.others && { others: spot.others }) };
+      if (statusOf(named)) typeInstead("", named);
+      else {
         mark({ spot: named }, "replaceState");
         void search(hmo, named);
-      } else if (answer.named) typeInstead(`Which ${nearOf(spot)} do you mean?`, nearOf(spot));
-      else
-        typeInstead(
-          isHospital
-            ? "We do not know where that hospital is. Type a place instead."
-            : "We do not know the place in this link. Type a place instead.",
-        );
+      }
     } catch (error) {
       if (!stale()) showFault(error, hmo, spot);
     } finally {
@@ -550,6 +603,25 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
   }
 }
 
+// Beside the HMOs only when the start under them could not say it first.
+function noteInHmos() {
+  noteHmos(!now.linked && statusOf(now.spot) === "unknown" ? UNKNOWN_PLACE : "");
+}
+
+function openSpots() {
+  const { spot, why } = now;
+  if (!isUnnamed(spot) || !spot.status) openPlaces(why, typed);
+  else if (spot.status === "shared")
+    openPlaces(`Which ${spot.typed} do you mean?`, typed || spot.typed);
+  else
+    openPlaces(
+      numberIn(spot.slug) === null
+        ? `${UNKNOWN_PLACE} Type a place instead.`
+        : "We do not know where that hospital is. Type a place instead.",
+      typed,
+    );
+}
+
 // What they typed before they went to the last results, to try again with.
 let typed = "";
 
@@ -570,8 +642,9 @@ function follow() {
   }
   fillForm();
   if (screens.start.hidden) show("start");
+  noteInHmos();
   if (now.step === "hmo") openHmos();
-  if (now.step === "spot") openPlaces(now.why, typed);
+  if (now.step === "spot") openSpots();
   typed = "";
 }
 
@@ -598,7 +671,7 @@ function markMap(choice: number | null) {
 
 function goOn(how: "pushState" | "replaceState") {
   const { map, choice } = now;
-  const step = !now.hmo && !now.er ? "hmo" : !now.spot ? "spot" : "near";
+  const step = !now.hmo && !now.er ? "hmo" : !now.spot || statusOf(now.spot) ? "spot" : "near";
   if (step !== "near" || !map) {
     go({ step }, how);
     return;
@@ -621,10 +694,9 @@ function instead(act: () => void) {
 }
 
 // For when the current screen is of no more use. Back then leads to the start.
-function typeInstead(why = "", text = "") {
+function typeInstead(why = "", spot: Step["spot"] = null) {
   instead(() => {
-    typed = text;
-    go({ step: "spot", spot: null, why }, "replaceState");
+    go({ step: "spot", spot, why }, "replaceState");
   });
 }
 
@@ -769,6 +841,7 @@ addEventListener("popstate", ({ state }) => {
     );
   }
   follow();
+  void nameSpot();
   // After a refresh, a closed sheet has no button to give the focus back to.
   if (now.step === "start" && document.activeElement === document.body) focusTitle("start");
 });
@@ -785,6 +858,7 @@ async function offerWithoutSignal() {
 
 function spotIn(near: string | null, others: boolean): Step["spot"] {
   if (near === null || near === "here") return near;
+  if (!near) return { typed: "", slug: near, status: "unknown" };
   if (numberIn(near) === null) return { typed: sayingOf(near), slug: near };
   if (others) return { typed: "the hospital you came from", slug: near, others };
   return { typed: "the hospital in this link", slug: near };
@@ -821,12 +895,17 @@ async function visit() {
     if (now !== mine) return;
     now = { ...now, spot: next, er };
     goOn("pushState");
-  } else await offerWithoutSignal();
+    void nameSpot();
+  } else {
+    void nameSpot();
+    await offerWithoutSignal();
+  }
 }
 
 const step = isNewVisit() ? null : readStep(history.state);
 if (step) {
   go(step, "replaceState");
   started();
+  void nameSpot();
   void offerWithoutSignal();
 } else void visit();

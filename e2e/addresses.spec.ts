@@ -25,6 +25,7 @@ const asked = (page: Page, what: string) =>
   expect(page.getByRole("button", { name: `${what} Change HMO or place` })).toBeVisible();
 const chosen = (page: Page) => page.locator("#chosen");
 const linked = (page: Page) => page.locator("#linked");
+const linkSays = (page: Page) => page.locator("#linked-text");
 const names = (page: Page) => page.locator("#places h3");
 const input = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
 const h1 = (page: Page, name: string | RegExp) =>
@@ -292,6 +293,75 @@ test("an HMO we do not know leaves that answer empty and says so", async ({ page
   await expect(page.getByRole("button", { name: "My place Choose" })).toBeVisible();
 });
 
+test("an HMO and a place that we do not know are both said at once", async ({ page }) => {
+  for (const place of ["atlantis", "🏥"]) {
+    await page.goto("about:blank");
+    await page.goto(`/#hmo=nope&near=${place}`);
+    for (const open of [() => Promise.resolve(), () => page.reload()]) {
+      await open();
+      await expect(linkSays(page)).toHaveText("We do not know the HMO or the place in this link.");
+      await expect(page.getByRole("button", { name: "My HMO Choose" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "My place Choose" })).toBeVisible();
+    }
+  }
+  await expectSound(page);
+  // Then only the place is missing.
+  await page.getByRole("button", { name: "My HMO" }).click();
+  await page.locator("#which").getByRole("button", { name: "Etiqa" }).click();
+  await expect(page.locator("#where-note")).toHaveText(
+    "We do not know the place in this link. Type a place instead.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(linkSays(page)).toHaveText("We do not know the place in this link.");
+  await page.getByRole("button", { name: "My place" }).click();
+  await input(page).fill("cubao");
+  await page.locator("#spots button").first().click();
+  await asked(page, "Etiqa near Cubao");
+  await page.goBack();
+  await expect(linked(page)).toBeHidden();
+});
+
+test("a link without an HMO says at once that we do not know its place", async ({ page }) => {
+  await page.goto("/#near=atlantis");
+  const which = page.locator("#which");
+  await expect(which.getByRole("status").first()).toHaveText(
+    "We do not know the place in this link.",
+  );
+  await expectSound(page);
+  await page.keyboard.press("Escape");
+  await expect(linkSays(page)).toHaveText("We do not know the place in this link.");
+  await expect(page.getByRole("button", { name: "My place Choose" })).toBeVisible();
+
+  await page.goto("/#near=pasig-city");
+  await expect(which).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "My place Pasig" })).toBeVisible();
+  await expect(linked(page)).toBeHidden();
+});
+
+test("the start shows the real name of a place, and never the words of a link", async ({
+  page,
+}) => {
+  let answer = () => {};
+  const waited = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/places", async (route) => {
+    await waited;
+    await route.continue();
+  });
+  await page.goto("/#hmo=nope&near=paranaque-city");
+  await expect(page.getByRole("button", { name: "My place The place in this link" })).toBeVisible();
+  answer();
+  await expect(page.getByRole("button", { name: "My place Parañaque" })).toBeVisible();
+
+  await page.goto("/#hmo=nope&near=san-fernando");
+  await expect(linkSays(page)).toHaveText(
+    "Several places are called San Fernando. We do not know the HMO in this link.",
+  );
+  await expect(page.getByRole("button", { name: "My place Choose" })).toBeVisible();
+  await page.getByRole("button", { name: "My place" }).click();
+  await expect(input(page)).toHaveValue("San Fernando");
+});
+
 test("a place we do not know leaves that answer empty and says so", async ({ page }) => {
   for (const place of ["zzzz", "cubaoo,quezon-city", "🏥", "14.5605,121.0765"]) {
     await page.goto("about:blank");
@@ -315,6 +385,10 @@ test("a name that several places share opens the place sheet with it filled in",
   await expect(page.getByText("Which San Fernando do you mean?")).toBeVisible();
   await expect(input(page)).toHaveValue("San Fernando");
   const pampanga = page.locator("#spots button").filter({ hasText: /San Fernando\s*Pampanga/ });
+  await expect(pampanga).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Which San Fernando do you mean?")).toBeVisible();
+  await expect(input(page)).toHaveValue("San Fernando");
   await expect(pampanga).toBeVisible();
   await expectSound(page);
   await pampanga.click();
@@ -356,6 +430,15 @@ test.describe("without the service worker", () => {
     await page.getByRole("button", { name: "Try again" }).click();
     await asked(page, "iCare near Pasig");
     await expect(page.locator("#map")).toBeVisible();
+
+    // What was wrong with a link is no longer of use beside what they then typed.
+    await page.goto("/#hmo=icare&near=atlantis");
+    await expect(page.locator("#where-note")).toContainText("We do not know the place");
+    await page.route("**/api/**", (route) => route.abort());
+    await input(page).fill("cubao");
+    await page.getByRole("button", { name: "Show the last results" }).click();
+    await expect(page.locator("#saved")).toBeVisible();
+    await expect(linked(page)).toBeHidden();
   });
 });
 

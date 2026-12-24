@@ -196,6 +196,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
   <Fragment slot="after">
     <HmoCards />
     <Sheet id="which" title="Which HMO?">
+      <p class="note" id="which-note" role="status" hidden></p>
       <ul class="names">
         {
           HMOS.filter(({ main }) => main).map(({ id, name }) => (
