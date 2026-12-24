@@ -24,7 +24,9 @@ const isDrawer = () => bar.offsetHeight > 0;
 const boxOf = (one: Element) => one.getBoundingClientRect();
 // What the title takes of the list, when it stays while the rest goes by.
 const kept = () => (getComputedStyle(title).position === "sticky" ? title.offsetHeight : 0);
-const isInView = (one: Element) => boxOf(one).bottom > boxOf(inside).top + kept() + 1;
+// The list scrolls by itself, but without a map, large text goes by under the nearest ER as one page.
+const topInView = () => Math.max(boxOf(inside).top + kept(), boxOf(stay).bottom);
+const isInView = (one: Element) => boxOf(one).bottom > topInView() + 1;
 const chosenRow = () => inside.querySelector<HTMLElement>('li:has(.num[aria-current="true"])');
 
 // Everything in the list from top to bottom, of which the short drawer shows a few.
@@ -36,13 +38,15 @@ const parts = () =>
 let first: Element | undefined;
 
 export function bringToTop(one: Element) {
-  inside.scrollTop += boxOf(one).top - boxOf(inside).top - kept();
+  for (const scroller of [inside, page]) scroller.scrollTop += boxOf(one).top - topInView();
 }
 
 // Where the person is in the list. Nothing when they are still at its start.
 export const rowInView = () =>
   chosenRow() ??
-  (inside.scrollTop > 0 ? [...inside.querySelectorAll("li")].find(isInView) : undefined);
+  (inside.scrollTop + page.scrollTop > 0
+    ? [...inside.querySelectorAll("li")].find(isInView)
+    : undefined);
 
 // Three rows and a part of the next, which shows that there is more. Fewer when the map would be too
 // small: at last one row alone, or only the bar.
@@ -74,6 +78,7 @@ export function setDrawer(up: boolean) {
   if (isUp) return;
   // The keyboard then scrolls to a row beside the title or the nearest ER, not under it.
   inside.style.scrollPaddingTop = `${kept()}px`;
+  page.style.scrollPaddingTop = `${boxOf(stay).bottom}px`;
   if (!isDrawer()) {
     chosenRow()?.scrollIntoView({ block: "nearest" });
     return;

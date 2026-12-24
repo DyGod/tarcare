@@ -1660,3 +1660,45 @@ test("without a map, all of the list shows, and the map can still be closed", as
   await page.getByRole("button", { name: "Close map" }).click();
   await expect(map(page)).toBeHidden();
 });
+
+test("without a map, the browser's own text at twice the size leaves room for the list", async ({
+  page,
+  context,
+}) => {
+  // The same as 360 by 740 with such text.
+  await page.setViewportSize({ width: 180, height: 370 });
+  await comeBack(page);
+  await context.route(`${TILES}/**`, (route) => route.abort());
+  await show(page).click();
+  await expect(page.getByText(FAILED)).toBeInViewport();
+  await settled(page);
+  await again(page).click({ trial: true });
+  const row = rows(page).nth(3);
+  for (const one of [
+    row.getByRole("heading"),
+    row.getByRole("link", { name: /^Directions/ }),
+    rows(page)
+      .last()
+      .getByRole("link", { name: /^Details/ }),
+  ]) {
+    await one.focus();
+    await one.evaluate((element) => {
+      element.scrollIntoView({ block: "nearest" });
+    });
+    await expect.poll(() => isWhole(one)).toBe(true);
+    await expect(risk(page)).toBeInViewport({ ratio: 1 });
+  }
+  await isPageStill(page);
+  await expectSound(page);
+  // Not by the button, which would first be scrolled to.
+  await page.goBack();
+  await expect(rows(page).last().getByRole("heading")).toBeFocused();
+});
+
+test("the message on the map leaves nothing behind once the map is there", async ({ page }) => {
+  await openMap(page);
+  const says = page.locator(".map-says");
+  const { left, right, top, bottom } = await box(says);
+  expect((right - left) * (bottom - top)).toBe(0);
+  await expect(says).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});

@@ -460,6 +460,23 @@ html:has(.with-map) {
   }
 }
 
+/* With large text, the message and the list go by under the nearest ER. */
+@media (width < 16rem) {
+  .with-map.map-failed {
+    display: block;
+    overflow-y: auto;
+
+    .stay {
+      position: sticky;
+      top: 0;
+    }
+
+    .list {
+      max-height: none;
+    }
+  }
+}
+
 /* With large text on a small phone, the nearest ER, the bar of the drawer and the button that closes the
    map come first. The rest can be scrolled to, or comes back when the card is closed. */
 @container (width < 16rem) {
