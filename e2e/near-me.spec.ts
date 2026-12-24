@@ -5,6 +5,7 @@ import {
   expectNothingCutOff,
   expectSound,
   near,
+  neverLocate,
   PASIG,
   PASIG_ER,
   startTitle,
@@ -113,9 +114,7 @@ for (const [city, at] of Object.entries({ Iloilo: ILOILO, Dumaguete: DUMAGUETE }
 
 test("offers another way while the browser still waits for permission", async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => {
-    navigator.geolocation.getCurrentPosition = () => undefined;
-  });
+  await neverLocate(page);
   await chooseHmo(page);
   await useMyLocation(page);
   await expect(page.getByText("Finding you", { exact: true })).toBeFocused();

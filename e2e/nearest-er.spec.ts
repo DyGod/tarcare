@@ -6,8 +6,10 @@ import {
   expectNothingCutOff,
   expectSound,
   near,
+  neverLocate,
   PASIG,
   PASIG_ER,
+  refuseLocation,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -45,14 +47,6 @@ async function expectOnlyTheEr(page: Page, name: string, place = "you") {
   await expect(page.getByRole("link", { name: `Directions to ${name}` })).toHaveCount(1);
   await expect(page.getByText(MISSING)).toBeVisible();
   await expectOneRiskLine(page);
-}
-
-async function refuseLocation(page: Page) {
-  await page.addInitScript(() => {
-    navigator.geolocation.getCurrentPosition = (_, fail) => {
-      fail?.({ code: 1, message: "" } as GeolocationPositionError);
-    };
-  });
 }
 
 test("pins the nearest ER when it is closer than the first match", async ({ page }) => {
@@ -261,9 +255,7 @@ test("Nearest ER now says when the signal is slow, and offers to type while find
   page,
 }) => {
   await page.clock.install();
-  await page.addInitScript(() => {
-    navigator.geolocation.getCurrentPosition = () => undefined;
-  });
+  await neverLocate(page);
   await page.goto("/");
   await erButton(page).click();
   await page.clock.runFor(5_000);

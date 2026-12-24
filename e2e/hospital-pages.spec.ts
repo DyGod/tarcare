@@ -1,11 +1,16 @@
-import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { chooseHmo, comeBack, expectNothingCutOff, expectSound, near } from "./page.ts";
+import {
+  chooseHmo,
+  comeBack,
+  expectNothingCutOff,
+  expectSound,
+  filesOnPhone,
+  near,
+  readTheForm,
+  useOwnNetwork,
+} from "./page.ts";
 
-// Each test is someone on another network, so that the limit of one does not stop the next.
-test.beforeEach(async ({ context }) => {
-  await context.setExtraHTTPHeaders({ "CF-Connecting-IP": `test-${randomUUID()}` });
-});
+test.beforeEach(useOwnNetwork);
 
 // These depend on data/places.json and the made-up listings.
 const MANY = { address: "/hospitals/659/", listed: 11 };
@@ -212,7 +217,7 @@ test("a report has the hospital filled in, also for one that is not on the map",
   await page.getByLabel("HMO", { exact: true }).selectOption("PhilCare");
   await page.getByLabel("Yes", { exact: true }).check();
   await page.getByLabel("I called the hospital").check();
-  await page.waitForFunction(() => performance.now() > 2_100, null, { polling: 100 });
+  await readTheForm(page);
   await page.getByRole("button", { name: "Send report" }).click();
   await expect(page.getByText(`PhilCare at ${name}`)).toBeVisible();
 });
@@ -240,13 +245,7 @@ test("the service worker leaves the pages of hospitals to the network", async ({
   const response = await page.goto(MANY.address);
   expect(response?.fromServiceWorker()).toBe(false);
   await expect(page.locator(".hmos li")).toHaveCount(MANY.listed);
-  const kept = await page.evaluate(async () => {
-    const files = [];
-    for (const name of await caches.keys())
-      for (const { url } of await (await caches.open(name)).keys())
-        files.push(new URL(url).pathname);
-    return files;
-  });
+  const kept = await filesOnPhone(page);
   expect(kept).toContain("/report/");
   expect(kept.filter((file) => /hospitals/.test(file))).toEqual([]);
 });

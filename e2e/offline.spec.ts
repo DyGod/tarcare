@@ -19,9 +19,12 @@ import {
   comeBack,
   expectNothingCutOff,
   expectSound,
+  filesOnPhone,
   near,
+  neverLocate,
   PASIG,
   PASIG_ER,
+  refuseLocation,
   startTitle,
   useMyLocation,
 } from "./page.ts";
@@ -94,13 +97,7 @@ test("the position is not kept, and the API is not in the saved site", async ({ 
   expect(await page.evaluate(() => JSON.stringify([history.state, sessionStorage]))).not.toMatch(
     /"(km|lat|lon)"/,
   );
-  const files = await page.evaluate(async () => {
-    const found = [];
-    for (const name of await caches.keys())
-      for (const { url } of await (await caches.open(name)).keys())
-        found.push(new URL(url).pathname);
-    return found;
-  });
+  const files = await filesOnPhone(page);
   expect(files).toEqual(expect.arrayContaining(["/", "/report/", "/terms/"]));
   expect(files.filter((file) => !/^\/(_astro\/.+|report\/|terms\/)?$/.test(file))).toEqual([]);
 });
@@ -168,11 +165,7 @@ test("when the phone cannot be found and has no signal, the last results still s
   page,
 }) => {
   await searchThenLoseSignal(page);
-  await page.addInitScript(() => {
-    navigator.geolocation.getCurrentPosition = (_, fail) => {
-      fail?.({ code: 2, message: "" } as GeolocationPositionError);
-    };
-  });
+  await refuseLocation(page, 2);
   await page.goto("/");
   await expect(title(page, OLD_HERE)).toBeVisible();
 });
@@ -269,10 +262,7 @@ for (const [what, waitsFor] of [
     await expect(near(page, "you")).toBeVisible();
     await page.clock.install();
     if (what === "for an answer") await page.route("**/api/nearby", () => undefined);
-    else
-      await page.addInitScript(() => {
-        navigator.geolocation.getCurrentPosition = () => undefined;
-      });
+    else await neverLocate(page);
     await page.goto("/");
     await expect(page.locator("#wait")).toBeVisible();
     await expect(page.locator("#wait-last")).toBeHidden();

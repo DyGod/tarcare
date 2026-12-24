@@ -1,11 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { comeBack, expectNothingCutOff, expectSound, near, watchAddresses } from "./page.ts";
+import {
+  comeBack,
+  expectNothingCutOff,
+  expectSound,
+  near,
+  readTheForm,
+  useOwnNetwork,
+  watchAddresses,
+} from "./page.ts";
 
-// Each test is someone on another network, so that the limit of one does not stop the next.
-test.beforeEach(async ({ context }) => {
-  await context.setExtraHTTPHeaders({ "CF-Connecting-IP": `test-${randomUUID()}` });
-});
+test.beforeEach(useOwnNetwork);
 
 const place = (page: Page) => page.getByRole("button", { name: /^Hospital / });
 const send = (page: Page) => page.getByRole("button", { name: "Send report" });
@@ -13,9 +17,6 @@ const title = (page: Page) => page.getByRole("heading", { name: "Report a change
 const thanks = (page: Page) =>
   page.getByRole("heading", { name: "Thank you. We have your report." });
 const said = (page: Page) => page.locator("#form-problem");
-// The server takes no report from someone who was faster than a person can be.
-const readTheForm = (page: Page) =>
-  page.waitForFunction(() => performance.now() > 2_100, null, { polling: 100 });
 
 async function chooseHospital(page: Page, name = "The Medical City") {
   await place(page).click();
