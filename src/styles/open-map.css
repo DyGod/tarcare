@@ -424,6 +424,11 @@ html:has(.with-map) {
 }
 
 @media (width < 30rem), (width < 48rem) and (height > 30rem) {
+  /* With a card open, the chosen row has the room of the title. */
+  .with-map:not(.up):has(#chosen:not([hidden])) #results-top {
+    position: static;
+  }
+
   /* The nearest ER on its own is a short list that shows all it has, so it needs no bar. Its card has
      the same in it. */
   .with-map:not(.map-failed):has(.list.er) {

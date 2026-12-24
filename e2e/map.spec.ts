@@ -810,6 +810,7 @@ const cornerOf = (pin: Locator) =>
 const topOf = async (one: Locator) => (await box(one)).top;
 // Many hospitals to the north and east of it, where the buttons are.
 const CALOOCAN = { latitude: 14.6507, longitude: 120.9668 };
+const QUEZON_CITY = { latitude: 14.6488, longitude: 121.0509 };
 const NORTH_OF_EL_NIDO = { latitude: 11.1956, longitude: 119.4075 };
 
 for (const height of [553, 629])
@@ -978,6 +979,74 @@ test("the number of a pin and the word at the person can both be read", async ({
     const you = await box(word(page));
     for (const pin of await boxes(pins(page))) expect(touch(you, pin)).toBe(false);
   }
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+  [740, 360],
+  [1280, 800],
+] as const)
+  test(`on ${width} by ${height}, no pin stands on the person`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const isDotSeen = async () => {
+      const { left, right, top, bottom } = await box(dot(page));
+      const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+      const middle = { left: x, right: x, top: y, bottom: y };
+      expect((await boxes(pins(page))).filter((pin) => touch(pin, middle))).toEqual([]);
+    };
+    // Hospitals on all sides, and an ER close by.
+    for (const at of [QUEZON_CITY, PASIG, EL_NIDO]) {
+      await openMap(page, at);
+      await settled(page);
+      await isDotSeen();
+      await chooseRow(page, (await rows(page).count()) - 1);
+      await expectBoth(page, chosenPin(page));
+      await isDotSeen();
+      await page.getByRole("button", { name: "Close this hospital" }).click();
+      await expectBoth(page, erPin(page));
+      await isDotSeen();
+    }
+  });
+
+for (const [width, height] of [
+  [360, 640],
+  [360, 740],
+  [375, 667],
+] as const)
+  test(`on ${width} by ${height}, the chosen row shows under a tall card`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/nearby", async (route) => {
+      const response = await route.fetch();
+      const answer = (await response.json()) as { places: object[] };
+      const places = answer.places.map((place) => ({
+        ...place,
+        name: "Metro North Medical Center and Hospital",
+        town: "Quezon City",
+        phone: { show: "(02) 8426 8000", dial: "+63284268000" },
+        checked: "2026-12-22",
+      }));
+      await route.fulfill({ response, json: { ...answer, places } });
+    });
+    await openMap(page);
+    for (const i of [4, 11]) {
+      await chooseRow(page, i);
+      await expectBoth(page, chosenPin(page));
+      await expect(rows(page).nth(i)).toBeInViewport({ ratio: 0.98 });
+    }
+  });
+
+test("the bar does not count a list of one", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route("**/api/nearby", async (route) => {
+    const response = await route.fetch();
+    const answer = (await response.json()) as { places: object[] };
+    await route.fulfill({ response, json: { ...answer, places: answer.places.slice(0, 1) } });
+  });
+  await openMap(page);
+  await settled(page);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await isUp(page);
 });
 
 test("the buttons of the map stay clear of the credit and the card", async ({ page }) => {
@@ -1425,9 +1494,10 @@ for (const [width, height] of [
     expect(await marked(page)).toEqual(["5", "5"]);
     await expectBoth(page, chosenPin(page));
     expect((await box(chosen(page))).bottom).toBeLessThan(await topOf(drawer(page)));
+    // Right under the bar, because the title gives way to the row.
     const isAtTop = async (i: number) => {
-      const title = await box(page.locator("#results-top"));
-      expect(Math.abs((await topOf(rows(page).nth(i))) - title.bottom)).toBeLessThan(3);
+      const { bottom } = await box(bar(page));
+      expect(Math.abs((await topOf(rows(page).nth(i))) - bottom)).toBeLessThan(3);
     };
     await isAtTop(4);
     await expectSound(page);

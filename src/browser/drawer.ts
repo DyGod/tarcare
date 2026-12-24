@@ -55,9 +55,12 @@ function shortHeight() {
     boxOf(drawer).bottom - boxOf(stay).bottom - foot.offsetHeight - perch.offsetHeight - MAP_PX;
   const all = parts();
   const heights = all.slice(all.findIndex((part) => part === first)).map((one) => one.offsetHeight);
-  for (let count = 3; count > 0; count -= 1) {
-    const shown = heights.slice(0, count).reduce((sum, height) => sum + height, 0);
-    const height = bar.offsetHeight + kept() + shown + (count > 1 ? (heights[count] ?? 0) / 4 : 0);
+  for (const count of [3.25, 2.25, 1.25, 1]) {
+    const shown = heights.reduce(
+      (sum, height, i) => sum + height * Math.min(1, Math.max(0, count - i)),
+      0,
+    );
+    const height = bar.offsetHeight + kept() + shown;
     if (height <= room) return height;
   }
   return bar.offsetHeight;
@@ -71,9 +74,10 @@ export function setDrawer(up: boolean) {
   // All of it is behind the drawer then, except for an edge that closes the drawer.
   for (const part of panel.children) part.toggleAttribute("inert", isUp);
   bar.ariaExpanded = String(isUp);
-  find("span", HTMLElement, bar).textContent = isUp
-    ? "Show less"
-    : `Show all ${inside.querySelectorAll("li").length}`;
+  const count = inside.querySelectorAll("li").length;
+  // With only one, the rest is what is said about it.
+  const more = count > 1 ? `Show all ${count}` : "Show more";
+  find("span", HTMLElement, bar).textContent = isUp ? "Show less" : more;
   first = isUp ? undefined : (chosenRow() ?? parts().find(isInView));
   if (isUp) return;
   // The keyboard then scrolls to a row beside the title or the nearest ER, not under it.
