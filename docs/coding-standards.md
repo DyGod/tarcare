@@ -81,7 +81,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - Plain TypeScript. No React and no other UI framework.
 - Build elements or set `textContent`. Never pass outside text to `innerHTML`.
 - `drawer.ts` alone says how the drawer over the map stands. It works before the map has loaded.
-- The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, after the tap.
+- The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, once the map opens: after a tap, or a link that asks for it.
 - Saved data can be missing or old. The page still works without it.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 
