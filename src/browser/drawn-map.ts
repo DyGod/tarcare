@@ -300,7 +300,8 @@ export async function drawMap(
   const measure = () => {
     const whole = box.getBoundingClientRect();
     const within = (one: Element) => moved(toBox(one), -whole.left, -whole.top);
-    return { room: within(free), taken: [...tools.children].map(within) };
+    const shown = [...tools.children].filter((one) => one.getClientRects().length);
+    return { room: within(free), taken: shown.map(within) };
   };
   const isClear = (pin: Pin) => {
     const { room, taken } = measure();
