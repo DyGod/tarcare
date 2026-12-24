@@ -385,6 +385,23 @@ test("an address changed by hand in an open tab is a new visit, and Back goes ba
   await expect(input(page)).toBeHidden();
 });
 
+test("the list of another link starts at its top, beside the map too", async ({ page }) => {
+  await page.goto("/#hmo=icare&near=pasig&map=1&at=560");
+  await expect(chosen(page)).toBeVisible();
+  const scrolled = () => page.locator("#inside").evaluate(({ scrollTop }) => scrollTop);
+  await page.locator("#inside").evaluate((list) => {
+    list.scrollTop = 300;
+  });
+  expect(await scrolled()).toBeGreaterThan(0);
+  await page.evaluate(() => (location.hash = "#hmo=etiqa&near=cubao,quezon-city&map=1"));
+  await asked(page, "Etiqa near Cubao");
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(chosen(page)).toBeHidden();
+  await expect.poll(scrolled).toBe(0);
+  await page.waitForTimeout(300);
+  expect(await scrolled()).toBe(0);
+});
+
 test("a hospital that is not in the results leaves the map as it is", async ({ page }) => {
   await page.goto("/#hmo=icare&near=pasig&map=1&at=127");
   await expect(page.locator("#map")).toBeVisible();

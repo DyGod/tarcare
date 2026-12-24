@@ -41,6 +41,10 @@ export function bringToTop(one: Element) {
   for (const scroller of [inside, page]) scroller.scrollTop += boxOf(one).top - topInView();
 }
 
+export function toListTop() {
+  for (const scroller of [inside, page]) scroller.scrollTop = 0;
+}
+
 // Where the person is in the list. Nothing when they are still at its start.
 export const rowInView = () =>
   chosenRow() ??

@@ -2,7 +2,7 @@ import type { Point } from "../rules/distance.ts";
 import type { NearbyPlace } from "../rules/nearby.ts";
 import type { Pin } from "../rules/pins.ts";
 import type { Drawn } from "./drawn-map.ts";
-import { bringToTop, prepareDrawer, rowInView, setDrawer } from "./drawer.ts";
+import { bringToTop, prepareDrawer, rowInView, setDrawer, toListTop } from "./drawer.ts";
 import { find, keepClear, settle, SLOW_MS } from "./page.ts";
 
 // The part of the map that is there before the library: its frame, its messages and the choice.
@@ -32,6 +32,7 @@ export interface Wanted {
   card: (place: NearbyPlace) => Node;
 }
 let wanted: Wanted | null = null;
+let last: Wanted | null = null;
 let drawing = new AbortController();
 let drawn: Drawn | null = null;
 let chosen: Pin | null = null;
@@ -168,6 +169,9 @@ export function openMap(next: Wanted, choice: number | null) {
   panel.hidden = false;
   // Nothing of the page is above the list now, so it goes in the list.
   if (!drawer.contains(closer)) list.before(closer);
+  // The browser remembers how far the list was scrolled, also when it has other rows by now.
+  if (next !== last) toListTop();
+  last = next;
   for (const [i, row] of rows().entries()) {
     const button = find(".num", HTMLButtonElement, row);
     const pin = next.pins[i];
