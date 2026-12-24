@@ -17,8 +17,9 @@ export interface Link {
   at: number | null;
 }
 
-// More than the longest one has.
-const MOST_IN_SLUG = 200;
+// Just more than any slug has, so that a link can put no phone number and few words of its own on our page.
+const MOST_IN_SLUG = 110;
+const MOST_DIGITS = 6;
 
 // The number of a hospital, which is also its slug. That of any other spot has a letter in it.
 export function numberIn(text: string): number | null {
@@ -30,7 +31,8 @@ function readNear(typed: string): string {
   const slug = typed.split(",").map(slugOf).filter(Boolean).join(",");
   // "-652" is not hospital 652, and a position is no spot.
   if (!/[a-z]/.test(slug) && numberIn(typed.trim()) === null) return "";
-  return slug.length > MOST_IN_SLUG ? "" : slug;
+  const digits = slug.replace(/\D/g, "").length;
+  return slug.length > MOST_IN_SLUG || digits > MOST_DIGITS ? "" : slug;
 }
 
 export const isSlug = (text: string) => text !== "" && text !== "here" && readNear(text) === text;

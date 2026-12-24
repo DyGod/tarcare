@@ -63,6 +63,17 @@ test("every spot has a slug of its own, which an address keeps as it is", () => 
   }
 });
 
+test("a slug in an address has room for the longest one, and for little else", () => {
+  const digitsIn = (slug: string) => slug.replace(/\D/g, "").length;
+  const longest = Math.max(...all.map(({ slug }) => slug.length));
+  const mostDigits = Math.max(...all.map(({ slug }) => digitsIn(slug)));
+  expect(isSlug("a".repeat(longest + 1))).toBe(true);
+  expect(isSlug("a".repeat(longest + 10))).toBe(false);
+  expect(isSlug(`a${"1".repeat(mostDigits + 1)}`)).toBe(true);
+  // The shortest phone number has 7.
+  expect(isSlug("call-812-3456")).toBe(false);
+});
+
 test("every spot on the map is found by its slug, without reading the whole table", () => {
   const database = new DatabaseSync(":memory:");
   database.exec(mapSpots().fill);

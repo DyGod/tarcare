@@ -52,6 +52,8 @@ test("an HMO or a place that cannot be one of ours is not left out unseen", () =
     ",652",
     "9".repeat(10),
     "a".repeat(201),
+    "closed-today-call-0917-555-0134-now",
+    "14.5995N,120.9842E",
   ])
     expect(readAddress(`#near=${near}`).near, near).toBe("");
 });
