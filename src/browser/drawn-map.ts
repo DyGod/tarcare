@@ -366,15 +366,6 @@ export async function drawMap(
     });
   };
 
-  /** A double tap on a pin is for that hospital, not to come closer. */
-  map.getCanvasContainer().addEventListener(
-    "pointerdown",
-    ({ target }) => {
-      const isPin = target instanceof Element && target.closest(".pin");
-      map.doubleClickZoom[isPin ? "disable" : "enable"]();
-    },
-    { capture: true },
-  );
   map.on("movestart", ({ originalEvent }) => {
     if (originalEvent) isTheirs = true;
   });
