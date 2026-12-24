@@ -19,6 +19,11 @@ export function isDay(value: unknown): value is string {
   return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
 }
 
+const MANILA_AHEAD_MS = 8 * 60 * 60_000;
+// Not in the style of Canada, which some browsers of 2023 write as 12/23/2026. No day is then right.
+export const manilaDay = (at: Date) =>
+  new Date(at.getTime() + MANILA_AHEAD_MS).toISOString().slice(0, 10);
+
 const isListing = (value: unknown): value is Listing =>
   isObject(value) &&
   Number.isInteger(value.place) &&
@@ -33,7 +38,7 @@ export function readListings(file: unknown, now = new Date()): Listing[] {
   if (!Array.isArray(file)) throw new Error("A file of listings must be a list.");
   const seen = new Set<string>();
   // A later day can only be a typing mistake, and would make an old listing look new for years.
-  const today = now.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+  const today = manilaDay(now);
   return file.map((one: unknown, i) => {
     const pair = isListing(one) ? `${one.place} ${one.hmo}` : "";
     if (!isListing(one) || one.checked > today || seen.has(pair))

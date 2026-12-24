@@ -2,6 +2,8 @@ import { hmoOf } from "./hmos.ts";
 import { isDay } from "./listings.ts";
 import { isObject } from "./nearby.ts";
 
+export { manilaDay } from "./listings.ts";
+
 export const SUPPORT = "support@tarcare.com";
 
 export const HOW = {
@@ -36,11 +38,6 @@ export const isReportAnswer = (value: unknown): value is ReportAnswer =>
 
 export const NOT_OUR_PLACE = "Choose a hospital from our list.";
 const LONGEST_LINK = 500;
-
-const MANILA_AHEAD_MS = 8 * 60 * 60_000;
-// Not in the style of Canada, which some browsers of 2023 write as 12/23/2026. No day is then right.
-export const manilaDay = (at: Date) =>
-  new Date(at.getTime() + MANILA_AHEAD_MS).toISOString().slice(0, 10);
 
 export function yearBefore(day: string): string {
   const date = new Date(day);
