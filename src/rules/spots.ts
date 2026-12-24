@@ -97,12 +97,10 @@ export const rankSpots = (typed: Typed, found: FoundSpot[]): Spot[] =>
     .map(({ spot }) => spot);
 
 export const isSpot = (value: unknown): value is Spot =>
+  isObject(value) &&
   isPoint(value) &&
-  "name" in value &&
   typeof value.name === "string" &&
-  "area" in value &&
   typeof value.area === "string" &&
-  "kind" in value &&
   (value.kind === "hospital" || value.kind === "place");
 
 export const isSpotsAnswer = (value: unknown): value is SpotsAnswer =>

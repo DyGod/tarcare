@@ -60,15 +60,15 @@ const FIND_SPOTS =
 // Like a location, what someone types is used once and never logged.
 app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
   const asked: unknown = await c.req.json().catch(() => null);
-  const text = isObject(asked) ? asked.text : null;
+  const { text, only } = isObject(asked) ? asked : {};
   if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
     return c.json({ error: "Send at least 2 letters as text." }, 400);
   const typed = readTyped(text);
-  const only = isObject(asked) && asked.only === "hospitals" ? "kind : hospital AND " : "";
+  const kind = only === "hospitals" ? "kind : hospital AND " : "";
   const find = async (match: string) =>
     (
       await c.env.DB.prepare(FIND_SPOTS)
-        .bind(only + match)
+        .bind(kind + match)
         .all<FoundSpot & { id: number }>()
     ).results;
   const words = matching(typed);

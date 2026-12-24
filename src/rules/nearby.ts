@@ -1,5 +1,6 @@
 import { isCovered } from "./area.ts";
 import { distanceKm, type Point } from "./distance.ts";
+import type { Phone } from "./phone.ts";
 
 export interface Place extends Point {
   id: number;
@@ -7,7 +8,7 @@ export interface Place extends Point {
   kind: "hospital" | "infirmary";
   level: number | null;
   town: string;
-  phone: { show: string; dial: string } | null;
+  phone: Phone | null;
   // The day we checked that it lists the HMO asked about. Null when we do not know that it does.
   checked: string | null;
 }
@@ -76,25 +77,18 @@ export function isPoint(value: unknown): value is Point {
 }
 
 const isNearbyPlace = (value: unknown): value is NearbyPlace =>
+  isObject(value) &&
   isPoint(value) &&
-  "id" in value &&
   typeof value.id === "number" &&
-  "name" in value &&
   typeof value.name === "string" &&
-  "town" in value &&
   typeof value.town === "string" &&
-  "kind" in value &&
   (value.kind === "hospital" || value.kind === "infirmary") &&
-  "level" in value &&
   (value.level === null || typeof value.level === "number") &&
-  "phone" in value &&
   (value.phone === null ||
     (isObject(value.phone) &&
       typeof value.phone.show === "string" &&
       typeof value.phone.dial === "string")) &&
-  "km" in value &&
   typeof value.km === "number" &&
-  "checked" in value &&
   (value.checked === null || typeof value.checked === "string");
 
 export function isNearbyAnswer(value: unknown): value is NearbyAnswer {

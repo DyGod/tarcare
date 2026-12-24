@@ -109,12 +109,17 @@ async function look(text: string) {
   }
 }
 
-function forget() {
-  clearTimeout(pause);
+// An answer to the old text must not arrive under the new one.
+function dropAnswer() {
   latest += 1;
   asked = "";
   answered = false;
   hurried = false;
+}
+
+function forget() {
+  clearTimeout(pause);
+  dropAnswer();
   list.replaceChildren();
   say("");
 }
@@ -129,11 +134,7 @@ function onType() {
     forget();
     if (text) pause = setTimeout(askForMore, TOO_LITTLE_MS);
   } else if (text !== asked) {
-    // An answer to the old text must not arrive under the new one.
-    latest += 1;
-    asked = "";
-    answered = false;
-    hurried = false;
+    dropAnswer();
     pause = setTimeout(() => void look(text), PAUSE_MS);
   }
 }

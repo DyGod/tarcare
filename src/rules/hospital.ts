@@ -38,8 +38,7 @@ export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   listings: Listing[];
 }
 
-const ORDER = new Map(HMOS.map(({ id }, i) => [id, i]));
-const orderOf = ({ hmo }: Listing) => ORDER.get(hmo) ?? ORDER.size;
+const orderOf = ({ hmo }: Listing) => HMOS.findIndex(({ id }) => id === hmo);
 
 // `all` may hold the listings of other places too.
 export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
