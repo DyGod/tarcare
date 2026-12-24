@@ -23,7 +23,7 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 - Switching a lint rule off needs a reason beside it. One that silences nothing fails.
 - Never loosen a rule, a type setting or a budget to make a change pass. Ask first.
 
-`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API.
+`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API. The tests of the map run in WebKit too, which every iPhone has.
 
 ## Where code goes
 

@@ -884,7 +884,9 @@ test("a map that a finger dragged away comes back", async ({ page, browserName }
 
 test("the number of a pin and the word at the person can both be read", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const at of [NORTH_OF_EL_NIDO, EL_NIDO, CAUAYAN]) {
+  // The last one is where a pin stands right under the person, so the word has to give way.
+  const aboveAPin = { latitude: 11.2156, longitude: 119.4075 };
+  for (const at of [NORTH_OF_EL_NIDO, EL_NIDO, CAUAYAN, aboveAPin]) {
     await openMap(page, at);
     await settled(page);
     const first = pins(page).first();
