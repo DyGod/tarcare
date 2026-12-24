@@ -61,6 +61,21 @@ test("other code is another commit, or a change that is not in one", () => {
   }
 });
 
+test("Git leaves out secrets, whatever site they are for, and everything private", () => {
+  const files = [
+    ".dev.vars",
+    ".dev.vars.dev",
+    ".env.dev",
+    ".cache/places.sql",
+    "admin/data/a.json",
+  ];
+  const { stdout } = spawnSync("git", ["check-ignore", "--no-index", ...files], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  expect(stdout.trim().split("\n")).toEqual(files);
+});
+
 test("the mark of the pages changes with all they show, also what is not in the database", () => {
   const places = everyPlace();
   const change = (number: number, how: object) =>
