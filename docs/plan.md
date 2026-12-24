@@ -114,9 +114,10 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 | `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
 | `/report/#at=652`                        | The form, for hospital 652                                           |
 
-- `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug.
-- A name that several spots share opens the sheet to pick one. An HMO or a place that we do not know stays empty, and the page says so. It is never turned into another one.
-- The HMO of a link is used but not saved. Someone who saved another one can take that with one tap.
+- `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
+- A name that several spots share opens the sheet to pick one. An HMO or a place that we do not know stays empty, and the page says so. It is never turned into another one. The start never shows the words of a link as the name of a place.
+- What comes after a `?` does reach the server. Only people type that, and none of our links has it. The page changes it to a `#` at once.
+- The HMO of a link is used, but does not become the one someone picked. Only the last results name it. Someone who picked another one can take that with one tap.
 - A link never makes the browser ask for the location. The start then shows what the link says, and one tap goes on.
 - A link that is opened, or an address that is changed by hand, is a new visit. The start comes before it, so that Back leads there.
 

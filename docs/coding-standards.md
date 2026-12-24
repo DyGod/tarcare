@@ -66,7 +66,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - One `h1` for each page, headings in order, and landmarks: `header`, `nav`, `main`, `footer`.
 - Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. There are no pages for HMO and city pairs.
 - Anything a person may share or come back to has its own address. The exact location never goes in it.
-- What someone chose goes after a `#`, which never reaches a server. Only `src/rules/address.ts` writes and reads that part. It checks everything, because anyone can type it. `e2e/addresses.spec.ts` has one address of each kind, and none is ever taken away.
+- In every link of ours, what someone chose goes after a `#`, which never reaches a server. The page also takes it after a `?`, as in `/?hmo=…&near=…`, which only people type. That does reach the server, once, and the page changes it to a `#` at once. Only `src/rules/address.ts` writes and reads that part. It checks everything, because anyone can type it. `e2e/addresses.spec.ts` has one address of each kind, and none is ever taken away.
 
 **CSS**
 
@@ -97,10 +97,10 @@ The website reaches data through the API, or at build time through `src/data/`. 
 
 - A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - The site is only used over HTTPS. A page with a script moves there by itself, and after one visit the browser asks for nothing else for a year.
-- A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types.
+- A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types in the page.
 - A report holds only the fields of its form and the time it came. Until it is sent, it stays in that tab's history. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.
-- The HMO someone picked is kept on the phone. It goes only in the body of a request, and after the `#` of the address. One that came with a link is not kept.
+- The HMO someone picked is kept on the phone. It goes in the body of a request, and after the `#` of the address. Only an address that someone types with a `?` sends it, and the place, to the server in the address itself. The HMO of a link does not become the one they picked, but the last results do name it.
 - The last results are kept on the phone too, with the name of the place but not its position. For a position from the phone, the distances and the order are worked out from a point on a grid of about 1 km, because exact distances to a few hospitals give the position away. The nearest ER is still the true one. The terms page lists what is kept and clears it.
 - The address of results has the HMO and the name of the place, and so does the state of each step, so that Back and refresh work. The browser keeps both in its own history, also after the tab is closed. So neither ever has a position, also not that of a place that was typed. For the phone they say "here", and where a place is gets looked up again.
 - Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed: its script leaves out what comes after the `#`.
