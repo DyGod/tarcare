@@ -421,6 +421,7 @@ test("the API finds a place by what an address calls it, and nothing that is lik
   });
   expect(await find("611")).toMatchObject({ status: 200, answer: { spots: [{ name: TMC }] } });
   expect((await find("san-fernando")).answer).toEqual({ spots: [], named: true });
+  expect(await find("pasig-city")).toMatchObject({ answer: { spots: [{ slug: "pasig" }] } });
   for (const unknown of ["zzzz", "999999", "or", "near"])
     expect((await find(unknown)).answer, unknown).toEqual({ spots: [] });
   for (const wrong of [5, null, "", "here", "Cubao", 'x" OR "y', "0611", "a".repeat(201)])

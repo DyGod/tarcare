@@ -92,6 +92,19 @@ test("every spot on the map is found by its slug, without reading the whole tabl
   expect(JSON.stringify(plan)).toMatch(/VIRTUAL TABLE INDEX \d+:M/);
 });
 
+test("a city is also found by its full name, unless several have it", () => {
+  const database = new DatabaseSync(":memory:");
+  database.exec(mapSpots().fill);
+  const find = database.prepare(FIND_SPOTS);
+  const pick = (slug: string) =>
+    pickSlug(slug, find.all(matchingSlug(slug)) as unknown as FoundSpot[]);
+  for (const city of ["pasig", "cebu", "mandaluyong"])
+    expect(pick(`${city}-city`).spots, city).toMatchObject([{ slug: city }]);
+  expect(pick("santa-rosa-city").spots).toMatchObject([{ slug: "santa-rosa,laguna" }]);
+  for (const shared of ["naga-city", "san-fernando-city", "san-fernando", "bulacan"])
+    expect(pick(shared), shared).toEqual({ spots: [], named: true });
+});
+
 test.each([
   ["Pasig, Metro Manila", "pasig"],
   ["Parañaque, Metro Manila", "paranaque"],

@@ -86,14 +86,20 @@ export function matchingSlug(slug: string): string {
 
 const withoutKeys = ({ keys: _keys, tier: _tier, ...spot }: FoundSpot): Spot => spot;
 
-// Only the spot that has the slug, never one that is like it.
+// Only the spot that has the slug, or the only city or town with that full name, as in "pasig-city".
+// Never one that is like it.
 export function pickSlug(slug: string, found: FoundSpot[]): SpotsAnswer {
   const exact = found.find((spot) => spot.slug === slug);
   if (exact) return { spots: [withoutKeys(exact)] };
   const [name = ""] = slug.split(",");
   const key = wordsIn(name).join(" ");
-  const isNamed = found.some(({ keys }) => keys.split(BETWEEN).includes(key));
-  return { spots: [], ...(isNamed && { named: true }) };
+  const named = found.filter(({ keys }) => keys.split(BETWEEN).includes(key));
+  const [town, ...others] = named.filter(({ tier }) => tier <= TIER.town);
+  const [shown = ""] = town?.keys.split(BETWEEN) ?? [];
+  // Its other names can also be those of a province, as with "bulacan".
+  if (town && !others.length && (key === shown || key === `${shown} CITY`))
+    return { spots: [withoutKeys(town)] };
+  return { spots: [], ...(named.length > 0 && { named: true }) };
 }
 
 type Rank = [far: number, tier: Tier, lesser: number];

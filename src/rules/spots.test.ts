@@ -178,10 +178,22 @@ describe("finds a spot by its slug", () => {
     expect(isSpotsAnswer(answer)).toBe(true);
   });
 
+  test("the only city or town with that full name", () => {
+    const barangay = spot(TIER.barangay, "Pasig City", "Taguig");
+    expect(pickSlug("pasig-city", [pasig, barangay]).spots).toMatchObject([{ slug: "pasig" }]);
+    // Another name than the one we show can also be that of a province.
+    const bulakan = spot(TIER.town, "Bulakan", "Bulacan", "Bulacan");
+    expect(pickSlug("bulacan", [bulakan])).toEqual({ spots: [], named: true });
+    const naga = (area: string) => spot(TIER.city, "Naga", area, "Naga City");
+    expect(pickSlug("naga-city", [naga("Cebu"), naga("Camarines Sur")])).toEqual({
+      spots: [],
+      named: true,
+    });
+  });
+
   test("never one that is like it, but says when something has that name", () => {
     expect(pickSlug("cubao", [cathedral, cubao])).toEqual({ spots: [], named: true });
     expect(pickSlug("cubao,manila", [cubao])).toEqual({ spots: [], named: true });
-    expect(pickSlug("pasig-city", [pasig])).toEqual({ spots: [], named: true });
     expect(pickSlug("cubao", [cathedral])).toEqual({ spots: [] });
     expect(pickSlug("cubao", [])).toEqual({ spots: [] });
   });
