@@ -10,7 +10,6 @@ const page = find("main", HTMLElement);
 const offer = find("#to-map", HTMLElement);
 const open = find("#show-map", HTMLButtonElement);
 const panel = find("#map", HTMLElement);
-const free = find("#map-free", HTMLElement);
 const text = find("#map-text", HTMLElement);
 const again = find("#map-again", HTMLButtonElement);
 const close = find("#map-close", HTMLButtonElement);
@@ -130,7 +129,7 @@ async function draw({ at, you, pins }: Wanted) {
     clearTimeout(limit);
     const on = {
       box: find("#map-box", HTMLElement),
-      free,
+      free: find("#map-free", HTMLElement),
       tools: find("#map-tools", HTMLElement),
       at,
       you,
