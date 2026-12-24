@@ -309,7 +309,7 @@ export async function drawMap(
     const above = chosen() ? Math.max(0, top() - whole.top) : 0;
     const room = {
       left: 0,
-      top: above < whole.height / 2 ? above : 0,
+      top: above < whole.height ? above : 0,
       right: whole.width,
       bottom: Math.min(whole.height, within(foot).top),
     };

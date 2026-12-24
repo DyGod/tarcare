@@ -1169,6 +1169,14 @@ for (const [width, height] of [
     }
   });
 
+test("a map that is half behind the nearest ER shows both in the other half", async ({ page }) => {
+  await page.setViewportSize({ width: 414, height: 500 });
+  await openMap(page, NORTH_OF_EL_NIDO);
+  await settled(page);
+  await erPin(page).click();
+  await expectBoth(page, chosenPin(page));
+});
+
 for (const [width, height] of [
   [667, 331],
   [640, 360],
