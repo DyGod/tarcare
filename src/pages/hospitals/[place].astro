@@ -33,7 +33,7 @@ const { id, name, kind, street, area, province, phone, at, isSure, listings } = 
 const provincePage = `/hospitals/${slugOf(province)}/`;
 const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
 // What the form for reports takes over. See src/browser/linked.ts.
-const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
+const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
 <Layout title={titleOf(hospital, label)} description={descriptionOf(hospital)} wide>
