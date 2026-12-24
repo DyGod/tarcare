@@ -1,3 +1,7 @@
+// Opened over plain HTTP, the browser gives no location, and others on the same Wi-Fi could read what
+// is typed. Localhost counts as secure.
+if (!isSecureContext) location.replace(location.href.replace(/^http:/, "https:"));
+
 export const SLOW_MS = 5_000;
 export const GIVE_UP_MS = 15_000;
 

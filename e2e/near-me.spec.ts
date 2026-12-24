@@ -49,6 +49,28 @@ test("shows the nearest places, with directions and a number to call", async ({ 
   expect(problems).toEqual([]);
 });
 
+test("opened over plain HTTP, the site moves to HTTPS, where it can find them", async ({
+  page,
+  baseURL,
+}) => {
+  // Our own server under another name, because a browser trusts localhost without HTTPS.
+  await page.route(/^https?:\/\/tarcare\.test\//, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    await route.fulfill({ response: await route.fetch({ url: `${baseURL ?? ""}${pathname}` }) });
+  });
+  await allowLocation(page, PASIG);
+  for (const address of ["/report/", "/terms/", "/"]) {
+    await page.goto(`http://tarcare.test${address}`);
+    await expect(page).toHaveURL(`https://tarcare.test${address}`);
+  }
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await expect(near(page, "you")).toBeVisible();
+  // A link from the page of a hospital keeps what it is about.
+  await page.goto("http://tarcare.test/report/#hospital-652");
+  await expect(page).toHaveURL("https://tarcare.test/report/");
+  await expect(page.locator("#report-place")).toContainText("University of the East");
+});
+
 test("fits a small screen with text at twice the size", async ({ page }) => {
   await allowLocation(page, PASIG);
   await page.setViewportSize({ width: 320, height: 640 });
