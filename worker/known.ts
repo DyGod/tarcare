@@ -10,15 +10,15 @@ interface ListingRow {
   checked: string;
 }
 
-/** What the site knows, the same for everyone who asks. */
+// What the site knows, the same for everyone who asks.
 interface Known {
   places: Omit<Place, "checked">[];
-  /** For each HMO, the day each place that lists it was checked. */
+  // For each HMO, the day each place that lists it was checked.
   checkedFor: Map<string, Map<number, string>>;
 }
 
 const KEEP_MS = 5 * 60_000;
-/** A read that hangs must not hold up everyone who comes after it. */
+// A read that hangs must not hold up everyone who comes after it.
 const SHARE_MS = 5_000;
 
 async function read(db: D1Database): Promise<Known> {
@@ -43,10 +43,8 @@ async function read(db: D1Database): Promise<Known> {
   };
 }
 
-/**
- * Keeps every place and listing in memory for 5 minutes. The database allows a number of row reads a
- * day, and one search would use a thousand of them. A published change can take as long to show.
- */
+// Keeps every place and listing in memory for 5 minutes. The database allows a number of row reads a
+// day, and one search would use a thousand of them. A published change can take as long to show.
 export function remembered() {
   let latest: { known: Promise<Known>; until: number } | null = null;
   return (db: D1Database, request: Pick<ExecutionContext, "waitUntil">): Promise<Known> => {

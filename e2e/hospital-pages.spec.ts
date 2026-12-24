@@ -10,7 +10,7 @@ test.beforeEach(async ({ context }) => {
 // These depend on data/places.json and the made-up listings.
 const MANY = { address: "/hospitals/659/", listed: 11 };
 const NO_HMO = "/hospitals/1/";
-/** The only one within reach that lists Maxicare, and its own nearest ER. */
+// The only one within reach that lists Maxicare, and its own nearest ER.
 const LONE = "/hospitals/127/";
 const NO_POINT = "/hospitals/2/";
 const INFIRMARY = "/hospitals/337/";

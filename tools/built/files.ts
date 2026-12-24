@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-/** Every file that a built page asks for by itself, as paths in `dist`. */
+// Every file that a built page asks for by itself, as paths in `dist`.
 export function filesOf(page: string, dist: URL): string[] {
   const files = new Set<string>();
   const add = (file: string) => {

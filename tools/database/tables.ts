@@ -5,18 +5,18 @@ import { hospitalSpots } from "./spots.ts";
 
 type Cell = string | number | null;
 
-/** What a table of the database should hold. */
+// What a table of the database should hold.
 export interface Table {
   name: "places" | "listings" | "spots";
-  /** The ones that tell two rows apart come first. */
+  // The ones that tell two rows apart come first.
   columns: string[];
   keys: number;
-  /** Which rows are meant, when the table also holds others. */
+  // Which rows are meant, when the table also holds others.
   only?: string;
   rows: Cell[][];
 }
 
-/** What the pages of the hospitals show too. */
+// What the pages of the hospitals show too.
 export function shownTables(places: MappedPlace[], listings: Listing[]): Table[] {
   const mapped = new Set(places.map(({ number }) => number));
   return [
@@ -41,16 +41,14 @@ export function shownTables(places: MappedPlace[], listings: Listing[]): Table[]
   ];
 }
 
-/** The same for the same rows, whatever their order, and for no others. */
+// The same for the same rows, whatever their order, and for no others.
 export const markOf = (rows: Cell[][][]) =>
   createHash("sha256")
     .update(JSON.stringify(rows.map((table) => table.map((row) => JSON.stringify(row)).sort())))
     .digest("hex");
 
-/**
- * Everything that changes when a place or a listing does. The hospitals among the spots are here
- * too, so that a corrected pin or name is never right in one table and wrong in another.
- */
+// Everything that changes when a place or a listing does. The hospitals among the spots are here
+// too, so that a corrected pin or name is never right in one table and wrong in another.
 export const tablesOf = (places: MappedPlace[], listings: Listing[]): Table[] => [
   ...shownTables(places, listings),
   { name: "spots", keys: 1, ...hospitalSpots(places) },

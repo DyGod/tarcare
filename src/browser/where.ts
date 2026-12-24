@@ -3,9 +3,9 @@ import { ask, faultOf, find, SLOW_MS } from "./page.ts";
 import { openSheet, prepareSheet } from "./sheet.ts";
 
 const PAUSE_MS = 250;
-/** Longer, so that someone who types slowly is not told off after one letter. */
+// Longer, so that someone who types slowly is not told off after one letter.
 const TOO_LITTLE_MS = 1_000;
-/** Keeps the focus line around the text box in view. */
+// Keeps the focus line around the text box in view.
 const ROOM_PX = 8;
 
 const sheet = find("#where", HTMLDialogElement);
@@ -19,28 +19,28 @@ const lastWay = find("#where-last", HTMLButtonElement);
 const somewhereElse = find("#where-else", HTMLElement);
 const spotTemplate = find("#spot", HTMLTemplateElement);
 
-/** Goes up with every change to the text, so a late answer to an old one is dropped. */
+// Goes up with every change to the text, so a late answer to an old one is dropped.
 let latest = 0;
 let asked = "";
-/** True when the list belongs to the text now in the box. */
+// True when the list belongs to the text now in the box.
 let answered = false;
-/** True when the person pressed Enter and waits to be taken to the list. */
+// True when the person pressed Enter and waits to be taken to the list.
 let hurried = false;
 let pause: ReturnType<typeof setTimeout> | undefined;
 
 interface Use {
   choose: (spot: Spot) => void;
   leave: () => void;
-  /** Finds only our own places. */
+  // Finds only our own places.
   hospitals?: { otherwise: string };
-  /** The last results, for when no place can be found without a signal. */
+  // The last results, for when no place can be found without a signal.
   last?: { isThere: () => boolean; show: (fault: unknown, typed: string) => void };
 }
 let use: Use;
-/** Why the last answer did not come. */
+// Why the last answer did not come.
 let fault: unknown;
 
-/** Says what happened. A count is only for screen readers, because the list shows it. */
+// Says what happened. A count is only for screen readers, because the list shows it.
 function say(text: string, { count = false, retry = false, elsewhere = false } = {}) {
   status.textContent = text;
   status.classList.toggle("unseen", count);
@@ -66,7 +66,7 @@ function rowFor(spot: Spot) {
   return row;
 }
 
-/** Leaving the text box also hides the phone's keyboard, which covers the list. */
+// Leaving the text box also hides the phone's keyboard, which covers the list.
 function toList() {
   hurried = false;
   list.querySelector("button")?.focus();
@@ -138,7 +138,7 @@ function onType() {
   }
 }
 
-/** `text` is what they typed before, to look for again. */
+// `text` is what they typed before, to look for again.
 export function openPlaces(why: string, text = "") {
   note.textContent = why;
   note.hidden = !why;

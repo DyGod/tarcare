@@ -41,25 +41,23 @@ import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, openHmos, prepareHmos } from "./which.ts";
 
-/**
- * Where the person is in the page, and their two answers. It is kept in the browser's history and
- * never in the address, so Back and refresh work even when nothing can be saved. A position from the
- * phone is only "here", so a refresh asks for it again.
- */
+// Where the person is in the page, and their two answers. It is kept in the browser's history and
+// never in the address, so Back and refresh work even when nothing can be saved. A position from the
+// phone is only "here", so a refresh asks for it again.
 interface Step {
-  /** Both sheets open over the start. "last" shows the last results when there is no signal. */
+  // Both sheets open over the start. "last" shows the last results when there is no signal.
   step: "start" | "hmo" | "spot" | "near" | "last";
   hmo: string | null;
-  /** A number is the hospital whose page they came from, until we have read where it is. */
+  // A number is the hospital whose page they came from, until we have read where it is.
   spot: Spot | "here" | number | null;
-  /** They want only the nearest ER, so no HMO is asked for. */
+  // They want only the nearest ER, so no HMO is asked for.
   er: boolean;
-  /** Why a place must be typed. */
+  // Why a place must be typed.
   why: string;
-  /** When they chose it. See saveLast(). The map over the same results keeps it. */
+  // When they chose it. See saveLast(). The map over the same results keeps it.
   chosen: number;
   map: boolean;
-  /** The hospital they chose on the map. */
+  // The hospital they chose on the map.
   choice: Choice | null;
 }
 let now: Step = {
@@ -122,13 +120,13 @@ const resultsTop = find("#results-top", HTMLElement);
 const toMap = find("#to-map", HTMLElement);
 const placeTemplate = find("#place", HTMLTemplateElement);
 
-/** Without an HMO, only the nearest ER is shown. `last` is there when this is a saved answer. */
+// Without an HMO, only the nearest ER is shown. `last` is there when this is a saved answer.
 interface Shown {
   answer: FoundNearby;
   hmo: Hmo | null;
   spot: Named;
   last: Last | null;
-  /** Where they are, for the map. It is only here, and never saved. A saved answer has none. */
+  // Where they are, for the map. It is only here, and never saved. A saved answer has none.
   at: Point | null;
 }
 
@@ -169,7 +167,7 @@ const locate = () =>
     );
   });
 
-/** Not every browser can tell. Then the person taps, as on a first visit. */
+// Not every browser can tell. Then the person taps, as on a first visit.
 async function isLocationAllowed() {
   try {
     return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
@@ -207,11 +205,11 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
   call.ariaLabel = `Call ${place.name}, ${place.phone.show}`;
 }
 
-/** The saved distances are from roughly where they were, so they are not shown as exact. */
+// The saved distances are from roughly where they were, so they are not shown as exact.
 const isRough = ({ spot, last }: Shown) => last !== null && spot === "here";
 const kmOf = (km: number, shown: Shown) => (isRough(shown) ? formatAbout(km) : formatKm(km));
 
-/** The same, where the number is also in the text. */
+// The same, where the number is also in the text.
 function fillAllWays(within: ParentNode, place: NearbyPlace) {
   fillWays(within, place);
   find("[data-phone]", HTMLElement, within).textContent = place.phone?.show ?? "";
@@ -244,19 +242,19 @@ function rowFor(place: NearbyPlace, shown: Shown) {
   return row;
 }
 
-/** The map of the results on screen, if there can be one. */
+// The map of the results on screen, if there can be one.
 let mapped: Wanted | null = null;
 const youAt = (spot: Named) => (spot === "here" ? "You" : spot.name);
 
 const nameAndKm = ({ name, km }: NearbyPlace, shown: Shown) =>
   `${name}, ${kmOf(km, shown)}${isRough(shown) ? " from where you were" : ""}`;
 
-/** They may be somewhere else by now, so an old answer is never "near you". */
+// They may be somewhere else by now, so an old answer is never "near you".
 function nearOf(spot: AskedSpot, last: Last | null = null) {
   if (spot === "here") return last ? "where you were" : "you";
   return "typed" in spot ? spot.typed : spot.name;
 }
-/** So that nobody thinks we mean the hospital they came from. */
+// So that nobody thinks we mean the hospital they came from.
 const otherThan = (spot: Named) => (spot !== "here" && spot.others ? "other " : "");
 const nameOf = (hmo: Hmo | null, near: string) => `${hmo?.name ?? "Nearest ER"} near ${near}`;
 
@@ -267,7 +265,7 @@ function fillAsked(hmo: Hmo | null, near: string) {
   find("#asked-near", HTMLElement).textContent = `near ${near}`;
 }
 
-/** Fills what stands beside the list: the nearest ER, and a closer infirmary when the ER is far. */
+// Fills what stands beside the list: the nearest ER, and a closer infirmary when the ER is far.
 function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const { er, infirmary } = shown.answer;
   const pinned = isPinned(er, places);
@@ -338,7 +336,7 @@ function showAnswer(shown: Shown) {
   if (now.map && mapped) openMap(mapped, now.choice);
 }
 
-/** Trying again only helps when the answer could change. Otherwise another place might. */
+// Trying again only helps when the answer could change. Otherwise another place might.
 function showProblem(
   title: string,
   text: string,
@@ -353,7 +351,7 @@ function showProblem(
   show("problem", shown);
 }
 
-/** Offers the last results on the start too, and says why. Without a reason it takes that back. */
+// Offers the last results on the start too, and says why. Without a reason it takes that back.
 function offerLast(why: string | null) {
   const last = savedLast();
   offer.hidden = !last || !why;
@@ -363,7 +361,7 @@ function offerLast(why: string | null) {
     `${nameOf(hmoOf(last.hmo), nearOf(last.spot, last))}, ${formatSaved(last.at, new Date())}.`;
 }
 
-/** `asked` is what they wanted now. The answer may be for something else, and then says so. */
+// `asked` is what they wanted now. The answer may be for something else, and then says so.
 function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: AskedSpot }) {
   find("#saved-why", HTMLElement).textContent = `${why}.`;
   find("#saved-at", HTMLElement).textContent = `Saved ${formatSaved(last.at, new Date())}.`;
@@ -384,7 +382,7 @@ function showFault(fault: unknown, hmo: Hmo | null, spot: AskedSpot) {
   else showProblem(title, text, "again");
 }
 
-/** Goes up with every new search or step, so a late answer to an old one is dropped. */
+// Goes up with every new search or step, so a late answer to an old one is dropped.
 let latest = 0;
 
 async function search(hmo: Hmo | null, spot: Spot | "here" | number) {
@@ -392,7 +390,7 @@ async function search(hmo: Hmo | null, spot: Spot | "here" | number) {
   const stale = () => mine !== latest;
   const { chosen } = now;
   const asked = typeof spot === "number" ? { typed: CAME_FROM } : spot;
-  /** Says what is happening, and offers another way when it takes long. */
+  // Says what is happening, and offers another way when it takes long.
   const wait = (text: string, slowText: string, canType: boolean) => {
     waitTitle.textContent = text;
     waitMaps.hidden = waitType.hidden = waitLast.hidden = true;
@@ -490,10 +488,10 @@ async function search(hmo: Hmo | null, spot: Spot | "here" | number) {
   }
 }
 
-/** What they typed before they went to the last results, to try again with. */
+// What they typed before they went to the last results, to try again with.
 let typed = "";
 
-/** Shows the step the person is on. */
+// Shows the step the person is on.
 function follow() {
   closeHmos();
   closePlaces();
@@ -522,15 +520,15 @@ function go(change: Partial<Step>, how: "pushState" | "replaceState") {
   follow();
 }
 
-/** Asks for whatever is still missing, then shows the hospitals or the nearest ER. */
+// Asks for whatever is still missing, then shows the hospitals or the nearest ER.
 function goOn(how: "pushState" | "replaceState") {
   go({ step: !now.hmo && !now.er ? "hmo" : !now.spot ? "spot" : "near" }, how);
 }
 
-/** What to do once the browser is one step back. */
+// What to do once the browser is one step back.
 let onBack: (() => void) | null = null;
 
-/** For when the current screen is of no more use. Back then leads to the start. */
+// For when the current screen is of no more use. Back then leads to the start.
 function typeInstead(why = "") {
   const type = () => {
     go({ step: "spot", spot: null, why }, "replaceState");
@@ -666,7 +664,7 @@ addEventListener("popstate", ({ state }) => {
   if (now.step === "start" && document.activeElement === document.body) focusTitle("start");
 });
 
-/** A refresh lands on the same step. A new visit may already have both answers. */
+// A refresh lands on the same step. A new visit may already have both answers.
 async function start() {
   const step = isNewVisit() ? null : readStep(history.state);
   const { hash, pathname } = location;

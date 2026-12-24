@@ -11,35 +11,31 @@ import {
 import type { Spot } from "./spots.ts";
 import { words } from "./words.ts";
 
-/** A place someone typed, by name, or "here" for the position of their phone. */
+// A place someone typed, by name, or "here" for the position of their phone.
 export type Named = Pick<Spot, "name" | "area" | "others"> | "here";
 
-/** The last answer, kept on the phone for when there is no signal. */
+// The last answer, kept on the phone for when there is no signal.
 export interface Last {
-  /** When it came, as an ISO time. */
+  // When it came, as an ISO time.
   at: string;
-  /** What it answers. Without an HMO, it was a search for only the nearest ER. */
+  // What it answers. Without an HMO, it was a search for only the nearest ER.
   hmo: string | null;
   spot: Named;
   answer: FoundNearby;
 }
 
-/** About 1 km. */
+// About 1 km.
 const coarse = (degrees: number) => Math.round(degrees * 100) / 100;
-/**
- * Which places a search shows at the end of its list depends on the exact position. So only the first
- * ones are kept, and none at the edge of its reach, unless it is the only one. With 9, which
- * ones they are can point to a few streets in Manila, where hospitals stand close together.
- */
+// Which places a search shows at the end of its list depends on the exact position. So only the first
+// ones are kept, and none at the edge of its reach, unless it is the only one. With 9, which
+// ones they are can point to a few streets in Manila, where hospitals stand close together.
 const MOST_KEPT = 8;
 const FARTHEST_KEPT_KM = REACH_KM - 1;
 
-/**
- * Exact distances to a few hospitals give away where someone was, also when each one is rounded. So
- * for "here", the distances and the order are worked out again from a point on a grid of about 1 km.
- * Only the choice of the nearest ER and of a closer infirmary comes from the real position, because
- * those must be right. The position of a place that was typed is no secret.
- */
+// Exact distances to a few hospitals give away where someone was, also when each one is rounded. So
+// for "here", the distances and the order are worked out again from a point on a grid of about 1 km.
+// Only the choice of the nearest ER and of a closer infirmary comes from the real position, because
+// those must be right. The position of a place that was typed is no secret.
 export function toLast(
   hmo: string | null,
   spot: Named,
@@ -81,7 +77,7 @@ const isNamed = (value: unknown): value is Named =>
 
 const isDated = ({ checked }: NearbyPlace) => checked === null || isDay(checked);
 
-/** What was saved can be broken, or come from an older version of the site. */
+// What was saved can be broken, or come from an older version of the site.
 export function readLast(value: unknown): Last | null {
   if (!isObject(value)) return null;
   const { at, spot, answer } = value;
@@ -97,7 +93,7 @@ export function readLast(value: unknown): Last | null {
   return { at, hmo, spot, answer };
 }
 
-/** What someone asked for. Without a signal we only know what they typed, and not which place. */
+// What someone asked for. Without a signal we only know what they typed, and not which place.
 export type AskedSpot = Named | { typed: string };
 
 export function isAnswerTo(last: Last, hmo: string | null, spot: AskedSpot): boolean {
@@ -110,7 +106,7 @@ export function isAnswerTo(last: Last, hmo: string | null, spot: AskedSpot): boo
   return spot.name === last.spot.name && spot.area === last.spot.area;
 }
 
-/** "22 Dec, 9:40 pm" */
+// "22 Dec, 9:40 pm"
 export function formatSaved(at: string, now: Date): string {
   const time = new Date(at).toLocaleTimeString("en-US", {
     hour: "numeric",

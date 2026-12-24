@@ -1,15 +1,15 @@
 import { hmoOf } from "./hmos.ts";
 import { isObject } from "./nearby.ts";
 
-/** Where a listing came from: the hospital's own website, the HMO's list, a call or a visitor. */
+// Where a listing came from: the hospital's own website, the HMO's list, a call or a visitor.
 type Source =
   { source: "website"; page: string } | { source: "hmo" | "call" | "report"; page: null };
 
-/** One record that a place accepts one HMO. `place` is its number in data/places.json. */
+// One record that a place accepts one HMO. `place` is its number in data/places.json.
 export type Listing = Source & {
   place: number;
   hmo: string;
-  /** The day it was last seen or said, as 2026-12-22. */
+  // The day it was last seen or said, as 2026-12-22.
   checked: string;
 };
 
@@ -29,7 +29,7 @@ const isListing = (value: unknown): value is Listing =>
     ? typeof value.page === "string" && /^https?:\/\//.test(value.page)
     : ["hmo", "call", "report"].includes(String(value.source)) && value.page === null);
 
-/** Checks a file of listings. A wrong one could send someone to the wrong hospital, so it stops. */
+// Checks a file of listings. A wrong one could send someone to the wrong hospital, so it stops.
 export function readListings(file: unknown, now = new Date()): Listing[] {
   if (!Array.isArray(file)) throw new Error("A file of listings must be a list.");
   const seen = new Set<string>();
@@ -46,7 +46,7 @@ export function readListings(file: unknown, now = new Date()): Listing[] {
   });
 }
 
-/** "22 Dec", with the year when it is not this one, or always when nobody knows when it is read. */
+// "22 Dec", with the year when it is not this one, or always when nobody knows when it is read.
 export function formatDay(day: string, now: Date | null): string {
   const year = (date: Date) =>
     date.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Asia/Manila" });

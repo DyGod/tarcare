@@ -1,20 +1,20 @@
 import { distanceKm } from "./distance.ts";
 import type { FoundNearby, NearbyPlace } from "./nearby.ts";
 
-/** A place on the map. */
+// A place on the map.
 export interface Pin {
   place: NearbyPlace;
-  /** The same as in the list. Null when the place is not in it. */
+  // The same as in the list. Null when the place is not in it.
   number: number | null;
   isEr: boolean;
-  /** How many earlier pins stand at the same position. This one goes above those. */
+  // How many earlier pins stand at the same position. This one goes above those.
   floor: number;
 }
 
-/** Two hospitals this close are one point on the map until someone zooms in all the way. */
+// Two hospitals this close are one point on the map until someone zooms in all the way.
 const SAME_KM = 0.05;
 
-/** The places of the list in its order, then the nearest ER and a closer infirmary if not in it. */
+// The places of the list in its order, then the nearest ER and a closer infirmary if not in it.
 export function pinsFor(
   places: NearbyPlace[],
   { er, infirmary }: Pick<FoundNearby, "er" | "infirmary">,
@@ -38,10 +38,8 @@ export const pinText = ({ place, number, isEr }: Pin) =>
 const MOST_FRAMED = 4;
 const LEAST_REACH_KM = 2;
 
-/**
- * Those the map shows at first, and then the same with fewer of the near ones each time, for when they
- * do not fit. All pins at once would put the near ones on top of each other.
- */
+// Those the map shows at first, and then the same with fewer of the near ones each time, for when they
+// do not fit. All pins at once would put the near ones on top of each other.
 export function firstPins(pins: Pin[]): Pin[][] {
   const reach = Math.max((pins[0]?.place.km ?? 0) * 2.5, LEAST_REACH_KM);
   return Array.from({ length: MOST_FRAMED }, (_, i) =>

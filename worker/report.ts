@@ -9,15 +9,15 @@ import {
 } from "../src/rules/report.ts";
 
 export type ReportEnv = Env & {
-  /** Set it only together with the site key. See "Turnstile" in docs/plan.md. */
+  // Set it only together with the site key. See "Turnstile" in docs/plan.md.
   TURNSTILE_SECRET?: string;
 };
 type Answer = [answer: ReportAnswer, status: 200 | 400 | 403];
 
-/** Nobody fills in the form faster than this. */
+// Nobody fills in the form faster than this.
 const FASTEST_MS = 2_000;
 
-/** The same words for every check that a robot fails, so that it learns nothing. */
+// The same words for every check that a robot fails, so that it learns nothing.
 const REFUSED: Answer = [
   {
     problems: {
@@ -27,7 +27,7 @@ const REFUSED: Answer = [
   403,
 ];
 
-/** `comments` is a field that people do not see. */
+// `comments` is a field that people do not see.
 const seemsRobot = ({ comments, took }: Record<string, unknown>) =>
   Boolean(comments) || typeof took !== "number" || took < FASTEST_MS;
 
@@ -45,12 +45,10 @@ async function passesTurnstile(secret: string | undefined, token: unknown): Prom
   return isObject(answer) && answer.success === true;
 }
 
-/**
- * The same report twice in 10 minutes is kept once. A second tap on Send, or a try after a lost
- * answer, looks like that. About one place and HMO, 20 reports a day are enough for a person to
- * decide on, and more would only bury the others. Senders are thanked all the same: theirs may be
- * honest, there is nothing for them to do, and a robot does not learn when to stop.
- */
+// The same report twice in 10 minutes is kept once. A second tap on Send, or a try after a lost
+// answer, looks like that. About one place and HMO, 20 reports a day are enough for a person to
+// decide on, and more would only bury the others. Senders are thanked all the same: theirs may be
+// honest, there is nothing for them to do, and a robot does not learn when to stop.
 const KEEP = `
   INSERT INTO reports (place, hmo, accepted, day, how, link)
   SELECT ?1, ?2, ?3, ?4, ?5, ?6
@@ -63,7 +61,7 @@ const KEEP = `
     WHERE place = ?1 AND hmo = ?2 AND came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')
   ) < 20`;
 
-/** Keeps a report for a person to check. Nothing the site shows is read from it. */
+// Keeps a report for a person to check. Nothing the site shows is read from it.
 export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer> {
   const body = isObject(sent) ? sent : {};
   if (seemsRobot(body)) return REFUSED;

@@ -4,13 +4,11 @@ export interface Phone {
 }
 
 const SEPARATORS = /[/\\,;&]|\bto\b|local|loc/i;
-/** "253-9891-99" lists the lines 9891 to 9899. The first one is enough. */
+// "253-9891-99" lists the lines 9891 to 9899. The first one is enough.
 const LAST_LINES = /(\d{3}[\s-]*\d{4})\s*-\s*\d{2,3}\s*$/;
 
-/**
- * Outside Metro Manila a number begins with a 0, or its area code stands apart, or nothing does. In
- * "756-2522-23" there is no area code, though it has as many digits as a number with one.
- */
+// Outside Metro Manila a number begins with a 0, or its area code stands apart, or nothing does. In
+// "756-2522-23" there is no area code, though it has as many digits as a number with one.
 const WITH_AREA = /^\D*(0|[3-8]\d(\D|\d{7}\D*$))/;
 
 const mobile = (digits: string): Phone | null =>
@@ -36,17 +34,15 @@ function landline(digits: string, metroManila: boolean): Phone | null {
   };
 }
 
-/**
- * What comes before each gap in "043 7233011 7234372", where a whole number may end. It must begin
- * with its 0 and be followed by enough digits for one more number, or a wrong digit could hide in it.
- */
+// What comes before each gap in "043 7233011 7234372", where a whole number may end. It must begin
+// with its 0 and be followed by enough digits for one more number, or a wrong digit could hide in it.
 const beginnings = (part: string) =>
   [...part.matchAll(/\d(?=\D)/g)]
     .map(({ index }) => [part.slice(0, index + 1), part.slice(index + 1)] as const)
     .filter(([before, after]) => /^\D*0/.test(before) && after.replace(/\D/g, "").length >= 7)
     .map(([before]) => before);
 
-/** The first listed number that can be dialled as it stands. We never guess missing digits. */
+// The first listed number that can be dialled as it stands. We never guess missing digits.
 export function phoneOf(raw: string, metroManila: boolean): Phone | null {
   for (const part of raw.split(SEPARATORS))
     for (const one of [part, part.replace(LAST_LINES, "$1"), ...beginnings(part)]) {

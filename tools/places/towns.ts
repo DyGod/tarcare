@@ -24,10 +24,8 @@ function index(list: Named[], key: (name: string) => string): Map<string, Point[
 
 const SAME_TOWN_KM = 60;
 
-/**
- * Finds a town's position from the names PhilHealth lists it under. List each town's own point
- * before its boundary: the middle of a wide boundary can be far from where people live.
- */
+// Finds a town's position from the names PhilHealth lists it under. List each town's own point
+// before its boundary: the middle of a wide boundary can be far from where people live.
 export function townFinder({ provinces, towns }: { provinces: Named[]; towns: Named[] }) {
   const byFullName = index(towns, fullKey);
   const byShortName = index(towns, shortKey);

@@ -8,7 +8,7 @@ import { filesOf } from "./tools/built/files.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
-/** Lets the report page, and only that page, use Turnstile when the build has a site key. */
+// Lets the report page, and only that page, use Turnstile when the build has a site key.
 const turnstilePolicy: AstroIntegration = {
   name: "turnstile-policy",
   hooks: {
@@ -25,10 +25,10 @@ const turnstilePolicy: AstroIntegration = {
   },
 };
 
-/** The pages that open without a signal. Each one adds to what every visitor downloads. */
+// The pages that open without a signal. Each one adds to what every visitor downloads.
 const KEPT = ["/", "/report/", "/terms/"];
 
-/** Builds the service worker, and tells it which files to keep. */
+// Builds the service worker, and tells it which files to keep.
 const offline: AstroIntegration = {
   name: "offline",
   hooks: {
@@ -90,7 +90,7 @@ const offline: AstroIntegration = {
 
 const SITE = "https://tarcare.com";
 
-/** Lists every page for search engines, straight from the build, so that none is forgotten. */
+// Lists every page for search engines, straight from the build, so that none is forgotten.
 const forSearch: AstroIntegration = {
   name: "for-search",
   hooks: {
@@ -110,7 +110,7 @@ const forSearch: AstroIntegration = {
   },
 };
 
-/** Marks the build with the data in its pages. tools/built/deployable.ts checks that. */
+// Marks the build with the data in its pages. tools/built/deployable.ts checks that.
 const marked: AstroIntegration = {
   name: "marked",
   hooks: {

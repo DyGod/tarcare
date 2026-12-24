@@ -9,7 +9,7 @@ const dist = new URL("../../dist/", import.meta.url);
 const pages = globSync("**/*.html", { cwd: dist });
 if (!pages.length) throw new Error("Nothing is built. Run `pnpm build` first.");
 
-/** Most pages share their files. */
+// Most pages share their files.
 const sizes = new Map<string, number>();
 function sizeOf(file: string) {
   const size = sizes.get(file) ?? gzipSync(readFileSync(new URL(file, dist))).length;

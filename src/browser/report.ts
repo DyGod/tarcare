@@ -17,7 +17,7 @@ import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 
 declare global {
   interface Window {
-    /** Only there when the page was built with a site key. */
+    // Only there when the page was built with a site key.
     turnstile?: { reset: () => void };
   }
 }
@@ -32,7 +32,7 @@ const status = find("#form-problem", HTMLElement);
 const screens = { ask: find("#ask", HTMLElement), sent: find("#sent", HTMLElement) };
 
 let hospital: Hospital | null = null;
-/** The hospital whose page they came from, until we have read its name or they choose one. */
+// The hospital whose page they came from, until we have read its name or they choose one.
 let linked = linkedIn(location.hash);
 let pause: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,18 +64,18 @@ const typed = () =>
     ),
   );
 
-/** The sheet is a step of its own, as on the first page, so that Back closes it. */
+// The sheet is a step of its own, as on the first page, so that Back closes it.
 type Step = Draft & { sheet: boolean };
 const isSheet = (state: unknown) => isObject(state) && state.sheet === true;
 
-/** What is filled in stays in this tab's history, so Back and refresh do not lose it. */
+// What is filled in stays in this tab's history, so Back and refresh do not lose it.
 function save(sheet = isSheet(history.state)) {
   // The address loses its mark, so a copy of it opens an empty form. A refresh needs it a bit longer.
   const address = location.pathname + (linked === null ? "" : linkTo(linked));
   history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", address);
 }
 
-/** Puts words on the page, with our email address as a link. */
+// Puts words on the page, with our email address as a link.
 function write(element: HTMLElement, text: string) {
   const [before = "", after] = text.split(SUPPORT);
   element.textContent = before;
@@ -122,7 +122,7 @@ function showSent(about: string) {
   find("#sent-title", HTMLElement).focus({ preventScroll: true });
 }
 
-/** Fills in the hospital whose page they came from. The rest of the form works meanwhile. */
+// Fills in the hospital whose page they came from. The rest of the form works meanwhile.
 async function takeLinked() {
   if (linked === null) return;
   placeAgain.hidden = true;
@@ -247,7 +247,7 @@ find("#report-more", HTMLButtonElement).addEventListener("click", () => {
 });
 
 const day = find("#report-day", HTMLInputElement);
-/** Again each time they come to the day, because a form can stay open past midnight. */
+// Again each time they come to the day, because a form can stay open past midnight.
 const limitDay = () => {
   day.max = manilaDay(new Date());
   day.min = yearBefore(day.max);

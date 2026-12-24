@@ -47,13 +47,13 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   );
 });
 
-/** Every word must be there, in any order. Words hold only letters and digits, so quotes are safe. */
+// Every word must be there, in any order. Words hold only letters and digits, so quotes are safe.
 const matching = ({ whole, last }: Typed) =>
   [
     ...whole.map((word) => `"${word}"`),
     `(${last.map((start) => `"${start}" *`).join(" OR ")})`,
   ].join(" AND ");
-/** Rows are stored most important first, so the first ones found are the ones worth ranking. */
+// Rows are stored most important first, so the first ones found are the ones worth ranking.
 const FIND_SPOTS =
   "SELECT rowid AS id, keys, name, area, tier, kind, place, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
 

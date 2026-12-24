@@ -7,23 +7,23 @@ import type { Listing } from "../../src/rules/listings.ts";
 import { mappedPlaces } from "../database/listed.ts";
 import { markOf, shownTables } from "../database/tables.ts";
 
-/** The file in the build that says which data its pages have. It is public, and gives nothing away. */
+// The file in the build that says which data its pages have. It is public, and gives nothing away.
 export const BUILT_FROM = "built-from.json";
 export interface BuiltFrom {
-  /** True when any listing is made up. */
+  // True when any listing is made up.
   sample: boolean;
-  /** Of the rows that the database must have too. */
+  // Of the rows that the database must have too.
   mark: string;
-  /** Of everything on the pages. The database has no street, and no place that is not on the map. */
+  // Of everything on the pages. The database has no street, and no place that is not on the map.
   pages: string;
-  /** The commit and what is not in it yet, because other code can show the same data in another way. */
+  // The commit and what is not in it yet, because other code can show the same data in another way.
   code: string;
 }
 
-/** Nobody can own this address. The sample uses it for every listing, wherever the file is. */
+// Nobody can own this address. The sample uses it for every listing, wherever the file is.
 const isMadeUp = ({ page }: Listing) => page?.startsWith("https://example.com/") ?? false;
 
-/** With the positions that nobody has checked, as `pnpm db:dev` and `pnpm db:local` load them. */
+// With the positions that nobody has checked, as `pnpm db:dev` and `pnpm db:local` load them.
 export const tablesWith = (listings: Listing[]) => shownTables(mappedPlaces(true), listings);
 
 export const markOfPages = (places: ListedPlace[], listings: Listing[]) =>
@@ -49,7 +49,7 @@ export const builtFrom = (listings: Listing[]): BuiltFrom => ({
 
 const AGAIN = "Run `pnpm deploy:dev`, which makes everything from the same files.";
 
-/** Why these pages must not go on the site, or null when they may. Reads the database last. */
+// Why these pages must not go on the site, or null when they may. Reads the database last.
 export function whyNot(
   { sample, mark, pages, code }: BuiltFrom,
   now: () => BuiltFrom,

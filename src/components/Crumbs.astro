@@ -2,9 +2,9 @@
 import Data from "./Data.astro";
 
 interface Props {
-  /** From the top down, without the page itself. */
+  // From the top down, without the page itself.
   above: { name: string; href: string }[];
-  /** This page, whose title is right under it. */
+  // This page, whose title is right under it.
   here: string;
 }
 const { above, here } = Astro.props;

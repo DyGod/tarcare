@@ -23,7 +23,7 @@ interface Page {
   title: string[];
   description: string[];
   canonical: string[];
-  /** What a person can read, without a script. */
+  // What a person can read, without a script.
   text: string;
   links: string[];
   data: Record<string, unknown>[];
@@ -58,7 +58,7 @@ const open = (address: string) => {
   if (!page) throw new Error(`There is no page at ${address}.`);
   return page;
 };
-/** The page for a wrong address is not one that people look for. */
+// The page for a wrong address is not one that people look for.
 const publicPages = [...pages].filter(([address]) => address !== "/404.html");
 const provincePages = publicPages.filter(([address]) => /^\/hospitals\/\D+\/$/.test(address));
 
@@ -67,7 +67,7 @@ test("the pages were built from the files that are here now", () => {
   expect(JSON.parse(read(BUILT_FROM))).toEqual(builtFrom(listings));
 });
 
-/** The files as they are, so that no rule between them and the pages can lose anything unseen. */
+// The files as they are, so that no rule between them and the pages can lose anything unseen.
 const listingsOf = Map.groupBy(listings, ({ place }) => place);
 
 test("every place has a page that says all we know about it, without a script", () => {

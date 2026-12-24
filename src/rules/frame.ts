@@ -1,6 +1,6 @@
 import type { Point } from "./distance.ts";
 
-/** In pixels, down and to the right. */
+// In pixels, down and to the right.
 export interface Box {
   left: number;
   top: number;
@@ -8,29 +8,29 @@ export interface Box {
   bottom: number;
 }
 
-/** Something on the map, and what it covers around the place where it stands. */
+// Something on the map, and what it covers around the place where it stands.
 export interface Mark {
   place: Point;
   covers: Box;
 }
 
-/** How to look at the map: how close, and where on the screen one place then is. */
+// How to look at the map: how close, and where on the screen one place then is.
 export interface View {
   zoom: number;
   x: number;
   y: number;
-  /** How many of the other pins are under a button. */
+  // How many of the other pins are under a button.
   blocked: number;
 }
 
-/** The whole country then still fills the map, and the pins are not all one dot. */
+// The whole country then still fills the map, and the pins are not all one dot.
 export const FARTHEST = 5;
 const CLOSEST = 15;
 const ZOOM_STEP = 0.25;
-/** How much closer the map would be if it did not have to keep the other pins free. */
+// How much closer the map would be if it did not have to keep the other pins free.
 const GIVE_WAY = 0.5;
 const STEP = 6;
-/** Between two things that must not touch. */
+// Between two things that must not touch.
 const GAP = 6;
 
 export const touch = (a: Box, b: Box) =>
@@ -45,7 +45,7 @@ export const moved = ({ left, top, right, bottom }: Box, x: number, y: number): 
 
 const mercator = (lat: number) => Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI);
 
-/** How far a place is from another one on the map. */
+// How far a place is from another one on the map.
 export function pixelsFrom(from: Point, to: Point, zoom: number) {
   const world = 512 * 2 ** zoom;
   return {
@@ -54,11 +54,9 @@ export function pixelsFrom(from: Point, to: Point, zoom: number) {
   };
 }
 
-/**
- * The closest look at the map with all of `marks` inside `room` and clear of what is `taken`, as by
- * a button. As few of the `others` as possible end up under one, where nobody could tap them. Null
- * when the marks do not fit at all. The answer says where `around` is.
- */
+// The closest look at the map with all of `marks` inside `room` and clear of what is `taken`, as by
+// a button. As few of the `others` as possible end up under one, where nobody could tap them. Null
+// when the marks do not fit at all. The answer says where `around` is.
 export function viewOf(
   around: Point,
   marks: (zoom: number) => Mark[],

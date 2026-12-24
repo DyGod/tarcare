@@ -21,7 +21,7 @@ const seeded = (table: string, ...args: string[]) =>
 const edits = new Map(
   (readData("place-edits.json") as PlaceEdit[]).map(({ number, pin }) => [number, pin?.position]),
 );
-/** Straight from the files, because a fault in mappedPlaces() would be on both sides. */
+// Straight from the files, because a fault in mappedPlaces() would be on both sides.
 const at = (...positions: string[]) =>
   (readData("places.json") as ListedPlace[])
     .filter(({ number, position }) => positions.includes(edits.get(number) ?? position))

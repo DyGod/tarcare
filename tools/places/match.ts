@@ -20,7 +20,7 @@ const NO_MEANING = new Set(
   ),
 );
 
-/** The words that tell one hospital's name from another. */
+// The words that tell one hospital's name from another.
 export const telling = (name: string) => words(name).filter((word) => !NO_MEANING.has(word));
 
 function oneLetterApart(a: string, b: string): boolean {
@@ -37,7 +37,7 @@ function oneLetterApart(a: string, b: string): boolean {
   return Math.max(a.length, b.length) - start - end <= 1;
 }
 
-/** "A (B)" may be mapped as "A B", "A" or "B". */
+// "A (B)" may be mapped as "A B", "A" or "B".
 function readings(name: string): string[][] {
   const inside = [...name.matchAll(/\((.*?)\)/g)].map((found) =>
     (found[1] ?? "").replace(/^FORMERLY( KNOWN AS)?/i, ""),
@@ -55,7 +55,7 @@ const NEAR_KM = 25;
 const SURE = 0.85;
 const CHECK = 0.6;
 
-/** Finds the mapped place that is most likely the listed one, near the town it is listed in. */
+// Finds the mapped place that is most likely the listed one, near the town it is listed in.
 export function matcher(mapped: MappedPlace[]) {
   const candidates = mapped.map((place) => ({ place, names: place.names.map(telling) }));
   const seenIn = new Map<string, number>();
@@ -101,7 +101,7 @@ export function matcher(mapped: MappedPlace[]) {
   };
 }
 
-/** Two listed places cannot be one mapped place, so all but the clear best need a check. */
+// Two listed places cannot be one mapped place, so all but the clear best need a check.
 export function settleClaims(claims: (Match | null)[]): (Match | null)[] {
   const byPlace = Map.groupBy(
     claims.filter((claim) => claim !== null),

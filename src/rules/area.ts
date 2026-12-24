@@ -2,7 +2,7 @@ import type { Point } from "./distance.ts";
 
 type Corner = [lat: number, lon: number];
 
-/** Rough outlines drawn by hand through the sea and along borders, so nearby islands stay out. */
+// Rough outlines drawn by hand through the sea and along borders, so nearby islands stay out.
 const LUZON: Corner[] = [
   [21.5, 118.5],
   [21.5, 122.8],
@@ -123,5 +123,5 @@ function inside({ lat, lon }: Point, corners: Corner[]): boolean {
   return odd;
 }
 
-/** True in Luzon, Cebu and the Davao Region, the places we list. */
+// True in Luzon, Cebu and the Davao Region, the places we list.
 export const isCovered = (at: Point) => [LUZON, CEBU, DAVAO].some((area) => inside(at, area));

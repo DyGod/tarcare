@@ -13,7 +13,7 @@ const title = (page: Page) => page.getByRole("heading", { name: "Report a change
 const thanks = (page: Page) =>
   page.getByRole("heading", { name: "Thank you. We have your report." });
 const said = (page: Page) => page.locator("#form-problem");
-/** The server takes no report from someone who was faster than a person can be. */
+// The server takes no report from someone who was faster than a person can be.
 const readTheForm = (page: Page) =>
   page.waitForFunction(() => performance.now() > 2_100, null, { polling: 100 });
 

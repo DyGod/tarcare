@@ -1,4 +1,4 @@
-/** Takes the place of on.ts when saving is switched off. See "Offline" in docs/plan.md. */
+// Takes the place of on.ts when saving is switched off. See "Offline" in docs/plan.md.
 declare const self: ServiceWorkerGlobalScope;
 
 async function leave() {

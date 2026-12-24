@@ -19,7 +19,7 @@ const spot = (tier: Tier, name: string, area: string, ...others: string[]): Foun
   lon: 121,
   keys: spotKeys([name, ...others]),
 });
-/** Given most important first, as the database does. */
+// Given most important first, as the database does.
 const order = (typed: string, ...spots: FoundSpot[]) =>
   rankSpots(readTyped(typed), spots).map(({ name, area }) => `${name}, ${area}`);
 

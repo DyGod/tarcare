@@ -17,7 +17,7 @@ type SavedSpot = [
 ];
 
 interface Row extends Spot {
-  /** Its row in the database. They are in order of importance. */
+  // Its row in the database. They are in order of importance.
   id: number;
   place: number | null;
   tier: Tier;
@@ -25,7 +25,7 @@ interface Row extends Spot {
 }
 type SpotRow = Row & { areas: string[] };
 
-/** Every name a spot goes by. "Las Piñas" is also typed as "laspinas". */
+// Every name a spot goes by. "Las Piñas" is also typed as "laspinas".
 function allNames({ name, area, tier, names }: Row): string[] {
   const all = [...names, ...(CALLED[`${name}, ${area}`] ?? [])];
   const joined = all.filter((one) => one.includes(" ")).map((one) => one.replaceAll(" ", ""));
@@ -34,7 +34,7 @@ function allNames({ name, area, tier, names }: Row): string[] {
 
 const plain = (name = "") => words(name).join(" ");
 
-/** The names of the area too, so that "kapitolyo pasig city" and "cubao qc" are found. */
+// The names of the area too, so that "kapitolyo pasig city" and "cubao qc" are found.
 function areaNames(rows: Row[]): (area: string) => string[] {
   const towns = new Map<string, string[]>();
   for (const { tier, area, names } of rows)
@@ -57,12 +57,12 @@ function areaNames(rows: Row[]): (area: string) => string[] {
   };
 }
 
-/** More than any number a place has. */
+// More than any number a place has.
 const HOSPITALS = 10_000;
-/** More than all the spots of one tier. */
+// More than all the spots of one tier.
 const ONE_TIER = 100_000;
 
-/** Everything a person can type, most important first. */
+// Everything a person can type, most important first.
 export function spotRows(places: MappedPlace[]): SpotRow[] {
   const hospitals = places.map((place) => {
     const name = readableName(place.name);
@@ -116,7 +116,7 @@ const cells = ({ id, names, areas, name, area, tier, kind, place, lat, lon }: Sp
   lon,
 ];
 
-/** The hospitals among the spots. They change with the places, and the other spots with the map. */
+// The hospitals among the spots. They change with the places, and the other spots with the map.
 export const hospitalSpots = (places: MappedPlace[]) => ({
   columns: COLUMNS,
   only: "spots MATCH 'kind : hospital'",
@@ -127,11 +127,9 @@ export const hospitalSpots = (places: MappedPlace[]) => ({
 
 const ROWS_AT_ONCE = 200;
 
-/**
- * Makes the table again from nothing, because emptying it would count as writing every row. A search
- * can stop at the first matches, because the rows are in order of importance. The kind can be
- * searched, so that finding only hospitals does not read every spot.
- */
+// Makes the table again from nothing, because emptying it would count as writing every row. A search
+// can stop at the first matches, because the rows are in order of importance. The kind can be
+// searched, so that finding only hospitals does not read every spot.
 export function mapSpots(): { version: string; fill: string } {
   const rows = spotRows([]).map((row) => `(${cells(row).map(sql).join(",")})`);
   const inserts = Array.from({ length: Math.ceil(rows.length / ROWS_AT_ONCE) }, (_, i) => {

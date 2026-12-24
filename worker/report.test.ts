@@ -9,7 +9,7 @@ import { networkOf } from "./limit.ts";
 const migrations = `${import.meta.dirname}/../migrations`;
 let database: DatabaseSync;
 
-/** The part of D1 that a report uses, on a real database made by our migrations. */
+// The part of D1 that a report uses, on a real database made by our migrations.
 const d1 = () => ({
   prepare: (text: string) => ({
     bind: (...values: SQLInputValue[]) => ({
@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 const allow = { limit: () => Promise.resolve({ success: true }) };
-/** The built site, where only one place has a page. */
+// The built site, where only one place has a page.
 const ASSETS = {
   fetch: ({ url }: Request) =>
     Promise.resolve(new Response(null, { status: url.endsWith("/hospitals/12/") ? 200 : 404 })),

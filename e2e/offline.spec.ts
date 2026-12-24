@@ -30,9 +30,9 @@ const bar = (page: Page) => page.locator("#saved");
 const again = (page: Page) => page.getByRole("button", { name: "Try again" });
 const title = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const OLD_HERE = "Maxicare near where you were";
-/** Until the site is on the phone. */
+// Until the site is on the phone.
 const kept = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
-/** What the phone keeps, in this tab too. A report from a card also passes something on. */
+// What the phone keeps, in this tab too. A report from a card also passes something on.
 const everythingKept = (page: Page) =>
   page.evaluate(() => {
     document.querySelector<HTMLElement>("[data-report]")?.addEventListener("click", (event) => {
@@ -364,7 +364,7 @@ test("a missing file is not kept as missing", async ({ request }) => {
   expect(headers["cache-control"]).toBe("no-store");
 });
 
-/** A copy of the built site on a server that can lose its signal, be slow, or get a new version. */
+// A copy of the built site on a server that can lose its signal, be slow, or get a new version.
 const deployed = test.extend<{ site: Site }>({
   site: async ({ baseURL }, use) => {
     const folder = mkdtempSync(join(tmpdir(), "site-"));
@@ -433,16 +433,16 @@ interface Site {
   files: string;
   down: boolean;
   slow: number;
-  /** Pages stop halfway, as when the signal dies. */
+  // Pages stop halfway, as when the signal dies.
   half: boolean;
-  /** Pages answer that something went wrong. */
+  // Pages answer that something went wrong.
   fault: boolean;
   missing: RegExp | null;
   asked: string[];
 }
 
 const renamed = (text: string) => text.replace(/\.([\w-]{8})\.(js|css|woff2)/g, ".new-$1.$2");
-/** The same site with other words, and mostly other file names, as after a deploy. */
+// The same site with other words, and mostly other file names, as after a deploy.
 function newVersion({ folder, files }: Site, names: "same" | "other" = "other") {
   const next = join(folder, "new");
   cpSync(files, next, { recursive: true });
@@ -460,7 +460,7 @@ function newVersion({ folder, files }: Site, names: "same" | "other" = "other") 
 }
 const isNew = (page: Page) => expect(page.getByRole("heading", { name: /^New: / })).toBeVisible();
 const isOld = (page: Page) => expect(startTitle(page)).toBeVisible();
-/** The buttons work, so the script is there and fits the page. */
+// The buttons work, so the script is there and fits the page.
 async function expectAlive(page: Page) {
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await expect(page.getByRole("dialog", { name: "Which HMO?" })).toBeVisible();

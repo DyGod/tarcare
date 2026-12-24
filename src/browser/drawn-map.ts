@@ -23,27 +23,27 @@ import { firstPins, pinText, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
 import { GIVE_UP_MS } from "./page.ts";
 
-/** What to draw, and where. */
+// What to draw, and where.
 interface Wanted {
   box: HTMLElement;
-  /** The credit and the card of the chosen place. They can cover the bottom of the box. */
+  // The credit and the card of the chosen place. They can cover the bottom of the box.
   foot: HTMLElement;
-  /** Our own buttons that stand on the map. */
+  // Our own buttons that stand on the map.
   buttons: HTMLElement[];
   at: Point;
-  /** What it says at that point: "You", or the name of a place. */
+  // What it says at that point: "You", or the name of a place.
   you: string;
   pins: Pin[];
-  /** Where the part of the screen starts that nothing covers. */
+  // Where the part of the screen starts that nothing covers.
   top: () => number;
   chosen: () => Pin | null;
   choose: (pin: Pin, from: HTMLElement) => void;
 }
 
 export interface Drawn {
-  /** Marks the pin that is chosen now. */
+  // Marks the pin that is chosen now.
   mark: () => void;
-  /** Shows the person with that place, or as at first when nothing is chosen. */
+  // Shows the person with that place, or as at first when nothing is chosen.
   frame: (how: "slide" | "jump") => void;
 }
 
@@ -54,12 +54,12 @@ const STEPS = new Map([
   ["ArrowUp", -1],
 ]);
 
-/** From one pin to the next one above it at the same position, so that both can be read. */
+// From one pin to the next one above it at the same position, so that both can be read.
 const FLOOR_REM = 2.375;
 
 const TILES = "https://tiles.openfreemap.org";
 
-/** Our own colours and few words, so that the pins stand out. */
+// Our own colours and few words, so that the pins stand out.
 function mapStyle(): StyleSpecification {
   const tokens = getComputedStyle(document.documentElement);
   const color = (name: string) => tokens.getPropertyValue(`--${name}`).trim();
@@ -159,7 +159,7 @@ sheet.replaceSync(styles);
 document.adoptedStyleSheets.push(sheet);
 setWorkerUrl(workerUrl);
 
-/** Everything that is ours to send, so that only the map's own server is left to wait for. */
+// Everything that is ours to send, so that only the map's own server is left to wait for.
 export async function prepare() {
   // The library asks for it again, and then it is already here.
   const response = await fetch(workerUrl);
@@ -196,11 +196,9 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
   return button;
 }
 
-/**
- * The map itself. Only map.ts imports this file, and only after a tap, because the library in it is
- * many times larger than the rest of the site. It fails when nothing but the pins could be shown.
- * Aborting removes the map.
- */
+// The map itself. Only map.ts imports this file, and only after a tap, because the library in it is
+// many times larger than the rest of the site. It fails when nothing but the pins could be shown.
+// Aborting removes the map.
 export async function drawMap(
   { box, foot, buttons: ours, at, you, pins, top, chosen, choose }: Wanted,
   signal: AbortSignal,
@@ -227,7 +225,7 @@ export async function drawMap(
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
   const zoom = box.querySelector<HTMLElement>(".maplibregl-ctrl-group");
 
-  /** The sizes in map.css follow the size of the text, so what is kept free does too. */
+  // The sizes in map.css follow the size of the text, so what is kept free does too.
   const rem = (count: number) =>
     count * parseFloat(getComputedStyle(document.documentElement).fontSize);
   const rise = ({ floor }: Pin) => rem(FLOOR_REM * floor);
@@ -243,7 +241,7 @@ export async function drawMap(
     });
     return button;
   });
-  /** Tab stops at one pin, first the ER, and the arrows go to the others. Twenty stops are too many. */
+  // Tab stops at one pin, first the ER, and the arrows go to the others. Twenty stops are too many.
   const stopAt = (stop: number) => {
     buttons.forEach((button, i) => {
       button.tabIndex = i === stop ? 0 : -1;
@@ -276,7 +274,7 @@ export async function drawMap(
     const bottom = -rise(pin);
     return { place: pin.place, covers: { left: 0, top: bottom - offsetHeight, right, bottom } };
   };
-  /** The word goes under the dot, or to the side of it with the fewest pins. */
+  // The word goes under the dot, or to the side of it with the fewest pins.
   const wordAt = (zoom: number): Box => {
     const [width, height, near] = [word.offsetWidth, word.offsetHeight, rem(0.75)];
     const sides = [
@@ -300,7 +298,7 @@ export async function drawMap(
   };
   map.on("zoomend", placeWord);
 
-  /** What is free for pins, and the buttons and the credit in and around it. */
+  // What is free for pins, and the buttons and the credit in and around it.
   const measure = () => {
     const whole = box.getBoundingClientRect();
     const within = (one: Element) => moved(toBox(one), -whole.left, -whole.top);
@@ -329,9 +327,9 @@ export async function drawMap(
     );
   };
 
-  /** The person looks at a part they went to themselves. */
+  // The person looks at a part they went to themselves.
   let isTheirs = false;
-  /** The library jumps instead of sliding for someone who asked for less movement. */
+  // The library jumps instead of sliding for someone who asked for less movement.
   const frame = (how: "slide" | "jump", pin = chosen()) => {
     isTheirs = false;
     const { room, taken } = measure();
@@ -366,7 +364,7 @@ export async function drawMap(
     });
   };
 
-  /** A double tap on a pin is for that hospital, not to come closer. */
+  // A double tap on a pin is for that hospital, not to come closer.
   map.getCanvasContainer().addEventListener(
     "pointerdown",
     ({ target }) => {

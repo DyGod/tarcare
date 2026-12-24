@@ -10,7 +10,7 @@ afterAll(() => {
   for (const folder of made) rmSync(folder, { recursive: true });
 });
 
-/** Builds the site as `pnpm build` does, and says which files name Turnstile. */
+// Builds the site as `pnpm build` does, and says which files name Turnstile.
 function build(siteKey: string) {
   const folder = mkdtempSync(join(tmpdir(), "site-"));
   made.push(folder);

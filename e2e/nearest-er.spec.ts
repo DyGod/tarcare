@@ -15,9 +15,9 @@ import {
 
 const RISK = "If a life is at risk, go to the nearest ER first.";
 const BAGUIO = { latitude: 16.4124, longitude: 120.593 };
-/** An island with no hospital of any kind within 50 km. */
+// An island with no hospital of any kind within 50 km.
 const BALABAC = { latitude: 7.987, longitude: 117.064 };
-/** An island with one infirmary. */
+// An island with one infirmary.
 const CUYO = { latitude: 10.85, longitude: 121.01 };
 const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
 const pin = (page: Page) => page.locator("#risk");
@@ -25,14 +25,14 @@ const rows = (page: Page) => page.locator("#places > li");
 const erButton = (page: Page) => page.getByRole("button", { name: "Nearest ER now" });
 const marks = (page: Page) => rows(page).getByText("Nearest ER", { exact: true });
 
-/** One place says it, with nothing hidden. */
+// One place says it, with nothing hidden.
 const expectOneRiskLine = (page: Page) =>
   expect(page.getByText(/life is at risk/).filter({ visible: true })).toHaveCount(1);
 
 const MISSING = "Some hospitals are still missing from our list.";
 const closer = (page: Page) => page.locator("#closer");
 
-/** The part of the screen a person sees without scrolling holds all of it. */
+// The part of the screen a person sees without scrolling holds all of it.
 async function expectOnFirstScreen(page: Page, ...targets: Locator[]) {
   for (const target of targets) await expect(target).toBeInViewport({ ratio: 1 });
 }

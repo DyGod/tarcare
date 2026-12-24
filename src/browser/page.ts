@@ -4,10 +4,8 @@ export const GIVE_UP_MS = 15_000;
 const SETTLE_MS = 500;
 let settled: ReturnType<typeof setTimeout> | undefined;
 
-/**
- * Call it when a sheet or a screen appears. The second tap of a double tap would land on something
- * the person has not seen yet, so for a moment nothing takes a tap. The keyboard still works.
- */
+// Call it when a sheet or a screen appears. The second tap of a double tap would land on something
+// the person has not seen yet, so for a moment nothing takes a tap. The keyboard still works.
 export function settle() {
   clearTimeout(settled);
   document.documentElement.classList.add("settling");
@@ -21,16 +19,14 @@ document.addEventListener("mousedown", (event) => {
   if (document.documentElement.classList.contains("settling")) event.preventDefault();
 });
 
-/** Opening our address again in the same tab is a new visit, though the browser keeps the old state. */
+// Opening our address again in the same tab is a new visit, though the browser keeps the old state.
 export const isNewVisit = () =>
   performance
     .getEntriesByType("navigation")
     .some((one) => one instanceof PerformanceNavigationTiming && one.type === "navigate");
 
-/**
- * What stays at the top of the screen covers what is scrolled to, as by the keyboard. The styles keep
- * that clear of it, and need its height for that, which changes with its words.
- */
+// What stays at the top of the screen covers what is scrolled to, as by the keyboard. The styles keep
+// that clear of it, and need its height for that, which changes with its words.
 export function keepClear(one: HTMLElement, name: `--${string}`) {
   const measure = () => {
     const height = getComputedStyle(one).position === "sticky" ? one.offsetHeight : 0;
@@ -52,10 +48,8 @@ export function find<T extends Element>(
   return found;
 }
 
-/**
- * Call it when every button works. Until then the page itself says that it has not started, because
- * a script that never came cannot say so. See Unstarted.astro.
- */
+// Call it when every button works. Until then the page itself says that it has not started, because
+// a script that never came cannot say so. See Unstarted.astro.
 export function started() {
   find("#unstarted", HTMLElement).hidden = true;
 }
@@ -68,12 +62,12 @@ addEventListener("load", () => {
   });
 });
 
-/** We were reached but could not answer, so the person's signal is not the problem. */
+// We were reached but could not answer, so the person's signal is not the problem.
 export class ServerFault extends Error {}
 
 class TooMany extends Error {}
 
-/** Says what went wrong, and what the person can do besides trying again. */
+// Says what went wrong, and what the person can do besides trying again.
 export function faultOf(error: unknown, elsewhere = "search Google Maps") {
   if (error instanceof TooMany)
     return {
@@ -90,7 +84,7 @@ export function faultOf(error: unknown, elsewhere = "search Google Maps") {
 
 const PROBE_MS = 3_000;
 
-/** Returns what stops us from reaching the site, if anything. Only a request can tell. */
+// Returns what stops us from reaching the site, if anything. Only a request can tell.
 export async function cutOff(): Promise<unknown> {
   try {
     await fetch("/", {
@@ -105,7 +99,7 @@ export async function cutOff(): Promise<unknown> {
   return null;
 }
 
-/** Asks the API. What is sent goes in the body, because addresses end up in logs. */
+// Asks the API. What is sent goes in the body, because addresses end up in logs.
 export async function ask<T>(
   address: string,
   body: object,

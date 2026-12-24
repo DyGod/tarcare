@@ -1,14 +1,12 @@
 export interface Hmo {
   id: string;
   name: string;
-  /** One of the 8 with its own button. */
+  // One of the 8 with its own button.
   main?: true;
 }
 
-/**
- * The HMOs a person can pick. A network that only passes claims on, such as MediLink, is left out,
- * because a member's card names the HMO itself.
- */
+// The HMOs a person can pick. A network that only passes claims on, such as MediLink, is left out,
+// because a member's card names the HMO itself.
 export const HMOS: Hmo[] = [
   { id: "maxicare", name: "Maxicare", main: true },
   { id: "intellicare", name: "Intellicare", main: true },
@@ -52,5 +50,5 @@ export const HMOS: Hmo[] = [
   { id: "wellcare", name: "WellCare" },
 ];
 
-/** Takes anything, because an id also comes from a request, a file or an old visit. */
+// Takes anything, because an id also comes from a request, a file or an old visit.
 export const hmoOf = (id: unknown): Hmo | null => HMOS.find((hmo) => hmo.id === id) ?? null;

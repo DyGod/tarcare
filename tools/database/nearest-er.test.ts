@@ -6,7 +6,7 @@ import { readListings } from "../../src/rules/listings.ts";
 import { findNearby, isPinned, type Place } from "../../src/rules/nearby.ts";
 import { mappedPlaces, readData } from "./listed.ts";
 
-/** Every covered point on a grid over Luzon, Cebu and Davao, sea and small islands included. */
+// Every covered point on a grid over Luzon, Cebu and Davao, sea and small islands included.
 function grid(step: number) {
   const points = [];
   for (let lat = 5; lat < 21.6; lat += step)

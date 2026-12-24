@@ -4,7 +4,7 @@ import { isObject } from "../rules/nearby.ts";
 
 const HMO = "hmo";
 
-/** The HMO kept on this phone. What was saved can be old, broken or out of reach. */
+// The HMO kept on this phone. What was saved can be old, broken or out of reach.
 export function savedHmo(): string | null {
   try {
     return hmoOf(localStorage.getItem(HMO))?.id ?? null;
@@ -32,10 +32,8 @@ export function savedLast(): Last | null {
   }
 }
 
-/**
- * `chosen` is when the person asked for it, as milliseconds. Going back to a search from before they
- * cleared everything does not bring it back.
- */
+// `chosen` is when the person asked for it, as milliseconds. Going back to a search from before they
+// cleared everything does not bring it back.
 export function saveLast(last: Last, chosen: number) {
   try {
     const cleared = Number(localStorage.getItem(CLEARED));
@@ -48,7 +46,7 @@ export function saveLast(last: Last, chosen: number) {
   }
 }
 
-/** Forgets everything about the person that outlives the tab. */
+// Forgets everything about the person that outlives the tab.
 export function forget() {
   try {
     for (const key of [HMO, LAST]) localStorage.removeItem(key);
@@ -58,10 +56,10 @@ export function forget() {
   }
 }
 
-/** A report that is not sent yet. */
+// A report that is not sent yet.
 export interface Draft {
   hospital: Hospital | null;
-  /** What each other field of the form holds, by name. */
+  // What each other field of the form holds, by name.
   fields: Record<string, string>;
 }
 export interface Hospital {
@@ -89,7 +87,7 @@ export function readDraft(value: unknown): Draft | null {
 
 const DRAFT = "report";
 
-/** Takes the hospital and the HMO to the next page, without putting them in its address. */
+// Takes the hospital and the HMO to the next page, without putting them in its address.
 export function passDraft(draft: Draft) {
   try {
     sessionStorage.setItem(DRAFT, JSON.stringify(draft));
@@ -98,7 +96,7 @@ export function passDraft(draft: Draft) {
   }
 }
 
-/** Only once, so that it never fills in a later form. */
+// Only once, so that it never fills in a later form.
 export function takeDraft(): Draft | null {
   try {
     const draft: unknown = JSON.parse(sessionStorage.getItem(DRAFT) ?? "null");

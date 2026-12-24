@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 // Pasig City Hall
 export const PASIG = { latitude: 14.5605, longitude: 121.0765 };
-/** The closest hospital to it. A corrected position in data/place-edits.json can change this. */
+// The closest hospital to it. A corrected position in data/place-edits.json can change this.
 export const PASIG_ER = "Rizal Medical Center";
 
 export async function allowLocation(
@@ -14,14 +14,14 @@ export async function allowLocation(
   await page.context().setGeolocation(geolocation);
 }
 
-/** Answers the first question of a new visit. The second one, the place, then opens by itself. */
+// Answers the first question of a new visit. The second one, the place, then opens by itself.
 export async function chooseHmo(page: Page, hmo = "Maxicare") {
   await page.goto("/");
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await page.locator("#which").getByRole("button", { name: hmo }).click();
 }
 
-/** Someone who picked an HMO on an earlier visit and allows their location. */
+// Someone who picked an HMO on an earlier visit and allows their location.
 export async function comeBack(page: Page, at = PASIG, hmo = "maxicare") {
   await allowLocation(page, at);
   await page.addInitScript((id) => {
@@ -39,7 +39,7 @@ export const near = (page: Page, place: string) =>
 export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
 
-/** Every address the page asks for or shows, to prove what is never in one. */
+// Every address the page asks for or shows, to prove what is never in one.
 export function watchAddresses(page: Page) {
   const seen: string[] = [];
   page.on("request", (request) => seen.push(request.url()));
@@ -55,7 +55,7 @@ export function watchAddresses(page: Page) {
   ];
 }
 
-/** No accessibility failures, and nothing wider than the screen. */
+// No accessibility failures, and nothing wider than the screen.
 export async function expectSound(page: Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

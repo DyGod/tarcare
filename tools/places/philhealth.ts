@@ -41,7 +41,7 @@ const columnAt = (left: number): Column =>
 const inReadingOrder = (a: Word, b: Word) =>
   Math.abs(a.top - b.top) > 2 ? a.top - b.top : a.left - b.left;
 
-/** Reads PhilHealth's list of accredited hospitals from word positions (`pdftotext -tsv`). */
+// Reads PhilHealth's list of accredited hospitals from word positions (`pdftotext -tsv`).
 export function readHospitalTable(words: Word[]): ListedPlace[] {
   const pages = Map.groupBy(words, (word) => word.page);
   const rows: ListedPlace[] = [];

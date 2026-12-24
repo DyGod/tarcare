@@ -5,7 +5,7 @@ import { toLast, type Last } from "../../src/rules/last.ts";
 import { findNearby, isPinned, type Place } from "../../src/rules/nearby.ts";
 import { mappedPlaces } from "./listed.ts";
 
-/** Every third place lists the HMO, which is more than any real one has. */
+// Every third place lists the HMO, which is more than any real one has.
 const places: Place[] = mappedPlaces(true).map((place) => ({
   id: place.number,
   name: place.name,
@@ -25,7 +25,7 @@ function save(at: Point, from = places): Last {
   return JSON.parse(JSON.stringify(toLast("maxicare", "here", at, answer, now))) as Last;
 }
 
-/** Finds the point that fits the saved distances best, as someone with the phone could. */
+// Finds the point that fits the saved distances best, as someone with the phone could.
 function solve({ answer: { places, er } }: Last): Point {
   const known = [...places, er];
   const [first] = known;
@@ -48,7 +48,7 @@ function solve({ answer: { places, er } }: Last): Point {
   return best;
 }
 
-/** The same numbers each time, so that a failure can be repeated. */
+// The same numbers each time, so that a failure can be repeated.
 function* randomPoints(count: number) {
   let seed = 7;
   const next = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
