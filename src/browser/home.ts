@@ -204,7 +204,6 @@ const drawCard = (within: Element, hmo: Hmo | null) => {
   find("use", SVGUseElement, within).setAttribute("href", `#card-${hmo?.main ? hmo.id : "other"}`);
 };
 
-// The rest of a link still counts when the person takes their own HMO.
 function fillLinked() {
   const hmo = hmoOf(now.hmo);
   const own = hmoOf(savedHmo());
@@ -220,7 +219,7 @@ function fillForm() {
   fillLinked();
   offer.after(linkBox);
   const hmo = hmoOf(now.hmo);
-  const fill = (selector: string, answer: string | undefined) => {
+  const fill = (selector: string, answer: string | null | undefined) => {
     const field = find(selector, HTMLButtonElement);
     field.classList.toggle("filled", Boolean(answer));
     find("b", HTMLElement, field).textContent = answer || "Choose";
@@ -229,7 +228,7 @@ function fillForm() {
   drawCard(fill("#my-hmo", hmo?.name), hmo);
   const { spot } = now;
   const place = spot && nearOf(spot).replace(/^the hospital/, "The hospital");
-  fill("#my-place", spot === "here" ? "My location" : (place ?? undefined));
+  fill("#my-place", spot === "here" ? "My location" : place);
 }
 
 function fillWays(within: ParentNode, place: NearbyPlace) {
@@ -648,6 +647,7 @@ onClick("#er-now", () => {
 });
 onClick("#use-saved", () => {
   instead(() => {
+    // The rest of the link still counts.
     now = { ...now, hmo: savedHmo(), linked: false };
     if (now.step === "start") {
       go({}, "replaceState");
@@ -822,7 +822,6 @@ async function visit() {
   } else await offerWithoutSignal();
 }
 
-// A refresh lands on the same step.
 const step = isNewVisit() ? null : readStep(history.state);
 if (step) {
   go(step, "replaceState");
