@@ -453,3 +453,40 @@ test("a slow look for the place of a link says so to someone who types another",
     "We have not found that place yet. Type another one instead.",
   );
 });
+
+test("a late answer for one link changes nothing after another is opened", async ({ page }) => {
+  let answer = () => {};
+  const waited = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/places", async (route) => {
+    if (route.request().postData()?.includes("pasig")) await waited;
+    await route.continue();
+  });
+  await page.goto("/#hmo=icare&near=pasig");
+  await expect(page.getByText("Finding the place")).toBeVisible();
+  await page.evaluate(() => (location.hash = "#hmo=etiqa&near=cubao,quezon-city"));
+  await expect(near(page, "Cubao")).toBeVisible();
+  const late = page.waitForResponse("**/api/places");
+  answer();
+  await late;
+  await page.waitForTimeout(300);
+  await asked(page, "Etiqa near Cubao");
+  await expect(page).toHaveURL("/#hmo=etiqa&near=cubao,quezon-city");
+});
+
+test("a link does not take over from someone who taps before it goes on", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.permissions.query = () =>
+      new Promise((done) => {
+        addEventListener("allowed", () => {
+          done({ state: "granted" } as PermissionStatus);
+        });
+      });
+  });
+  await page.goto("/#hmo=icare&near=here");
+  await page.getByRole("button", { name: "My HMO iCare" }).click();
+  await expect(page.locator("#which")).toBeVisible();
+  await page.evaluate(() => dispatchEvent(new Event("allowed")));
+  await page.waitForTimeout(300);
+  await expect(page.locator("#which")).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
