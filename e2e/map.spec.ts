@@ -1378,9 +1378,23 @@ for (const [width, height] of [
     expect(await marked(page)).toEqual(["5", "5"]);
     await expectBoth(page, chosenPin(page));
     expect((await box(chosen(page))).bottom).toBeLessThan(await topOf(drawer(page)));
-    const title = await box(page.locator("#results-top"));
-    expect(Math.abs((await topOf(rows(page).nth(4))) - title.bottom)).toBeLessThan(3);
+    const isAtTop = async (i: number) => {
+      const title = await box(page.locator("#results-top"));
+      expect(Math.abs((await topOf(rows(page).nth(i))) - title.bottom)).toBeLessThan(3);
+    };
+    await isAtTop(4);
     await expectSound(page);
+
+    // Then another one, further down and further up.
+    for (const i of [9, 1]) {
+      await settled(page);
+      await bar(page).tap();
+      await isUp(page);
+      await rows(page).nth(i).getByRole("button").tap();
+      await isShort(page);
+      await expect(chosen(page).locator(".num")).toHaveText(String(i + 1));
+      await isAtTop(i);
+    }
 
     // Up with a card open, and down again.
     await bar(page).tap();

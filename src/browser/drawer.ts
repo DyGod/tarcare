@@ -32,6 +32,7 @@ const parts = () =>
   [...inside.querySelectorAll<HTMLElement>(":scope > :not(ol), li")].filter(
     (part) => part.offsetHeight > 0 && !(part === title && kept()),
   );
+// The one that stays at the top while the drawer slides, because the list cannot scroll far enough yet.
 let first: Element | undefined;
 
 export function bringToTop(one: Element) {
@@ -69,9 +70,9 @@ export function setDrawer(up: boolean) {
   find("span", HTMLElement, bar).textContent = isUp
     ? "Show less"
     : `Show all ${inside.querySelectorAll("li").length}`;
+  first = isUp ? undefined : (chosenRow() ?? parts().find(isInView));
   if (isUp) return;
-  first = chosenRow() ?? parts().find(isInView);
-  // The keyboard then scrolls to a row beside the title, not under it.
+  // The keyboard then scrolls to a row beside the title or the nearest ER, not under it.
   inside.style.scrollPaddingTop = `${kept()}px`;
   if (!isDrawer()) {
     chosenRow()?.scrollIntoView({ block: "nearest" });
@@ -135,14 +136,17 @@ export function prepareDrawer() {
   });
   // The keyboard gets to see all of a row, also when only the bar has room.
   inside.addEventListener("focusin", ({ target }) => {
-    if (!isDrawer() || inside.offsetHeight || !(target instanceof HTMLElement)) return;
+    if (panel.hidden || !(target instanceof HTMLElement)) return;
     if (!target.matches(":focus-visible")) return;
-    setDrawer(true);
-    bringToTop(target.closest("li") ?? target);
+    const row = target.closest("li") ?? target;
+    if (isDrawer() && !inside.offsetHeight) {
+      setDrawer(true);
+      first = row;
+      bringToTop(row);
+    } else if (target.matches(".num")) row.scrollIntoView({ block: "nearest" });
   });
-  // While the drawer slides down, the list can not scroll far enough yet.
   new ResizeObserver(() => {
-    if (first && isDrawer() && !isUp && !isDragged) bringToTop(first);
+    if (first && isDrawer() && !isDragged) bringToTop(first);
   }).observe(inside);
   addEventListener("resize", () => {
     if (!panel.hidden) setDrawer(isUp);
