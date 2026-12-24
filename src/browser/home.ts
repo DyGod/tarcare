@@ -57,7 +57,6 @@ interface Step {
   // When they chose it. See saveLast(). The map over the same results keeps it.
   chosen: number;
   map: boolean;
-  // The hospital they chose on the map.
   choice: Choice | null;
 }
 let now: Step = {
@@ -209,7 +208,6 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
 const isRough = ({ spot, last }: Shown) => last !== null && spot === "here";
 const kmOf = (km: number, shown: Shown) => (isRough(shown) ? formatAbout(km) : formatKm(km));
 
-// The same, where the number is also in the text.
 function fillAllWays(within: ParentNode, place: NearbyPlace) {
   fillWays(within, place);
   find("[data-phone]", HTMLElement, within).textContent = place.phone?.show ?? "";
@@ -242,7 +240,6 @@ function rowFor(place: NearbyPlace, shown: Shown) {
   return row;
 }
 
-// The map of the results on screen, if there can be one.
 let mapped: Wanted | null = null;
 const youAt = (spot: Named) => (spot === "here" ? "You" : spot.name);
 
@@ -265,7 +262,6 @@ function fillAsked(hmo: Hmo | null, near: string) {
   find("#asked-near", HTMLElement).textContent = `near ${near}`;
 }
 
-// Fills what stands beside the list: the nearest ER, and a closer infirmary when the ER is far.
 function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const { er, infirmary } = shown.answer;
   const pinned = isPinned(er, places);
@@ -390,7 +386,6 @@ async function search(hmo: Hmo | null, spot: Spot | "here" | number) {
   const stale = () => mine !== latest;
   const { chosen } = now;
   const asked = typeof spot === "number" ? { typed: CAME_FROM } : spot;
-  // Says what is happening, and offers another way when it takes long.
   const wait = (text: string, slowText: string, canType: boolean) => {
     waitTitle.textContent = text;
     waitMaps.hidden = waitType.hidden = waitLast.hidden = true;
@@ -491,7 +486,6 @@ async function search(hmo: Hmo | null, spot: Spot | "here" | number) {
 // What they typed before they went to the last results, to try again with.
 let typed = "";
 
-// Shows the step the person is on.
 function follow() {
   closeHmos();
   closePlaces();
@@ -520,12 +514,10 @@ function go(change: Partial<Step>, how: "pushState" | "replaceState") {
   follow();
 }
 
-// Asks for whatever is still missing, then shows the hospitals or the nearest ER.
 function goOn(how: "pushState" | "replaceState") {
   go({ step: !now.hmo && !now.er ? "hmo" : !now.spot ? "spot" : "near" }, how);
 }
 
-// What to do once the browser is one step back.
 let onBack: (() => void) | null = null;
 
 // For when the current screen is of no more use. Back then leads to the start.

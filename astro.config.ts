@@ -28,7 +28,6 @@ const turnstilePolicy: AstroIntegration = {
 // The pages that open without a signal. Each one adds to what every visitor downloads.
 const KEPT = ["/", "/report/", "/terms/"];
 
-// Builds the service worker, and tells it which files to keep.
 const offline: AstroIntegration = {
   name: "offline",
   hooks: {

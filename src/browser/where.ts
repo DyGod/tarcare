@@ -22,7 +22,6 @@ const spotTemplate = find("#spot", HTMLTemplateElement);
 // Goes up with every change to the text, so a late answer to an old one is dropped.
 let latest = 0;
 let asked = "";
-// True when the list belongs to the text now in the box.
 let answered = false;
 // True when the person pressed Enter and waits to be taken to the list.
 let hurried = false;
@@ -37,10 +36,9 @@ interface Use {
   last?: { isThere: () => boolean; show: (fault: unknown, typed: string) => void };
 }
 let use: Use;
-// Why the last answer did not come.
 let fault: unknown;
 
-// Says what happened. A count is only for screen readers, because the list shows it.
+// A count is only for screen readers, because the list shows it.
 function say(text: string, { count = false, retry = false, elsewhere = false } = {}) {
   status.textContent = text;
   status.classList.toggle("unseen", count);

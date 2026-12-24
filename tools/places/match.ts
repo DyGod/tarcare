@@ -20,7 +20,6 @@ const NO_MEANING = new Set(
   ),
 );
 
-// The words that tell one hospital's name from another.
 export const telling = (name: string) => words(name).filter((word) => !NO_MEANING.has(word));
 
 function oneLetterApart(a: string, b: string): boolean {
@@ -55,7 +54,6 @@ const NEAR_KM = 25;
 const SURE = 0.85;
 const CHECK = 0.6;
 
-// Finds the mapped place that is most likely the listed one, near the town it is listed in.
 export function matcher(mapped: MappedPlace[]) {
   const candidates = mapped.map((place) => ({ place, names: place.names.map(telling) }));
   const seenIn = new Map<string, number>();

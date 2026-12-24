@@ -136,7 +136,6 @@ function unchoose() {
   chosenWith?.focus({ preventScroll: true });
 }
 
-// As it was before the person went to another page, or refreshed this one.
 function chooseAgain({ place, top }: Choice) {
   const pin = wanted?.pins.find((one) => one.place.id === place);
   if (!pin) return;

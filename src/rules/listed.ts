@@ -63,7 +63,7 @@ type Pin =
   // Takes a wrong pin away. A wrong one is worse than none.
   | { position: "missing" };
 
-// What a person changed about a place. Only the fields that are here are changed.
+// Only the fields that are here are changed.
 export interface PlaceEdit {
   number: number;
   // The name in places.json when it was edited. A new list may have another one at this number.

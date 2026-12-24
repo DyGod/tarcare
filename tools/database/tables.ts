@@ -5,7 +5,6 @@ import { hospitalSpots } from "./spots.ts";
 
 type Cell = string | number | null;
 
-// What a table of the database should hold.
 export interface Table {
   name: "places" | "listings" | "spots";
   // The ones that tell two rows apart come first.

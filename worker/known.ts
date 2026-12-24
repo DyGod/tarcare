@@ -10,7 +10,6 @@ interface ListingRow {
   checked: string;
 }
 
-// What the site knows, the same for everyone who asks.
 interface Known {
   places: Omit<Place, "checked">[];
   // For each HMO, the day each place that lists it was checked.

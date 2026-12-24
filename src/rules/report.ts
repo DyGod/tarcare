@@ -2,7 +2,6 @@ import { hmoOf } from "./hmos.ts";
 import { isDay } from "./listings.ts";
 import { isObject } from "./nearby.ts";
 
-// Where people can write to us.
 export const SUPPORT = "support@tarcare.com";
 
 export const HOW = {
@@ -28,7 +27,7 @@ export interface Report {
 }
 
 export const FIELDS = ["place", "hmo", "accepted", "day", "how", "link"] as const;
-// What to say beside each field. "form" is about the report as a whole.
+// "form" is about the report as a whole.
 export type Problems = Partial<Record<(typeof FIELDS)[number] | "form", string>>;
 export type ReportAnswer = { sent: true } | { problems: Problems };
 

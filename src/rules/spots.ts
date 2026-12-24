@@ -68,7 +68,7 @@ export function readTyped(typed: string): Typed {
 type Rank = [far: number, tier: Tier, lesser: number];
 const compare = (a: Rank, b: Rank) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
-// How well one name matches. The database has already found every typed word somewhere.
+// The database has already found every typed word somewhere.
 function rankOf({ whole, last }: Typed, key: string, isShown: boolean, tier: Tier): Rank {
   const isLast = (word: string | undefined) =>
     word !== undefined && last.some((start) => word.startsWith(start));

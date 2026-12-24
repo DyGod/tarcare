@@ -45,7 +45,6 @@ export const moved = ({ left, top, right, bottom }: Box, x: number, y: number): 
 
 const mercator = (lat: number) => Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI);
 
-// How far a place is from another one on the map.
 export function pixelsFrom(from: Point, to: Point, zoom: number) {
   const world = 512 * 2 ** zoom;
   return {

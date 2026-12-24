@@ -62,7 +62,6 @@ const HOSPITALS = 10_000;
 // More than all the spots of one tier.
 const ONE_TIER = 100_000;
 
-// Everything a person can type, most important first.
 export function spotRows(places: MappedPlace[]): SpotRow[] {
   const hospitals = places.map((place) => {
     const name = readableName(place.name);

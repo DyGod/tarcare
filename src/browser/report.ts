@@ -75,7 +75,6 @@ function save(sheet = isSheet(history.state)) {
   history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", address);
 }
 
-// Puts words on the page, with our email address as a link.
 function write(element: HTMLElement, text: string) {
   const [before = "", after] = text.split(SUPPORT);
   element.textContent = before;
@@ -122,7 +121,7 @@ function showSent(about: string) {
   find("#sent-title", HTMLElement).focus({ preventScroll: true });
 }
 
-// Fills in the hospital whose page they came from. The rest of the form works meanwhile.
+// The rest of the form works meanwhile.
 async function takeLinked() {
   if (linked === null) return;
   placeAgain.hidden = true;

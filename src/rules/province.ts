@@ -12,7 +12,6 @@ export function provinceOf({ province, region }: Pick<ListedPlace, "province" | 
     : readableName(province.replace(/^PROVINCE OF |(?<!^MOUNTAIN) PROVINCE$/, ""));
 }
 
-// "Pasig City, Metro Manila"
 export function areaOf(place: Pick<ListedPlace, "town" | "province" | "region">): string {
   const wider = provinceOf(place);
   // An independent city is listed as its own province.

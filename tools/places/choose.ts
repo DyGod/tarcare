@@ -171,7 +171,6 @@ function mergeLandmarks(chosen: Chosen[]): Chosen[] {
   return kept;
 }
 
-// Picks what people would type, most important first, and keeps each spot once.
 export function chooseSpots(mapped: MappedSpot[]): ChosenSpot[] {
   const usable = mapped.flatMap((spot) => {
     const tier = tierOf(spot);

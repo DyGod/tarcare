@@ -106,7 +106,6 @@ export function isAnswerTo(last: Last, hmo: string | null, spot: AskedSpot): boo
   return spot.name === last.spot.name && spot.area === last.spot.area;
 }
 
-// "22 Dec, 9:40 pm"
 export function formatSaved(at: string, now: Date): string {
   const time = new Date(at).toLocaleTimeString("en-US", {
     hour: "numeric",

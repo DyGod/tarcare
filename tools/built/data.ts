@@ -7,10 +7,9 @@ import type { Listing } from "../../src/rules/listings.ts";
 import { mappedPlaces } from "../database/listed.ts";
 import { markOf, shownTables } from "../database/tables.ts";
 
-// The file in the build that says which data its pages have. It is public, and gives nothing away.
+// This file in the build is public, and gives nothing away.
 export const BUILT_FROM = "built-from.json";
 export interface BuiltFrom {
-  // True when any listing is made up.
   sample: boolean;
   // Of the rows that the database must have too.
   mark: string;

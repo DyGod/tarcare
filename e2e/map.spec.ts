@@ -103,7 +103,6 @@ async function openMap(page: Page, at = PASIG) {
   await show(page).click();
   await isDrawn(page);
 }
-// Which row and which pin are marked, by number.
 const marked = (page: Page) =>
   page
     .locator('#places .num[aria-current="true"], .pin[aria-current="true"]')
@@ -460,7 +459,6 @@ test("roads and towns are drawn, and every pin is at its own place", async ({ pa
   const places = [];
   for (const row of await rows(page).all()) places.push(await placeOf(row));
   places.push(await placeOf(page.locator("#risk")));
-  // Where a place is on a flat map of the world.
   const flat = ({ latitude, longitude }: typeof PASIG) => ({
     x: longitude / 360,
     y: -Math.asinh(Math.tan((latitude * Math.PI) / 180)) / (2 * Math.PI),

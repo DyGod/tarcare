@@ -1,7 +1,6 @@
 import { distanceKm } from "./distance.ts";
 import type { FoundNearby, NearbyPlace } from "./nearby.ts";
 
-// A place on the map.
 export interface Pin {
   place: NearbyPlace;
   // The same as in the list. Null when the place is not in it.

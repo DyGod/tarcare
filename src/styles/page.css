@@ -75,7 +75,6 @@ h2 {
   text-wrap: balance;
 }
 
-/* Inside another card. */
 .card .card {
   padding: 0;
   box-shadow: none;

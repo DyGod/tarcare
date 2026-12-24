@@ -1,7 +1,6 @@
 import { hmoOf } from "./hmos.ts";
 import { isObject } from "./nearby.ts";
 
-// Where a listing came from: the hospital's own website, the HMO's list, a call or a visitor.
 type Source =
   { source: "website"; page: string } | { source: "hmo" | "call" | "report"; page: null };
 

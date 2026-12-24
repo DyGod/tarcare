@@ -67,7 +67,6 @@ export class ServerFault extends Error {}
 
 class TooMany extends Error {}
 
-// Says what went wrong, and what the person can do besides trying again.
 export function faultOf(error: unknown, elsewhere = "search Google Maps") {
   if (error instanceof TooMany)
     return {

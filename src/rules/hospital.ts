@@ -24,7 +24,6 @@ export const linkedIn = (hash: string) => {
   return number === undefined ? null : Number(number);
 };
 
-// What the page of a hospital or an infirmary shows.
 export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   street: string | null;
   // "Pasig City, Metro Manila"
@@ -137,7 +136,6 @@ export function dataOf({ id, name, kind, phone, street, town, province }: Hospit
   };
 }
 
-// What someone looking for a hospital in a province should know first.
 export function aboutProvince(province: string, places: Hospital[]): string {
   const hospitals = places.filter(({ kind }) => kind === "hospital");
   const infirmaries = places.length - hospitals.length;

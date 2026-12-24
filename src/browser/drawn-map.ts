@@ -25,12 +25,10 @@ import { firstPins, pinText, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
 import { GIVE_UP_MS } from "./page.ts";
 
-// What to draw, and where.
 interface Wanted {
   box: HTMLElement;
   // The credit and the card of the chosen place. They can cover the bottom of the box.
   foot: HTMLElement;
-  // Our own buttons that stand on the map.
   buttons: HTMLElement[];
   at: Point;
   // What it says at that point: "You", or the name of a place.
@@ -43,7 +41,6 @@ interface Wanted {
 }
 
 export interface Drawn {
-  // Marks the pin that is chosen now.
   mark: () => void;
   // Shows the person with that place, or as at first when nothing is chosen.
   frame: (how: "slide" | "jump") => void;
@@ -182,7 +179,6 @@ function pinFor(pin: Pin, choose: Wanted["choose"]) {
   button.type = "button";
   button.className = isEr ? "pin er" : "pin";
   if (isEr) {
-    // Its number stands beside the mark.
     for (const part of [pin.number, "ER"]) {
       if (part === null) continue;
       const element = document.createElement(part === "ER" ? "b" : "span");
@@ -380,7 +376,6 @@ export async function drawMap(
   map.on("movestart", ({ originalEvent }) => {
     if (originalEvent) isTheirs = true;
   });
-  // As when the phone is turned.
   map.on("resize", () => {
     if (!isTheirs) frame("jump");
   });

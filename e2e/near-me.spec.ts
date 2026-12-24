@@ -45,7 +45,6 @@ test("shows the nearest places, with directions and a number to call", async ({ 
     /^tel:\+63\d{9,10}$/,
   );
   await expectSound(page);
-  // Nothing was stopped by the content security policy.
   expect(problems).toEqual([]);
 });
 

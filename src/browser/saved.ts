@@ -4,7 +4,7 @@ import { isObject } from "../rules/nearby.ts";
 
 const HMO = "hmo";
 
-// The HMO kept on this phone. What was saved can be old, broken or out of reach.
+// What was saved can be old, broken or out of reach.
 export function savedHmo(): string | null {
   try {
     return hmoOf(localStorage.getItem(HMO))?.id ?? null;
@@ -56,10 +56,8 @@ export function forget() {
   }
 }
 
-// A report that is not sent yet.
 export interface Draft {
   hospital: Hospital | null;
-  // What each other field of the form holds, by name.
   fields: Record<string, string>;
 }
 export interface Hospital {
