@@ -21,7 +21,7 @@ import {
   type Mark,
   type View,
 } from "../rules/frame.ts";
-import { firstPins, pinText, type Pin } from "../rules/pins.ts";
+import { firstPins, pinText, withEr, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
 import { GIVE_UP_MS } from "./page.ts";
 
@@ -341,14 +341,17 @@ export async function drawMap(
     let around = at;
     let view: View | null = null;
     framedSide = null;
-    for (const shown of pin ? [[pin]] : firstPins(pins)) {
-      // The word goes where it covers the fewest pins, and then where the map can be the closest.
+    for (const shown of pin ? withEr(pin, pins) : firstPins(pins)) {
+      // The word goes where it covers the fewest pins, first of all these, and then where the map can be
+      // the closest.
       const [best] = sides()
         .flatMap((side) => {
           const next = look(at, [person, { place: at, covers: side }, ...shown.map(markOf)]);
-          return next ? { next, side, covered: pinsOn(side, next.zoom, pin ? [pin] : pins) } : [];
+          if (!next) return [];
+          const [these, all] = [pinsOn(side, next.zoom, shown), pinsOn(side, next.zoom)];
+          return { next, side, these, all };
         })
-        .sort((a, b) => a.covered - b.covered || b.next.zoom - a.next.zoom);
+        .sort((a, b) => a.these - b.these || a.all - b.all || b.next.zoom - a.next.zoom);
       if (best && (!view || best.next.blocked < view.blocked)) {
         view = best.next;
         framedSide = best.side;

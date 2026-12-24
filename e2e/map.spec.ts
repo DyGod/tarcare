@@ -888,6 +888,7 @@ for (const [width, height] of [
     for (const i of [0, 3, 14]) {
       await chooseRow(page, i);
       await expectBoth(page, chosenPin(page));
+      await expectBoth(page, erPin(page));
     }
     await page.getByRole("button", { name: "Close this hospital" }).click();
 
