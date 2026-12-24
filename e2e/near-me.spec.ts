@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   allowLocation,
   chooseHmo,
+  comeBack,
   expectNothingCutOff,
   expectSound,
   near,
@@ -167,21 +168,36 @@ test("says when the signal is slow, then gives up", async ({ page }) => {
   });
 });
 
-test("on a phone on its side, a slow search shows the ways out without scrolling", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 740, height: 360 });
-  await page.clock.install();
-  await neverLocate(page);
-  await chooseHmo(page);
-  await useMyLocation(page);
-  await page.clock.runFor(5_000);
-  for (const way of [
-    page.getByRole("button", { name: "Type a place" }),
-    page.getByRole("link", { name: "Search Google Maps" }),
-  ])
-    await expect(way).toBeInViewport({ ratio: 1 });
-});
+for (const [width, height] of [
+  [740, 360],
+  [568, 320],
+] as const)
+  test(`on ${width} by ${height}, a slow search shows the ways out without scrolling`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install();
+    await comeBack(page);
+    await expect(near(page, "you")).toBeVisible();
+    const ways = [
+      page.getByRole("button", { name: "Type a place" }),
+      page.getByRole("link", { name: "Search Google Maps" }),
+    ];
+    const last = page.getByRole("button", { name: "Show the last results" });
+    await neverLocate(page);
+    for (const hasLast of [true, false]) {
+      if (!hasLast)
+        await page.evaluate(() => {
+          localStorage.removeItem("last");
+        });
+      await page.reload();
+      await expect(page.getByText("Finding you", { exact: true })).toBeVisible();
+      await page.clock.runFor(5_000);
+      await expect(last).toBeVisible({ visible: hasLast });
+      for (const way of hasLast ? [last, ...ways] : ways)
+        await expect(way).toBeInViewport({ ratio: 1 });
+    }
+  });
 
 test("does not blame the signal for our own fault", async ({ page }) => {
   await allowLocation(page, PASIG);
