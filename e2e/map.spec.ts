@@ -835,7 +835,10 @@ for (const [width, height] of [
     // Also from far away.
     const zoomOut = map(page).getByRole("button", { name: "Zoom out" });
     for (let i = 0; i < 12 && (await zoomOut.isEnabled()); i += 1) {
-      await zoomOut.click();
+      // Not click(), which waits for a button that was switched off just now.
+      await zoomOut.evaluate((button: HTMLElement) => {
+        button.click();
+      });
       await page.waitForTimeout(350);
     }
     expect(await apart(page, erPin(page))).toBeLessThan(10);
@@ -884,7 +887,9 @@ test("a map that a finger dragged away comes back", async ({ page, browserName }
 
 test("the number of a pin and the word at the person can both be read", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const at of [NORTH_OF_EL_NIDO, EL_NIDO, CAUAYAN]) {
+  // The last one is where a pin stands right under the person, so the word has to give way.
+  const aboveAPin = { latitude: 11.2156, longitude: 119.4075 };
+  for (const at of [NORTH_OF_EL_NIDO, EL_NIDO, CAUAYAN, aboveAPin]) {
     await openMap(page, at);
     await settled(page);
     const first = pins(page).first();
@@ -1168,6 +1173,14 @@ for (const [width, height] of [
         await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
     }
   });
+
+test("a map that is half behind the nearest ER shows both in the other half", async ({ page }) => {
+  await page.setViewportSize({ width: 414, height: 500 });
+  await openMap(page, NORTH_OF_EL_NIDO);
+  await settled(page);
+  await erPin(page).click();
+  await expectBoth(page, chosenPin(page));
+});
 
 for (const [width, height] of [
   [667, 331],

@@ -307,7 +307,7 @@ export async function drawMap(
     const above = chosen() ? Math.max(0, top() - whole.top) : 0;
     const room = {
       left: 0,
-      top: above < whole.height / 2 ? above : 0,
+      top: above < whole.height ? above : 0,
       right: whole.width,
       bottom: Math.min(whole.height, within(foot).top),
     };
@@ -354,7 +354,14 @@ export async function drawMap(
     const most = pin ?? pins.find(({ isEr }) => isEr);
     if (!view && most) {
       around = most.place;
-      view = look(around, () => [markOf(most)]);
+      const { left, right, top: over, bottom } = markOf(most).covers;
+      view = look(around, () => [markOf(most)]) ?? {
+        // It does not fit either, so its middle goes in the middle of what is free.
+        zoom: map.getZoom(),
+        x: (room.left + room.right - left - right) / 2,
+        y: (room.top + room.bottom - over - bottom) / 2,
+        blocked: 0,
+      };
     }
     const { width, height } = box.getBoundingClientRect();
     map.easeTo({
@@ -364,15 +371,6 @@ export async function drawMap(
     });
   };
 
-  // A double tap on a pin is for that hospital, not to come closer.
-  map.getCanvasContainer().addEventListener(
-    "pointerdown",
-    ({ target }) => {
-      const isPin = target instanceof Element && target.closest(".pin");
-      map.doubleClickZoom[isPin ? "disable" : "enable"]();
-    },
-    { capture: true },
-  );
   map.on("movestart", ({ originalEvent }) => {
     if (originalEvent) isTheirs = true;
   });
