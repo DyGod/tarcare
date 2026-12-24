@@ -273,29 +273,33 @@ export async function drawMap(
     const bottom = -rise(pin);
     return { place: pin.place, covers: { left: 0, top: bottom - offsetHeight, right, bottom } };
   };
-  // The word goes under the dot, or to the side of it with the fewest pins.
-  const wordAt = (zoom: number): Box => {
+  // Where the word can go: under the dot, beside it or over it.
+  const sides = (): Box[] => {
     const [width, height, near] = [word.offsetWidth, word.offsetHeight, rem(0.75)];
-    const sides = [
+    return [
       [-near, near],
       [-near - width, -height / 2],
       [near - width, -near - height],
       [near, -height / 2],
       [-near, rem(1.5)],
     ].map(([left = 0, top = 0]) => ({ left, top, right: left + width, bottom: top + height }));
-    const standing = pins.map((pin) => {
+  };
+  const pinsOn = (side: Box, zoom: number, among = pins) =>
+    among.filter((pin) => {
       const { place, covers } = markOf(pin);
       const { x, y } = pixelsFrom(at, place, zoom);
-      return moved(covers, x, y);
-    });
-    const covered = (side: Box) => standing.filter((pin) => touch(side, pin)).length;
-    return sides.reduce((best, side) => (covered(side) < covered(best) ? side : best));
-  };
+      return touch(side, moved(covers, x, y));
+    }).length;
+  // The side that the last view had room for. After the person moved the map, any with the fewest pins.
+  let framedSide: Box | null = null;
   const placeWord = () => {
-    const { left, top } = wordAt(map.getZoom());
+    const zoom = map.getZoom();
+    const { left, top } =
+      framedSide ??
+      sides().reduce((best, side) => (pinsOn(side, zoom) < pinsOn(best, zoom) ? side : best));
     wordMarker.setOffset([left, top]);
   };
-  map.on("zoomend", placeWord);
+  map.on("moveend", placeWord);
 
   const measure = () => {
     const whole = box.getBoundingClientRect();
@@ -323,21 +327,27 @@ export async function drawMap(
   const frame = (how: "slide" | "jump", pin = chosen()) => {
     isTheirs = false;
     const { room, taken } = measure();
-    const mine = (level: number): Mark[] => [
-      {
-        place: at,
-        covers: { left: -rem(0.75), top: -rem(0.75), right: rem(0.75), bottom: rem(0.75) },
-      },
-      { place: at, covers: wordAt(level) },
-    ];
     const others = pin ? [] : pins.map(markOf);
-    const look = (around: Point, marks: (level: number) => Mark[]) =>
-      viewOf(around, marks, others, room, taken);
+    const look = (around: Point, marks: Mark[]) => viewOf(around, marks, others, room, taken);
+    const person: Mark = {
+      place: at,
+      covers: { left: -rem(0.75), top: -rem(0.75), right: rem(0.75), bottom: rem(0.75) },
+    };
     let around = at;
     let view: View | null = null;
+    framedSide = null;
     for (const shown of pin ? [[pin]] : firstPins(pins)) {
-      const next = look(at, (level) => [...mine(level), ...shown.map(markOf)]);
-      if (next && (!view || next.blocked < view.blocked)) view = next;
+      // The word goes where it covers the fewest pins, and then where the map can be the closest.
+      const [best] = sides()
+        .flatMap((side) => {
+          const next = look(at, [person, { place: at, covers: side }, ...shown.map(markOf)]);
+          return next ? { next, side, covered: pinsOn(side, next.zoom, pin ? [pin] : pins) } : [];
+        })
+        .sort((a, b) => a.covered - b.covered || b.next.zoom - a.next.zoom);
+      if (best && (!view || best.next.blocked < view.blocked)) {
+        view = best.next;
+        framedSide = best.side;
+      }
       if (view?.blocked === 0) break;
     }
     // Without room for the person too, the hospital matters most.
@@ -345,7 +355,7 @@ export async function drawMap(
     if (!view && most) {
       around = most.place;
       const { left, right, top: over, bottom } = markOf(most).covers;
-      view = look(around, () => [markOf(most)]) ?? {
+      view = look(around, [markOf(most)]) ?? {
         // It does not fit either, so its middle goes in the middle of what is free beside the buttons.
         zoom: map.getZoom(),
         x: (room.left + Math.min(...taken.map((one) => one.left)) - left - right) / 2,
@@ -362,7 +372,9 @@ export async function drawMap(
   };
 
   map.on("movestart", ({ originalEvent }) => {
-    if (originalEvent) isTheirs = true;
+    if (!originalEvent) return;
+    isTheirs = true;
+    framedSide = null;
   });
   map.on("resize", () => {
     if (!isTheirs) frame("jump");
@@ -385,6 +397,8 @@ export async function drawMap(
         buttons[i]?.setAttribute("aria-current", String(pin === now));
       });
       if (now) stopAt(pins.indexOf(now));
+      // What the card made room for is in other places again, and would cover the pin or the person.
+      else if (!isTheirs) frame("slide");
       placeWord();
     },
     frame,
