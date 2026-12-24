@@ -4,6 +4,7 @@ import { readableName } from "./names.ts";
 test.each([
   ["NORTH CALOOCAN DOCTORS HOSPITAL, INC.", "North Caloocan Doctors Hospital"],
   ["PERPETUAL SUCCOUR HOSPITAL OF CEBU, INC.", "Perpetual Succour Hospital of Cebu"],
+  ["TWIN CARE HOSPITAL INCORPORATED", "Twin Care Hospital"],
   ["SOFRONIO ESPAÑOLA DISTRICT HOSPITAL", "Sofronio Española District Hospital"],
   ["JUAN M. ALBERTO MEMORIAL DISTRICT HOSPITAL", "Juan M. Alberto Memorial District Hospital"],
   ["BERNARDINO GENERAL HOSPITAL II", "Bernardino General Hospital II"],
