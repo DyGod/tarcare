@@ -1238,7 +1238,42 @@ for (const [width, height] of [
       await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
   });
 
+test("the credit is never cut off, also with the browser's own text at twice the size", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    // The same as 360 by 740 with such text.
+    [180, 370],
+    [320, 640],
+    [360, 740],
+    [568, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const at of [PASIG, NORTH_OF_EL_NIDO]) {
+      await openMap(page, at);
+      const credit = page.locator("#map-foot > p");
+      await expect(credit).toBeInViewport({ ratio: 1 });
+      const covered = [];
+      for (const link of await credit.getByRole("link").all())
+        if (!(await isWhole(link))) covered.push(await link.textContent());
+      expect(covered).toEqual([]);
+    }
+  }
+});
+
 const lastRow = (page: Page) => rows(page).last().getByRole("heading");
+// Nothing lies on any of its sides.
+const isWhole = (one: Locator) =>
+  one.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    return [
+      [left + 2, y],
+      [right - 2, y],
+      [x, top + 2],
+      [x, bottom - 2],
+    ].every(([a = 0, b = 0]) => element.contains(document.elementFromPoint(a, b)));
+  });
 const isUp = async (page: Page) => {
   await expect(bar(page)).toHaveText("Show less");
   await expect(bar(page)).toHaveAttribute("aria-expanded", "true");
