@@ -426,3 +426,17 @@ test("the API finds a place by what an address calls it, and nothing that is lik
   for (const wrong of [5, null, "", "here", "Cubao", 'x" OR "y', "0611", "a".repeat(201)])
     expect((await find(wrong)).status, String(wrong)).toBe(400);
 });
+
+test("while the person's own HMO is looked for, nothing says that the link is for another", async ({
+  page,
+}) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  await page.goto("/#hmo=icare&near=pasig");
+  await expect(linked(page)).toBeVisible();
+  await page.route("**/api/nearby", () => undefined);
+  await linked(page).getByRole("button", { name: "Use Maxicare" }).click();
+  const wait = page.getByText("Finding hospitals");
+  await expect(wait).toBeFocused();
+  await expect(wait).toHaveAccessibleDescription("");
+});

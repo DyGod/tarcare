@@ -160,7 +160,8 @@ function show(name: keyof typeof screens, shown: Shown | null = null) {
   riskBox.hidden = !shown;
   closerBox.hidden = !shown?.answer.infirmary;
   // These stand before the title, where a screen reader starts.
-  const notices = [savedBox, riskBox, closerBox, linkBox].filter((box) => !box.hidden);
+  const said = screens[name].contains(linkBox) ? [linkBox] : [];
+  const notices = [savedBox, riskBox, closerBox, ...said].filter((box) => !box.hidden);
   titleOf(name).setAttribute("aria-describedby", notices.map(({ id }) => `${id}-text`).join(" "));
   // The tarsier explains that nothing matched.
   const isNoMatch = Boolean(shown?.hmo) && !shown?.answer.places.every(isMatch);
