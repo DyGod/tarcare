@@ -64,7 +64,7 @@ export function setDrawer(up: boolean) {
   page.classList.toggle("up", isUp);
   if (isUp && panel.contains(document.activeElement)) bar.focus();
   // All of it is behind the drawer then, except for an edge that closes the drawer.
-  panel.inert = isUp;
+  for (const part of panel.children) part.toggleAttribute("inert", isUp);
   bar.ariaExpanded = String(isUp);
   find("span", HTMLElement, bar).textContent = isUp
     ? "Show less"
@@ -128,11 +128,12 @@ export function prepareDrawer() {
   bar.addEventListener("click", () => {
     if (!isDragged) setDrawer(!isUp);
   });
-  // The rest of the map takes no taps while the drawer is up, so they land here.
-  page.addEventListener("click", ({ target }) => {
-    if (isUp && target === page) setDrawer(false);
+  // Nothing in the map takes a tap while the drawer is up. A tap on the edge beside the list must land
+  // on the map itself, or a phone gives it to the row next to it.
+  panel.addEventListener("click", () => {
+    if (isUp) setDrawer(false);
   });
-  // The keyboard can reach a row when only the bar has room.
+  // The keyboard gets to see all of a row, also when only the bar has room.
   inside.addEventListener("focusin", ({ target }) => {
     if (!isDrawer() || inside.offsetHeight || !(target instanceof HTMLElement)) return;
     if (!target.matches(":focus-visible")) return;

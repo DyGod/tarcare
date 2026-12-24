@@ -99,6 +99,13 @@ html:has(.with-map) {
   box-shadow: var(--lift);
 }
 
+/* While the drawer is up, a tap on any part of the map that shows lands on this. */
+.with-map.up > .side > .map::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
 .map .act {
   min-height: 2.75rem;
   font-size: var(--text-body);

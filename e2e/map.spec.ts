@@ -1320,12 +1320,19 @@ for (const [width, height] of [
     await (await dragBar(page, height / 4)).drop();
     await isShort(page);
 
-    // A tap on the map beside it.
-    await bar(page).tap();
-    await isUp(page);
-    await page.touchscreen.tap(5, height / 2);
-    await isShort(page);
-    await expect(chosen(page)).toBeHidden();
+    // A tap on the map beside it, so close to a row that a phone could take it for one, or above it.
+    const { bottom } = await box(page.locator("#stay"));
+    for (const [x, y] of [
+      [5, height / 2],
+      [width - 5, height / 2],
+      [width / 2, bottom + 6],
+    ] as const) {
+      await bar(page).tap();
+      await isUp(page);
+      await page.touchscreen.tap(x, y);
+      await isShort(page);
+      await expect(chosen(page)).toBeHidden();
+    }
 
     // A tap on a hospital.
     await bar(page).tap();
