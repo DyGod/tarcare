@@ -358,6 +358,8 @@ function showAnswer(shown: Shown) {
   find("#more-may", HTMLElement).hidden = isUnlisted;
   fillNotices(shown, places);
   fillLinked();
+  // Saved results for another HMO already say what was asked for.
+  if (last && last.hmo !== now.hmo) linkBox.hidden = true;
   list.before(linkBox);
   screens.results.classList.toggle("er", !hmo);
   list.replaceChildren(...places.map((place) => rowFor(place, shown)));

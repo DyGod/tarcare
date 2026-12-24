@@ -349,6 +349,8 @@ test.describe("without the service worker", () => {
     await page.goto("/#hmo=icare&near=pasig&map=1");
     await expect(saved).toBeVisible();
     await expect(other).toHaveText("You asked for iCare near Pasig. Nothing is saved for that.");
+    // That says it already, also to someone whose own HMO is the saved one.
+    await expect(linked(page)).toBeHidden();
     await expect(page).toHaveURL("/#hmo=icare&near=pasig&map=1");
     await page.unroute("**/api/**");
     await page.getByRole("button", { name: "Try again" }).click();
