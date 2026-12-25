@@ -140,7 +140,6 @@ function at(pin: Pin) {
   return { position, lat, lon, osm, osmName };
 }
 
-// For a site that shows no position that nobody has checked. src/data/site.ts says which.
 export const withoutUnchecked = (places: ListedPlace[]): ListedPlace[] =>
   places.map((place) =>
     place.position === "check" ? { ...place, ...at({ position: "missing" }) } : place,

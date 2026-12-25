@@ -4,7 +4,6 @@ import { pageOf } from "../../src/rules/hospital.ts";
 // This file in the build is public, and gives nothing away.
 export const BUILT_FROM = "built-from.json";
 export interface Data {
-  // The one these pages are for.
   site: SiteName;
   sample: boolean;
   // Of the rows that the database must have too, worked out from what the pages show.

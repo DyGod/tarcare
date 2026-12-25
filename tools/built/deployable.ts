@@ -1,7 +1,6 @@
 // Stops a deploy of pages that do not have the data of our files and of the database they go with.
 // Wrangler runs it before every deploy, also one that someone types by hand. See "build" in
 // wrangler.jsonc, which names the site in FOR_SITE.
-// Usage: node tools/built/deployable.ts
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { site } from "../../src/data/site.ts";

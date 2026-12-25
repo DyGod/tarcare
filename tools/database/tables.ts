@@ -16,8 +16,7 @@ export interface Table {
   rows: Cell[][];
 }
 
-// What the pages of the hospitals show too. It comes from the same objects as those pages, so that a
-// database with other positions or listings than the pages never has the same mark.
+// What the pages of the hospitals show too.
 export function shownTables(hospitals: Hospital[]): Table[] {
   const mapped = hospitals.flatMap(({ at, ...hospital }) => (at ? [{ ...hospital, ...at }] : []));
   return [
