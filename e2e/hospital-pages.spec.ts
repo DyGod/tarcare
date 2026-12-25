@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   chooseHmo,
   comeBack,
-  expectNothingCutOff,
   expectSound,
+  expectSoundAtAnySize,
   filesOnPhone,
   near,
   readTheForm,
@@ -38,15 +38,7 @@ test("each kind of page is sound, also with large text and on the smallest scree
   const faults = watchFaults(page);
   for (const address of [MANY.address, NO_HMO, NO_POINT, INFIRMARY, PROVINCE, "/hospitals/"]) {
     await page.goto(address);
-    await expectSound(page);
-    const size = page.viewportSize();
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = "200%";
-    });
-    await expectSound(page);
-    await expectNothingCutOff(page);
-    if (size) await page.setViewportSize(size);
+    await expectSoundAtAnySize(page);
   }
   // The data for search engines is no script, so the security policy lets it be.
   expect(faults).toEqual([]);

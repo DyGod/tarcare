@@ -2,6 +2,9 @@
 // It prints the heaviest page of each kind, because there are more than a thousand.
 import { globSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
+import { townsIn } from "../../src/data/towns.ts";
+import { pageOfTown } from "../../src/rules/town.ts";
+import { BUILT_FROM, type BuiltFrom } from "./data.ts";
 import { filesOf } from "./files.ts";
 
 const BUDGET_KB = 60;
@@ -21,8 +24,15 @@ const loads = pages.map((page) => ({
   kb: [page, ...filesOf(page, dist)].reduce((sum, file) => sum + sizeOf(file), 0) / 1000,
 }));
 
-const kindOf = (page: string) =>
-  /^hospitals\/\d/.test(page) ? "a hospital" : /^hospitals\/\D+\//.test(page) ? "a province" : page;
+// Some of them have the address of a province.
+const { townList } = JSON.parse(readFileSync(new URL(BUILT_FROM, dist), "utf8")) as BuiltFrom;
+const towns = new Set(townsIn(townList).map((town) => `${pageOfTown(town).slice(1)}index.html`));
+
+function kindOf(page: string) {
+  if (/^hospitals\/\d/.test(page)) return "a hospital";
+  if (towns.has(page)) return "a town";
+  return /^hospitals\/\D+\//.test(page) ? "a province" : page;
+}
 for (const [kind, same] of Map.groupBy(loads, ({ page }) => kindOf(page))) {
   const { page, kb } = same.reduce((a, b) => (b.kb > a.kb ? b : a));
   const name = kind === page ? page : `${kind}, the heaviest of ${same.length}, ${page}`;

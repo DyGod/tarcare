@@ -64,7 +64,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - The real content is in the HTML. JavaScript adds to it and is never needed to read it.
 - A link goes somewhere. A button does something. Use `dialog`, `details`, `select` and labelled inputs before writing your own, and ARIA only when no element fits.
 - One `h1` for each page, headings in order, and landmarks: `header`, `nav`, `main`, `footer`.
-- Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. There are no pages for HMO and city pairs.
+- Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. A town has a page of its own only where we have enough to say, with every HMO on it. There are no pages for HMO and city pairs.
 - Anything a person may share or come back to has its own address. The exact location never goes in it.
 - In every link of ours, what someone chose goes after a `#`, which never reaches a server. The page also takes it after a `?`, as in `/?hmo=…&near=…`, which only people type. That does reach the server, once, and the page changes it to a `#` at once. Only `src/rules/address.ts` writes and reads that part. It checks everything, because anyone can type it. `e2e/addresses.spec.ts` has one address of each kind, and none is ever taken away.
 
@@ -90,7 +90,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 
 - Fonts, scripts and styles come from our own address. Preload only the one font the first screen needs, and give it a fallback of the same size.
 - Every image, map and late piece has its space reserved, so nothing jumps.
-- A page of a hospital may have its own small script, and works without it. That script takes nothing from `page.ts`. A page of a province has no script.
+- A page of a hospital may have its own small script, and works without it. That script takes nothing from `page.ts`. A page of a province or a town has no script.
 - Built files and the pictures of the map have a hash in their name, and are cached for a year. HTML is checked each time. A missing file is never cached.
 - The service worker never mixes two versions, and never keeps an answer of the API. [plan.md](plan.md#offline) says how to switch it off.
 

@@ -6,6 +6,7 @@ import Layout from "../../components/Layout.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { LOOK, pictureOf } from "../../data/pictures.ts";
+import { towns } from "../../data/towns.ts";
 import { hashOf } from "../../rules/address.ts";
 import { hmoOf } from "../../rules/hmos.ts";
 import {
@@ -20,20 +21,25 @@ import {
   titleOf,
 } from "../../rules/hospital.ts";
 import { formatDay } from "../../rules/listings.ts";
-import { slugOf } from "../../rules/words.ts";
+import { pageOfProvince } from "../../rules/province.ts";
+import { pageOfTown } from "../../rules/town.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {
   const labels = labelsOf(hospitals);
   return hospitals.map((hospital) => ({
     params: { place: String(hospital.id) },
-    props: { hospital, label: labels.get(hospital.id) ?? hospital.name },
+    props: {
+      hospital,
+      label: labels.get(hospital.id) ?? hospital.name,
+      town: towns.find(({ places }) => places.includes(hospital)),
+    },
   }));
 }
 
-const { hospital, label } = Astro.props;
+const { hospital, label, town } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
-const provincePage = `/hospitals/${slugOf(province)}/`;
+const provincePage = pageOfProvince(province);
 const picture = pictureOf(hospital);
 const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
 // For the script of this page, and for the form for reports, which takes it over. See
@@ -166,6 +172,13 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       <p>
         <strong>{phone ? "Call" : "Ask"} before you go. A plan can still exclude a hospital.</strong>
       </p>
+      {
+        town && (
+          <p>
+            <a href={pageOfTown(town)}>See which hospitals in {town.town} list your HMO</a>
+          </p>
+        )
+      }
     </section>
   </main>
   <script>

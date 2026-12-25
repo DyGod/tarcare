@@ -136,6 +136,14 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: s
   ["/hospitals/", (page) => h1(page, /hospitals/i)],
   ["/hospitals/652/", (page) => h1(page, /^University of the East/)],
   ["/hospitals/metro-manila/", (page) => h1(page, /Metro Manila/)],
+  ["/hospitals/davao-city/", (page) => h1(page, /^Hospitals in Davao City/)],
+  [
+    "/hospitals/metro-manila/quezon-city/#icare",
+    async (page) => {
+      await h1(page, /^Hospitals in Quezon City/);
+      await expect(page.getByRole("heading", { name: "iCare", exact: true })).toBeInViewport();
+    },
+  ],
 ];
 
 for (const [address, opens, becomes = address] of KINDS)

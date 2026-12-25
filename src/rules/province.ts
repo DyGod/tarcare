@@ -1,5 +1,6 @@
 import type { ListedPlace } from "./listed.ts";
 import { readableName } from "./names.ts";
+import { slugOf } from "./words.ts";
 
 // What a place is listed under: its province, a city that is in no province, or Metro Manila.
 export function provinceOf({ province, region }: Pick<ListedPlace, "province" | "region">): string {
@@ -8,10 +9,14 @@ export function provinceOf({ province, region }: Pick<ListedPlace, "province" | 
     : readableName(province.replace(/^PROVINCE OF |(?<!^MOUNTAIN) PROVINCE$/, ""));
 }
 
+// An independent city is listed as its own province.
+export const isOwnProvince = (province: string) => province.endsWith("City");
+
+export const pageOfProvince = (province: string) => `/hospitals/${slugOf(province)}/`;
+
 export function areaOf(place: Pick<ListedPlace, "town" | "province" | "region">): string {
   const wider = provinceOf(place);
-  // An independent city is listed as its own province.
-  return [readableName(place.town), ...(wider.endsWith("City") ? [] : [wider])].join(", ");
+  return [readableName(place.town), ...(isOwnProvince(wider) ? [] : [wider])].join(", ");
 }
 
 // The province around each city that is in none. People look for its hospitals there too.

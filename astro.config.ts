@@ -5,7 +5,9 @@ import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 import { hospitals, listings } from "./src/data/hospitals.ts";
 import { pictureOf, PICTURES } from "./src/data/pictures.ts";
+import { TOWNS, towns } from "./src/data/towns.ts";
 import { newestDay, pageOf } from "./src/rules/hospital.ts";
+import { pageOfTown } from "./src/rules/town.ts";
 import { builtFrom, BUILT_FROM, picturesNow, type BuiltFrom } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 
@@ -98,7 +100,13 @@ const forSearch: AstroIntegration = {
   hooks: {
     "astro:build:done": ({ dir, pages }) => {
       // Only where we know a day. Google trusts none of them once some are wrong.
-      const days = new Map(hospitals.map(({ id, listings }) => [pageOf(id), newestDay(listings)]));
+      const days = new Map([
+        ...hospitals.map(({ id, listings }) => [pageOf(id), newestDay(listings)] as const),
+        ...towns.map((town) => {
+          const all = town.places.flatMap(({ listings }) => listings);
+          return [pageOfTown(town), newestDay(all)] as const;
+        }),
+      ]);
       const addresses = pages
         .filter(({ pathname }) => !pathname.startsWith("404"))
         .map(({ pathname }) => {
@@ -137,7 +145,11 @@ const marked: AstroIntegration = {
   name: "marked",
   hooks: {
     "astro:build:done": ({ dir }) => {
-      const from: BuiltFrom = { ...builtFrom(listings), pictures: picturesNow() };
+      const from: BuiltFrom = {
+        ...builtFrom(listings, TOWNS),
+        pictures: picturesNow(),
+        townList: TOWNS,
+      };
       writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(from));
     },
   },
