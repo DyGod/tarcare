@@ -54,7 +54,7 @@ export const builtFrom = (listings: Listing[]): Data => ({
 
 export const picturesNow = (): BuiltFrom["pictures"] => ({
   madeUp: PICTURES !== "pictures",
-  missing: withoutPicture(hospitals),
+  missing: withoutPicture(hospitals).map(({ id }) => id),
 });
 
 const AGAIN = "Run `pnpm deploy:dev`, which makes everything from the same files.";

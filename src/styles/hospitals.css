@@ -47,7 +47,6 @@ h3 {
   }
 }
 
-/* As wide as the card. */
 .picture {
   margin-inline: calc(-1 * var(--inset));
 }

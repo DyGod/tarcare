@@ -17,8 +17,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
 });
 const only = new Set(positionals.map(Number));
-const missing = new Set(withoutPicture(hospitals));
-const wanted = hospitals.filter(({ id }) => missing.has(id) && (!only.size || only.has(id)));
+const wanted = withoutPicture(hospitals).filter(({ id }) => !only.size || only.has(id));
 
 function openMap(file: string) {
   if (!existsSync(file))

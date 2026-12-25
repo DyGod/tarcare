@@ -50,15 +50,12 @@ const besidePin = (layer: LayerSpecification): LayerSpecification =>
   layer.type === "symbol"
     ? {
         ...layer,
-        layout: {
-          ...layer.layout,
-          "text-variable-anchor-offset": SIDES,
-        },
+        layout: { ...layer.layout, "text-variable-anchor-offset": SIDES },
       }
     : layer;
 
-// All that decides how a picture looks. A change of any of it, or of the position of a place, gives its
-// picture another name, so an old one never shows.
+// A change of any of it, or of the position of a place, gives its picture another name, so an old one
+// never shows. The font and draw.ts are not in it: see tools/pictures/README.md.
 export const LOOK = {
   ...SIZE,
   // Of the OpenStreetMap extract. draw.ts stops when its map is of another day.
@@ -93,6 +90,7 @@ export const LOOK = {
       }),
     ]),
     mark("pin", { "icon-offset": [0, -DOWN] }),
+    // Their own type is too deep for TypeScript to follow into the browser of draw.ts.
   ] as object[],
 };
 
@@ -111,7 +109,5 @@ export function pictureOf(hospital: Pictured, folder = PICTURES): string | null 
   return file && existsSync(join(folder, file)) ? file : null;
 }
 
-export const withoutPicture = (hospitals: Pictured[], folder = PICTURES): number[] =>
-  hospitals
-    .filter((hospital) => hospital.isSure && !pictureOf(hospital, folder))
-    .map(({ id }) => id);
+export const withoutPicture = <T extends Pictured>(hospitals: T[], folder = PICTURES): T[] =>
+  hospitals.filter((hospital) => hospital.isSure && !pictureOf(hospital, folder));

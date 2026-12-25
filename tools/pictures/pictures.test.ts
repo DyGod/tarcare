@@ -57,7 +57,7 @@ test("a checked place without its picture of now is missed, and an unchecked one
     (folder) => {
       expect(withoutPicture(hospitals, folder)).toEqual([]);
       const changed = hospitals.map((hospital) => (hospital.id === one.id ? moved : hospital));
-      expect(withoutPicture(changed, folder)).toEqual([one.id]);
+      expect(withoutPicture(changed, folder)).toEqual([moved]);
     },
   );
 });
