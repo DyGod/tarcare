@@ -33,7 +33,7 @@ One package. No monorepo until there is a second app to share with.
 | Folder            | Holds                                                    | May import                               |
 | ----------------- | -------------------------------------------------------- | ---------------------------------------- |
 | `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here                        |
-| `src/data/`       | What the pages show, read from files at build time       | Rules                                    |
+| `src/data/`       | What the pages show, read from files at build time       | Rules. Reads the colours of the styles   |
 | `src/pages/`      | One file per address, or per kind of address             | Components, browser, data, styles, rules |
 | `src/components/` | Astro components                                         | Styles, rules                            |
 | `src/browser/`    | The TypeScript that runs on the phone                    | Rules, and the map's styles              |
@@ -91,7 +91,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - Fonts, scripts and styles come from our own address. Preload only the one font the first screen needs, and give it a fallback of the same size.
 - Every image, map and late piece has its space reserved, so nothing jumps.
 - A page of a hospital may have its own small script, and works without it. That script takes nothing from `page.ts`. A page of a province has no script.
-- Built files with a hash in their name are cached for a year. HTML is checked each time. A missing file is never cached.
+- Built files and the pictures of the map have a hash in their name, and are cached for a year. HTML is checked each time. A missing file is never cached.
 - The service worker never mixes two versions, and never keeps an answer of the API. [plan.md](plan.md#offline) says how to switch it off.
 
 **Safety and privacy**
