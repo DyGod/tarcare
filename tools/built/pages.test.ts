@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { LOOK, pictureFor } from "../../src/data/pictures.ts";
 import { townsIn } from "../../src/data/towns.ts";
+import { ER_VERSIONS } from "../../src/rules/address.ts";
 import { HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import {
   countPlaces,
@@ -314,6 +315,24 @@ test("every public page has its own address, title and description", () => {
   }
 });
 
+test("the ER page names itself and the one in the other language, and no other page has two", () => {
+  const versions = Object.entries(ER_VERSIONS).map(([code, path]) => `${code} ${SITE}${path}`);
+  for (const [address, { html, links }] of publicPages) {
+    const isEr = Object.values(ER_VERSIONS).includes(address);
+    const named = [...html.matchAll(/<link rel="alternate" hreflang="([^"]*)" href="([^"]*)"/g)];
+    expect(
+      named.map(([, code = "", href = ""]) => `${code} ${href}`),
+      address,
+    ).toEqual(isEr ? versions : []);
+    if (isEr) for (const path of [ER_VERSIONS.en, ER_VERSIONS.tl]) expect(links).toContain(path);
+    expect(all(html, /<html lang="([^"]*)"/g), address).toEqual([
+      address === ER_VERSIONS.tl ? "fil" : "en",
+    ]);
+  }
+  expect(open(ER_VERSIONS.tl).title[0]).toContain("pinakamalapit na ER o ospital");
+  expect(open(ER_VERSIONS.tl).description[0]).toContain("pinakamalapit na ospital");
+});
+
 const pngSizeOf = (file: string) => {
   const bytes = readFileSync(new URL(file, dist));
   expect(bytes.subarray(1, 4).toString()).toBe("PNG");
@@ -329,13 +348,15 @@ test("a link to any public page shows its own words and our picture in a chat", 
   for (const [address, page] of publicPages) {
     const tags = tagsOf(page);
     const { "og:image": picture = "", "og:image:alt": alt, ...others } = Object.fromEntries(tags);
-    expect(tags, address).toHaveLength(11);
+    const isFilipino = address === ER_VERSIONS.tl;
+    expect(tags, address).toHaveLength(isFilipino ? 12 : 11);
     expect(others, address).toEqual({
       "og:title": page.title[0],
       "og:description": page.description[0],
       "og:url": page.canonical[0],
       "og:type": "website",
       "og:site_name": "TarCare",
+      ...(isFilipino && { "og:locale": "tl_PH" }),
       "og:image:type": "image/png",
       "og:image:width": "1200",
       "og:image:height": "630",

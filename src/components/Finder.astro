@@ -13,19 +13,29 @@ import "../styles/open-map.css";
 import "../styles/sheets.css";
 
 // Finds hospitals and shows them. What fills #start is up to each page: `intro` says what it is for, and
-// `form` has the ways to begin.
+// `form` has the ways to begin. That can be in Filipino. All the rest is in English, and says so with `lang`.
 interface Props {
   title: string;
   description: string;
+  lang?: "en" | "fil";
+  versions?: Record<string, string>;
+  withoutScript?: { why: string; maps: string; all: string } | undefined;
 }
-const { title, description } = Astro.props;
+const {
+  withoutScript = {
+    why: "TarCare needs JavaScript to find hospitals near you.",
+    maps: "Search Google Maps",
+    all: "See all hospitals and the HMOs they list",
+  },
+  ...page
+} = Astro.props;
 const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20near%20me";
 ---
 
-<Layout {title} {description} wide>
+<Layout {...page} wide>
   <header><slot name="header" /></header>
   <main>
-    <div class="side" id="side" hidden>
+    <div class="side" id="side" lang="en" hidden>
       <div class="stay" id="stay">
         <button type="button" class="asked" id="asked">
           <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
@@ -104,13 +114,13 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           <Icon name="route" size={24} />Search Google Maps
         </a>
       <div class="form">
-        <div class="notice saved" id="offer" hidden>
+        <div class="notice saved" id="offer" lang="en" hidden>
           <p role="status">
             <strong data-why></strong> Your last results are saved on this phone: <span data-what></span>
           </p>
           <button type="button" class="act" id="offer-last">Show the last results</button>
         </div>
-        <div class="notice" id="linked" hidden>
+        <div class="notice" id="linked" lang="en" hidden>
           <p id="linked-text" role="status"></p>
           <button type="button" class="act" id="use-saved"></button>
         </div>
@@ -119,15 +129,15 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </Unstarted>
       <noscript>
         <div class="card">
-          <p>TarCare needs JavaScript to find hospitals near you.</p>
-          <a class="act solid" href={googleMaps}>Search Google Maps</a>
-          <a class="act" href="/hospitals/">See all hospitals and the HMOs they list</a>
+          <p>{withoutScript.why}</p>
+          <a class="act solid" href={googleMaps}>{withoutScript.maps}</a>
+          <a class="act" href="/hospitals/">{withoutScript.all}</a>
         </div>
       </noscript>
       <slot name="more" />
     </section>
 
-    <section class="card" id="wait" aria-labelledby="wait-title" hidden>
+    <section class="card" id="wait" aria-labelledby="wait-title" lang="en" hidden>
       <h2 id="wait-title" role="status" tabindex="-1">Finding you</h2>
       <ol class="ghosts" aria-hidden="true">
         <li></li><li></li><li></li>
@@ -141,7 +151,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </a>
     </section>
 
-    <section class="card" id="problem" aria-labelledby="problem-title" hidden>
+    <section class="card" id="problem" aria-labelledby="problem-title" lang="en" hidden>
       <h2 id="problem-title" tabindex="-1">Something went wrong</h2>
       <p id="problem-text"></p>
       <button type="button" class="act solid" id="again">Try again</button>
@@ -153,7 +163,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </button>
     </section>
 
-    <section class="list" id="results" aria-labelledby="results-title" hidden>
+    <section class="list" id="results" aria-labelledby="results-title" lang="en" hidden>
       <button type="button" class="pull" id="pull" aria-expanded="false">
         <span></span><Icon name="drop" size={24} />
       </button>

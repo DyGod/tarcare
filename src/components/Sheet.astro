@@ -8,7 +8,7 @@ interface Props {
 const { id, title } = Astro.props;
 ---
 
-<dialog class="card sheet" id={id} aria-labelledby={`${id}-title`}>
+<dialog class="card sheet" id={id} lang="en" aria-labelledby={`${id}-title`}>
   <div class="top">
     <h2 id={`${id}-title`} tabindex="-1">{title}</h2>
     <button type="button" class="close" aria-label="Close"><Icon name="close" size={28} /></button>

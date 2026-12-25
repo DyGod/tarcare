@@ -5,6 +5,14 @@ import { slugOf } from "./words.ts";
 export const HOME = { path: "/", title: "TarCare: find the nearest hospital for your HMO" };
 export const ER = { path: "/er/", title: "Find the nearest ER: TarCare" };
 
+// The second page is there in two languages. Search engines read only codes of two letters, so Filipino is
+// "tl" for them. Someone with another language gets the page in English.
+export const ER_VERSIONS = {
+  en: ER.path,
+  tl: "/pinakamalapit-na-er/",
+  "x-default": ER.path,
+};
+
 // What one of our addresses says after its #. That part never reaches a server. Never add a position to
 // it, because people send these to each other.
 export interface Link {

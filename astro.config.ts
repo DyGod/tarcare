@@ -6,6 +6,7 @@ import { defineConfig } from "astro/config";
 import { hospitals, listings } from "./src/data/hospitals.ts";
 import { pictureOf, PICTURES } from "./src/data/pictures.ts";
 import { TOWNS, towns } from "./src/data/towns.ts";
+import { ER_VERSIONS } from "./src/rules/address.ts";
 import { newestDay, pageOf } from "./src/rules/hospital.ts";
 import { pageOfTown } from "./src/rules/town.ts";
 import { builtFrom, BUILT_FROM, picturesNow, type BuiltFrom } from "./tools/built/data.ts";
@@ -31,7 +32,7 @@ const turnstilePolicy: AstroIntegration = {
 };
 
 // The pages that open without a signal. Each one adds to what every visitor downloads.
-const KEPT = ["/", "/er/", "/report/", "/terms/"];
+const KEPT = ["/", ER_VERSIONS.en, ER_VERSIONS.tl, "/report/", "/terms/"];
 
 const offline: AstroIntegration = {
   name: "offline",

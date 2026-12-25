@@ -7,6 +7,7 @@ _Avoid_: Facility, provider, clinic
 **Spot**:
 Somewhere a person can type instead of sharing their location: a city, town, barangay, hospital or landmark. On screen we say "place", as people do.
 _Avoid_: Address, point of interest
+_In Filipino_: Lugar
 
 **Slug**:
 What an address calls a spot, such as "pasig" or "cubao,quezon-city". No two spots have the same one. That of a hospital is its number.
@@ -14,9 +15,11 @@ _Avoid_: Id, code
 
 **Hospital**:
 A place that PhilHealth lists as Level 1, 2 or 3.
+_In Filipino_: Ospital
 
 **Infirmary**:
 A small place that PhilHealth lists as an infirmary or dispensary. It always shows its own label and is never the nearest ER.
+_In Filipino_: Infirmary
 
 **Province**:
 What a place is listed under. A city that is in no province counts as one, and so does Metro Manila.
@@ -39,6 +42,7 @@ A place with a listing for the HMO the person picked.
 
 **Nearest ER**:
 The closest hospital to the person, whatever their HMO.
+_In Filipino_: Pinakamalapit na ER
 
 **Last results**:
 The newest answer someone got, saved on their phone for when there is no signal. They always show when they were saved and which HMO and spot they are for.
