@@ -220,7 +220,6 @@ footer .tap {
   fill: none;
 }
 
-/* Leads to an ER. */
 .act.er,
 .er li .act {
   border-color: var(--red);

@@ -5,6 +5,7 @@ import {
   expectNothingCutOff,
   expectSound,
   near,
+  neverLocate,
   PASIG,
   PASIG_ER,
   startTitle,
@@ -45,8 +46,36 @@ test("shows the nearest places, with directions and a number to call", async ({ 
     /^tel:\+63\d{9,10}$/,
   );
   await expectSound(page);
-  // Nothing was stopped by the content security policy.
   expect(problems).toEqual([]);
+});
+
+test("opened over plain HTTP, the site moves to HTTPS, where it can find them", async ({
+  page,
+  baseURL,
+}) => {
+  // Our own server under another name, because a browser trusts localhost without HTTPS.
+  await page.route(/^https?:\/\/tarcare\.test\//, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    await route.fulfill({ response: await route.fetch({ url: `${baseURL ?? ""}${pathname}` }) });
+  });
+  await allowLocation(page, PASIG);
+  for (const address of ["/report/", "/terms/", "/"]) {
+    await page.goto(`http://tarcare.test${address}`);
+    await expect(page).toHaveURL(`https://tarcare.test${address}`);
+  }
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await expect(near(page, "you")).toBeVisible();
+  // A link from the page of a hospital keeps what it is about.
+  await page.goto("http://tarcare.test/report/#hospital-652");
+  await expect(page).toHaveURL("https://tarcare.test/report/");
+  await expect(page.locator("#report-place")).toContainText("University of the East");
+});
+
+test("every page tells the browser to use only HTTPS from then on", async ({ request }) => {
+  for (const address of ["/", "/hospitals/1/", "/report", "/no-such-page"]) {
+    const headers = (await request.get(address, { maxRedirects: 0 })).headers();
+    expect(headers["strict-transport-security"], address).toBe("max-age=31536000");
+  }
 });
 
 test("fits a small screen with text at twice the size", async ({ page }) => {
@@ -114,9 +143,7 @@ for (const [city, at] of Object.entries({ Iloilo: ILOILO, Dumaguete: DUMAGUETE }
 
 test("offers another way while the browser still waits for permission", async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => {
-    navigator.geolocation.getCurrentPosition = () => undefined;
-  });
+  await neverLocate(page);
   await chooseHmo(page);
   await useMyLocation(page);
   await expect(page.getByText("Finding you", { exact: true })).toBeFocused();
@@ -138,6 +165,22 @@ test("says when the signal is slow, then gives up", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible({
     timeout: 15_000,
   });
+});
+
+test("on a phone on its side, a slow search shows the ways out without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.clock.install();
+  await neverLocate(page);
+  await chooseHmo(page);
+  await useMyLocation(page);
+  await page.clock.runFor(5_000);
+  for (const way of [
+    page.getByRole("button", { name: "Type a place" }),
+    page.getByRole("link", { name: "Search Google Maps" }),
+  ])
+    await expect(way).toBeInViewport({ ratio: 1 });
 });
 
 test("does not blame the signal for our own fault", async ({ page }) => {

@@ -1,7 +1,5 @@
-/**
- * What people call a spot when the map does not say so: short names, nicknames and names spelled as
- * they sound. The key is the spot as we show it, which stays the same whatever was typed.
- */
+// What people call a spot when the map does not say so: short names, nicknames and names spelled as
+// they sound. The key is the spot as we show it, which stays the same whatever was typed.
 export const CALLED: Record<string, string[]> = {
   // Hospitals
   "Amang Rodriguez Memorial Medical Center, Marikina City, Metro Manila": ["ARMMC"],

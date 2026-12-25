@@ -25,14 +25,14 @@ While the first version is being built, each slice has its own branch and stacks
 
 ## Who does what
 
-| Role         | Does                                                                                                                   | May change code |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Orchestrator | Writes the brief, checks that each finding is real, decides, opens the pull request, deploys to dev                    | Small fixes     |
-| Builder      | Builds the slice on its stacked branch until `pnpm check` and `pnpm e2e` pass                                          | Yes             |
-| Reviewer     | Reads the change against the brief and [coding-standards.md](coding-standards.md), without the builder's reasoning     | No              |
-| Verifier     | Uses the running site to prove each "Done when" line, at 360px and 1280px, by keyboard, offline and without JavaScript | No              |
+| Role         | Does                                                                                                                                 | May change code |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| Orchestrator | Writes the brief, checks that each finding is real, decides, opens the pull request, deploys to dev                                  | Small fixes     |
+| Builder      | Builds the slice on its stacked branch until `pnpm check` and `pnpm e2e` pass                                                        | Yes             |
+| Reviewer     | Finds and fixes defects, then cleans the code, as [reviewer.md](../.claude/agents/reviewer.md) says, without the builder's reasoning | Yes             |
+| Verifier     | Uses the running site to prove each "Done when" line, at 360px and 1280px, by keyboard, offline and without JavaScript               | No              |
 
-A real problem goes back to the builder, and only what changed is checked again. After two rounds, write what is still open in the pull request and carry on with the next slice, unless it breaks a "Must pass" line in the [scorecard](scorecard.md). Slices with map pins or HMO listings also get a data check against the source. The report form and the admin also get a security review.
+The reviewer fixes what is small and certain. A larger problem goes back to the builder, and only what changed is checked again. The verifier comes after the last change to the code. After two rounds, write what is still open in the pull request and carry on with the next slice, unless it breaks a "Must pass" line in the [scorecard](scorecard.md). Slices with map pins or HMO listings also get a data check against the source. The report form and the admin also get a security review.
 
 ## Running the loop
 

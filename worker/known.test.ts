@@ -16,7 +16,7 @@ const tables = [
 ];
 const request = { waitUntil: vi.fn(), passThroughOnException: vi.fn(), props: {} };
 
-/** A database that only counts how often it is read. */
+// A database that only counts how often it is read.
 function counted(batch = vi.fn(() => Promise.resolve(tables))) {
   const db: unknown = { prepare: (text: string) => text, batch };
   return { db: db as D1Database, batch };

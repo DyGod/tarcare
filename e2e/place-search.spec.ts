@@ -4,6 +4,7 @@ import {
   expectNothingCutOff,
   expectSound,
   near,
+  neverLocate,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -93,9 +94,7 @@ test("refusing location leads straight to typing", async ({ page }) => {
 
 test("can type while the phone is still being found", async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => {
-    navigator.geolocation.getCurrentPosition = () => undefined;
-  });
+  await neverLocate(page);
   await chooseHmo(page);
   await useMyLocation(page);
   await page.clock.runFor(5_000);
@@ -174,13 +173,20 @@ test("asks once for a word, and not at all for too little", async ({ page }) => 
   expect(asked).toBe(1);
 });
 
-test("drops a late answer to older text", async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((done) => (release = done));
+// Its answer only comes once what this returns is called.
+async function holdQuiapo(page: Page) {
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
   await page.route("**/api/places", async (route) => {
     if (route.request().postData()?.includes("quiapo")) await held;
     await route.continue();
   });
+  return () => {
+    release(undefined);
+  };
+}
+
+test("drops a late answer to older text", async ({ page }) => {
+  const release = await holdQuiapo(page);
   await openSheet(page);
   const first = page.waitForRequest("**/api/places");
   await box(page).fill("quiapo");
@@ -194,12 +200,7 @@ test("drops a late answer to older text", async ({ page }) => {
 });
 
 test("Enter waits for the answer to what is typed now", async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((done) => (release = done));
-  await page.route("**/api/places", async (route) => {
-    if (route.request().postData()?.includes("quiapo")) await held;
-    await route.continue();
-  });
+  const release = await holdQuiapo(page);
   await type(page, "cubao");
   await expect(spots(page).first()).toContainText("Cubao");
   await box(page).fill("quiapo");

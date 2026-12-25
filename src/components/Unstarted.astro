@@ -1,9 +1,7 @@
 ---
-/**
- * Holds what is dead until the page's script runs. If that takes long, its place goes to a message.
- * The styles alone do this, because the script may be missing: in the first seconds after a deploy
- * a new page can ask for a file that is not there yet. The script calls started() in page.ts.
- */
+// Holds what is dead until the page's script runs. If that takes long, its place goes to a message.
+// The styles alone do this, because the script may be missing: in the first seconds after a deploy
+// a new page can ask for a file that is not there yet. The script calls started() in page.ts.
 ---
 
 <div class="unstarted needs-script">

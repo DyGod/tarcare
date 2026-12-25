@@ -12,12 +12,12 @@ function readablePart(part: string): string {
     );
 }
 
-/** PhilHealth writes everything in capitals, which is slow to read. */
+// PhilHealth writes everything in capitals, which is slow to read.
 export function readableName(listed: string): string {
   // Only a person writes small letters here, and then as the name should look.
   if (/\p{Ll}/u.test(listed)) return listed;
   return listed
-    .replace(/,?\s*\b(INC|CORP|CORPORATION|FOUNDATION INC)\b\.?\s*$/i, "")
+    .replace(/,?\s*\b(INC|INCORPORATED|CORP|CORPORATION|FOUNDATION INC)\b\.?\s*$/i, "")
     .replace(/[,\s]+$/, "")
     .split(/\s+/)
     .map((word, i) => {

@@ -1,18 +1,16 @@
-/**
- * The service worker: it opens the site without a signal after a first visit. Asked for a page, it
- * tries the network first, so a new version shows at once. A saved page goes only with its own
- * files. It never touches the API: src/browser/saved.ts keeps the last results.
- */
+// The service worker: it opens the site without a signal after a first visit. Asked for a page, it
+// tries the network first, so a new version shows at once. A saved page goes only with its own
+// files. It never touches the API: src/browser/saved.ts keeps the last results.
 declare const self: ServiceWorkerGlobalScope;
-/** The build writes these at the top. The version changes when any of the files does. */
+// The build writes these at the top. The version changes when any of the files does.
 declare const VERSION: string;
 declare const FILES: string[];
-/** Each page with the mark that the build put in it. */
+// Each page with the mark that the build put in it.
 declare const PAGES: Record<string, string>;
 
 const LIMIT_MS = 3_000;
 
-/** All or nothing. When it fails, the version before stays, and the next visit tries again. */
+// All or nothing. When it fails, the version before stays, and the next visit tries again.
 async function save() {
   const cache = await caches.open(VERSION);
   try {
@@ -30,14 +28,14 @@ async function save() {
   await self.skipWaiting();
 }
 
-/** Keeps one older version, for a tab that is still open on it. */
+// Keeps one older version, for a tab that is still open on it.
 async function tidy() {
   const versions = (await caches.keys()).filter((version) => version !== VERSION);
   await Promise.all(versions.slice(0, -1).map((version) => caches.delete(version)));
   await self.registration.navigationPreload.enable();
 }
 
-/** When the phone's storage fails, the network still works. */
+// When the phone's storage fails, the network still works.
 const kept = (file: Request | string, where?: MultiCacheQueryOptions) =>
   caches.match(file, where).catch(() => undefined);
 
@@ -60,7 +58,7 @@ async function openPage(page: string, { request, preloadResponse }: FetchEvent):
 
 const openFile = async (request: Request) => (await kept(request)) ?? fetch(request);
 
-/** Chrome has it, and TypeScript does not know it yet. */
+// Chrome has it, and TypeScript does not know it yet.
 interface Routed extends ExtendableEvent {
   addRoutes?: (route: object) => Promise<void>;
 }

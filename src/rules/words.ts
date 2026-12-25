@@ -20,7 +20,7 @@ const SPELLED_OUT: Record<string, string> = {
   MT: "MOUNT",
 };
 
-/** The words as written, without accents, case or signs. */
+// The words as written, without accents, case or signs.
 export const writtenWords = (name: string) =>
   name
     .normalize("NFD")

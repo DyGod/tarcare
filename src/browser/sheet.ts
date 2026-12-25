@@ -7,7 +7,7 @@ export function openSheet(sheet: HTMLDialogElement) {
   find("h2", HTMLElement, sheet).focus();
 }
 
-/** `leave` runs when the person closes the sheet without choosing. */
+// `leave` runs when the person closes the sheet without choosing.
 export function prepareSheet(sheet: HTMLDialogElement, leave: () => void) {
   const close = () => {
     sheet.close();
@@ -22,7 +22,7 @@ export function prepareSheet(sheet: HTMLDialogElement, leave: () => void) {
     const { left, right, top, bottom } = sheet.getBoundingClientRect();
     return target === sheet && (x < left || x > right || y < top || y > bottom);
   };
-  /** Selecting what was typed with a mouse can end beside the sheet, so the press must start there. */
+  // Selecting what was typed with a mouse can end beside the sheet, so the press must start there.
   let pressedBeside = false;
   sheet.addEventListener("pointerdown", (event) => {
     pressedBeside = isBeside(event);

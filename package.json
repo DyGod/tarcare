@@ -8,11 +8,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm knip && pnpm build && pnpm test && pnpm budget",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm copies && pnpm knip && pnpm build && pnpm test && pnpm budget",
     "format": "prettier --write .",
     "format:check": "prettier --check --log-level warn .",
     "typecheck": "wrangler types && tsc && astro check --tsconfig src/tsconfig.json --minimumFailingSeverity hint && tsc -p src/offline && tsc -p worker",
     "lint": "eslint --max-warnings 0 .",
+    "copies": "jscpd",
     "knip": "knip --no-progress",
     "test": "vitest run",
     "places": "node tools/places/build.ts",
@@ -45,6 +46,22 @@
       "src/offline/{on,off}.ts"
     ]
   },
+  "jscpd": {
+    "path": [
+      "src",
+      "worker",
+      "tools",
+      "e2e"
+    ],
+    "minLines": 8,
+    "minTokens": 70,
+    "maxLines": 5000,
+    "reporters": [
+      "silent"
+    ],
+    "exitCode": 1,
+    "noTips": true
+  },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
@@ -57,6 +74,7 @@
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "husky": "^9.1.7",
+    "jscpd": "4.3.0",
     "knip": "^6.57.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",

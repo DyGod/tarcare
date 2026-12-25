@@ -1,9 +1,9 @@
+import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
-// Pasig City Hall
 export const PASIG = { latitude: 14.5605, longitude: 121.0765 };
-/** The closest hospital to it. A corrected position in data/place-edits.json can change this. */
+// The closest hospital to it. A corrected position in data/place-edits.json can change this.
 export const PASIG_ER = "Rizal Medical Center";
 
 export async function allowLocation(
@@ -14,14 +14,44 @@ export async function allowLocation(
   await page.context().setGeolocation(geolocation);
 }
 
-/** Answers the first question of a new visit. The second one, the place, then opens by itself. */
+export const neverLocate = (page: Page) =>
+  page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = () => undefined;
+  });
+
+// 1 is a person or browser that says no, and 2 is a phone that cannot tell where it is.
+export const refuseLocation = (page: Page, code: 1 | 2 = 1) =>
+  page.addInitScript((why) => {
+    navigator.geolocation.getCurrentPosition = (_, fail) => {
+      fail?.({ code: why, message: "" } as GeolocationPositionError);
+    };
+  }, code);
+
+// Makes each test someone on another network, so that the limit of one does not stop the next.
+export const useOwnNetwork = ({ context }: { context: BrowserContext }) =>
+  context.setExtraHTTPHeaders({ "CF-Connecting-IP": `test-${randomUUID()}` });
+
+// The server takes no report from someone who was faster than a person can be.
+export const readTheForm = (page: Page) =>
+  page.waitForFunction(() => performance.now() > 2_100, null, { polling: 100 });
+
+export const filesOnPhone = (page: Page) =>
+  page.evaluate(async () => {
+    const files = [];
+    for (const name of await caches.keys())
+      for (const { url } of await (await caches.open(name)).keys())
+        files.push(new URL(url).pathname);
+    return files;
+  });
+
+// Answers the first question of a new visit. The second one, the place, then opens by itself.
 export async function chooseHmo(page: Page, hmo = "Maxicare") {
   await page.goto("/");
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await page.locator("#which").getByRole("button", { name: hmo }).click();
 }
 
-/** Someone who picked an HMO on an earlier visit and allows their location. */
+// Someone who picked an HMO on an earlier visit and allows their location.
 export async function comeBack(page: Page, at = PASIG, hmo = "maxicare") {
   await allowLocation(page, at);
   await page.addInitScript((id) => {
@@ -39,7 +69,7 @@ export const near = (page: Page, place: string) =>
 export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
 
-/** Every address the page asks for or shows, to prove what is never in one. */
+// Every address the page asks for or shows, to prove what is never in one.
 export function watchAddresses(page: Page) {
   const seen: string[] = [];
   page.on("request", (request) => seen.push(request.url()));
@@ -55,7 +85,7 @@ export function watchAddresses(page: Page) {
   ];
 }
 
-/** No accessibility failures, and nothing wider than the screen. */
+// No accessibility failures, and nothing wider than the screen.
 export async function expectSound(page: Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

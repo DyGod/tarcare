@@ -1,5 +1,5 @@
 ---
-/** A 32 grid, one round pen line, and a flat fill nudged down and right. */
+// A 32 grid, one round pen line, and a flat fill nudged down and right.
 const drawings = {
   here: `<circle class="f" cx="17.5" cy="17.5" r="10.5"/><circle class="l w" cx="16" cy="16" r="10.5"/><circle class="s" cx="16" cy="16" r="5"/><circle class="w" cx="18" cy="14" r="1.6"/><path class="l" d="M16 1.5v4M16 26.5v4M1.5 16h4M26.5 16h4"/>`,
   level: `<path class="l" d="M6 28V6h20v22ZM2.5 28h27M16 10.5v7M12.5 14h7M13 28v-5h6v5"/>`,
@@ -18,7 +18,7 @@ const drawings = {
 interface Props {
   name: keyof typeof drawings;
   size?: number;
-  /** Marks for the page's script. */
+  // Marks for the page's script.
   "data-pin"?: boolean;
   "data-hospital"?: boolean;
 }

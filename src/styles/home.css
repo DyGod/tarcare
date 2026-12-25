@@ -19,7 +19,6 @@ main {
   }
 }
 
-/* The tarsier looks at what is still to be answered. */
 .look {
   transition: transform 0.25s;
 }
@@ -77,7 +76,6 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   margin-bottom: var(--gap-small);
 }
 
-/* What was asked and the nearest ER. */
 .stay {
   display: grid;
   gap: var(--gap-small);
@@ -187,7 +185,6 @@ footer * {
   color: var(--plum);
 }
 
-/* On the start it is as narrow as the form. */
 #offer {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
@@ -360,7 +357,6 @@ h3 {
   font-weight: 800;
 }
 
-/* The two links go to the next line together. */
 .more {
   display: inline-block;
 }
@@ -408,7 +404,6 @@ h3 {
   right: 3.75rem;
 }
 
-/* Beside the button that closes the map. */
 .map-says {
   z-index: 1;
   display: grid;
@@ -548,7 +543,6 @@ h3 {
     color: var(--white);
   }
 
-  /* An ER that is not in the list. */
   .chosen .num.er {
     border-color: var(--red);
     border-radius: 0.5rem;
@@ -838,6 +832,11 @@ h3 {
 
   main:has(#start:not([hidden])) {
     grid-template-rows: auto;
+  }
+
+  /* The ways out of a slow search then need no scrolling. */
+  #wait:has(.act:not([hidden])) .ghosts {
+    display: none;
   }
 }
 

@@ -32,7 +32,7 @@ const { hospital, label } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
 const provincePage = `/hospitals/${slugOf(province)}/`;
 const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
-/** What the start and the form for reports take over. See src/browser/linked.ts. */
+// What the start and the form for reports take over. See src/browser/linked.ts.
 const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
 ---
 

@@ -1,5 +1,6 @@
 import { isCovered } from "./area.ts";
 import { distanceKm, type Point } from "./distance.ts";
+import type { Phone } from "./phone.ts";
 
 export interface Place extends Point {
   id: number;
@@ -7,33 +8,33 @@ export interface Place extends Point {
   kind: "hospital" | "infirmary";
   level: number | null;
   town: string;
-  phone: { show: string; dial: string } | null;
-  /** The day we checked that it lists the HMO asked about. Null when we do not know that it does. */
+  phone: Phone | null;
+  // The day we checked that it lists the HMO asked about. Null when we do not know that it does.
   checked: string | null;
 }
 export type NearbyPlace = Place & { km: number };
 export type NearbyAnswer =
-  /** Outside the area we list, even when a listed place is near across the water. */
+  // Outside the area we list, even when a listed place is near across the water.
   | { covered: false; places: []; er: null; infirmary: null }
   | {
       covered: true;
-      /** Only matches. When there is none, the nearest places of any kind. */
+      // Only matches. When there is none, the nearest places of any kind.
       places: NearbyPlace[];
-      /** The closest hospital whatever its HMOs, however far it is. */
+      // The closest hospital whatever its HMOs, however far it is.
       er: NearbyPlace;
-      /** The closest infirmary, when it is closer and the ER is far. It may help first. */
+      // The closest infirmary, when it is closer and the ER is far. It may help first.
       infirmary: NearbyPlace | null;
     };
 export type FoundNearby = Extract<NearbyAnswer, { covered: true }>;
 
 export const REACH_KM = 50;
 const MOST_SHOWN = 20;
-/** Beyond this, often across the sea, the person should also know of a closer infirmary. */
+// Beyond this, often across the sea, the person should also know of a closer infirmary.
 const FAR_ER_KM = 25;
 
 export const isMatch = ({ checked }: Pick<Place, "checked">) => checked !== null;
 
-/** At the same distance a match goes first, then the lowest number, so the order never changes. */
+// At the same distance a match goes first, then the lowest number, so the order never changes.
 const byDistance = (places: Place[], at: Point): NearbyPlace[] =>
   places
     .map((place) => ({ ...place, km: distanceKm(at, place) }))
@@ -41,10 +42,8 @@ const byDistance = (places: Place[], at: Point): NearbyPlace[] =>
 
 const isHospital = ({ kind }: Place) => kind === "hospital";
 
-/**
- * Takes every place we have, because the nearest ER can be far. `except` is a place they already know.
- * It leaves only the list, and is still the nearest ER when it is.
- */
+// Takes every place we have, because the nearest ER can be far. `except` is a place they already know.
+// It leaves only the list, and is still the nearest ER when it is.
 export function findNearby(at: Point, every: Place[], except?: number): NearbyAnswer {
   if (!isCovered(at)) return { covered: false, places: [], er: null, infirmary: null };
   const known = byDistance(every, at);
@@ -58,7 +57,7 @@ export function findNearby(at: Point, every: Place[], except?: number): NearbyAn
   return { covered: true, places, er, infirmary };
 }
 
-/** True when the nearest ER needs its own buttons above the list, because it is not first in it. */
+// True when the nearest ER needs its own buttons above the list, because it is not first in it.
 export const isPinned = (er: Pick<Place, "id">, [first]: Pick<Place, "id">[]) =>
   first?.id !== er.id;
 
@@ -78,25 +77,18 @@ export function isPoint(value: unknown): value is Point {
 }
 
 const isNearbyPlace = (value: unknown): value is NearbyPlace =>
+  isObject(value) &&
   isPoint(value) &&
-  "id" in value &&
   typeof value.id === "number" &&
-  "name" in value &&
   typeof value.name === "string" &&
-  "town" in value &&
   typeof value.town === "string" &&
-  "kind" in value &&
   (value.kind === "hospital" || value.kind === "infirmary") &&
-  "level" in value &&
   (value.level === null || typeof value.level === "number") &&
-  "phone" in value &&
   (value.phone === null ||
     (isObject(value.phone) &&
       typeof value.phone.show === "string" &&
       typeof value.phone.dial === "string")) &&
-  "km" in value &&
   typeof value.km === "number" &&
-  "checked" in value &&
   (value.checked === null || typeof value.checked === "string");
 
 export function isNearbyAnswer(value: unknown): value is NearbyAnswer {

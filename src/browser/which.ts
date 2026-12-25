@@ -6,7 +6,7 @@ const sheet = find("#which", HTMLDialogElement);
 const others = find("#which-other", HTMLSelectElement);
 const use = find("#which-use", HTMLButtonElement);
 
-/** On some computers the arrow keys choose at once, so passing by an HMO must not pick it. */
+// On some computers the arrow keys choose at once, so passing by an HMO must not pick it.
 let byKeys = false;
 
 export function openHmos() {

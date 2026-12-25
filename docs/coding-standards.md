@@ -8,17 +8,18 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 
 `pnpm check` runs all of these and must pass before anything is called done. The commit hook lints and formats staged files.
 
-| Guardrail     | What it stops                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| Prettier      | Arguments about formatting                                                                    |
-| TypeScript    | Type errors, unchecked array reads, missing returns, confusing "absent" with "undefined"      |
-| ESLint        | `any` leaking in, `!` assertions, forgotten promises, unhandled cases, TODOs without an issue |
-| knip          | Unused files, exports and packages                                                            |
-| Vitest        | Broken rules                                                                                  |
-| Astro check   | Type errors in pages, and ESLint's accessibility rules cover their HTML                       |
-| Stylelint     | Colours and text sizes that do not come from `tokens.css`                                     |
-| Import limits | A folder that imports from one the table below does not allow                                 |
-| Budget        | A first load over 60 KB compressed                                                            |
+| Guardrail     | What it stops                                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Prettier      | Arguments about formatting                                                                                       |
+| TypeScript    | Type errors, unchecked array reads, missing returns, confusing "absent" with "undefined"                         |
+| ESLint        | `any` leaking in, `!` assertions, forgotten promises, unhandled cases, TODOs without an issue, `/** */` comments |
+| Copies        | Code of 8 lines or more that is in two places                                                                    |
+| knip          | Unused files, exports and packages                                                                               |
+| Vitest        | Broken rules                                                                                                     |
+| Astro check   | Type errors in pages, and ESLint's accessibility rules cover their HTML                                          |
+| Stylelint     | Colours and text sizes that do not come from `tokens.css`                                                        |
+| Import limits | A folder that imports from one the table below does not allow                                                    |
+| Budget        | A first load over 60 KB compressed                                                                               |
 
 - Switching a lint rule off needs a reason beside it. One that silences nothing fails.
 - Never loosen a rule, a type setting or a budget to make a change pass. Ask first.
@@ -51,7 +52,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - **Extract on the second copy**, in the same change, with one test.
 - **Fix it where it first went wrong.** A guard where the problem showed up leaves the fault in.
 - **Check data where it enters**: a request, a response, saved data from the phone, a file. After that, trust the types.
-- **Comments say why**, never what. Good reasons are a decision, an outside limit or an order that must hold.
+- **Comments say why**, never what. Good reasons are a decision, an outside limit or an order that must hold. A better name or a test beats a comment.
 - **Delete what nothing calls.** Do not build for a need nobody has yet.
 - **No package without a reason.** Say in the pull request what it adds to the first load and why the platform cannot do it.
 - **Tests come first for rules.** Test each behaviour once, at the lowest level that proves it.
@@ -93,6 +94,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 **Safety and privacy**
 
 - A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
+- The site is only used over HTTPS. A page with a script moves there by itself, and after one visit the browser asks for nothing else for a year.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types.
 - A report holds only the fields of its form and the time it came. Until it is sent, it stays in that tab's history. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.

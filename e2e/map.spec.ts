@@ -20,7 +20,7 @@ import {
 
 const TILES = "https://tiles.openfreemap.org";
 
-/** The few parts of a protocol buffer that a vector tile is made of. */
+// The few parts of a protocol buffer that a vector tile is made of.
 const number = (value: number): number[] =>
   value > 127 ? [(value & 127) | 128, ...number(value >>> 7)] : [value];
 const field = (id: number, value: number | number[] | string): number[] => {
@@ -28,7 +28,7 @@ const field = (id: number, value: number | number[] | string): number[] => {
   const bytes = [...Buffer.from(value)];
   return [(id << 3) | 2, ...number(bytes.length), ...bytes];
 };
-/** One layer with one thing in it: a point (1), lines (2) or an area (3). */
+// One layer with one thing in it: a point (1), lines (2) or an area (3).
 const layer = (name: string, type: number, shape: number[], tags: Record<string, string> = {}) =>
   field(3, [
     ...field(15, 2),
@@ -45,7 +45,7 @@ const layer = (name: string, type: number, shape: number[], tags: Record<string,
     ...Object.values(tags).flatMap((value) => field(4, field(1, value))),
     ...field(5, 4096),
   ]);
-/** A tile that is all water, with a town and four roads over it. Moves count double in a tile. */
+// A tile that is all water, with a town and four roads over it. Moves count double in a tile.
 const TILE = Buffer.from([
   ...layer("water", 3, [9, 0, 0, 26, 8192, 0, 0, 8192, 8191, 0, 15]),
   ...layer(
@@ -56,11 +56,9 @@ const TILE = Buffer.from([
   ),
   ...layer("place", 1, [9, 4096, 4096], { class: "town", name: "Bayan" }),
 ]);
-/**
- * Answers for the tile server, so that no test depends on it. A test cannot answer what a worker asks
- * for in WebKit, so there the tile is in the address, and the worker comes without our own rules, which
- * block such an address. The page keeps them.
- */
+// Answers for the tile server, so that no test depends on it. A test cannot answer what a worker asks
+// for in WebKit, so there the tile is in the address, and the worker comes without our own rules, which
+// block such an address. The page keeps them.
 async function answerTiles(context: BrowserContext) {
   const isWebKit = context.browser()?.browserType().name() === "webkit";
   const tiles = [
@@ -87,7 +85,7 @@ async function answerTiles(context: BrowserContext) {
 
 const CUYO = { latitude: 10.85, longitude: 121.01 };
 const EL_NIDO = { latitude: 11.18, longitude: 119.39 };
-/** Next to a hospital and an infirmary that have the same position. */
+// Next to a hospital and an infirmary that have the same position.
 const CAUAYAN = { latitude: 16.919, longitude: 121.7688 };
 const show = (page: Page) => page.getByRole("button", { name: "Show map" });
 const map = (page: Page) => page.getByRole("region", { name: "Map of hospitals" });
@@ -105,12 +103,11 @@ async function openMap(page: Page, at = PASIG) {
   await show(page).click();
   await isDrawn(page);
 }
-/** Which row and which pin are marked, by number. */
 const marked = (page: Page) =>
   page
     .locator('#places .num[aria-current="true"], .pin[aria-current="true"]')
     .evaluateAll((all) => all.map(({ textContent }) => textContent).sort());
-/** What the page does now with the pointer in the middle of a pin. */
+// What the page does now with the pointer in the middle of a pin.
 const isOnTop = (page: Page, name: RegExp) =>
   pins(page)
     .and(page.getByRole("button", { name }))
@@ -119,7 +116,7 @@ const isOnTop = (page: Page, name: RegExp) =>
       return pin.contains(document.elementFromPoint(x + width / 2, y + height / 2));
     });
 
-/** New screens take no tap for a moment, and a click that waits would scroll the page. */
+// New screens take no tap for a moment, and a click that waits would scroll the page.
 const settled = (page: Page) => expect(page.locator("html.settling")).toHaveCount(0);
 const box = (one: Locator) =>
   one.evaluate((element) => {
@@ -462,7 +459,6 @@ test("roads and towns are drawn, and every pin is at its own place", async ({ pa
   const places = [];
   for (const row of await rows(page).all()) places.push(await placeOf(row));
   places.push(await placeOf(page.locator("#risk")));
-  /** Where a place is on a flat map of the world. */
   const flat = ({ latitude, longitude }: typeof PASIG) => ({
     x: longitude / 360,
     y: -Math.asinh(Math.tan((latitude * Math.PI) / 180)) / (2 * Math.PI),
@@ -609,19 +605,27 @@ test("a map that gives up leaves the list where it was, and says so there", asyn
   await expect(page.locator("html.settling")).toHaveCount(1);
 });
 
-test("a slow connection gets the time it needs for the library", async ({ page, context }) => {
-  await comeBack(page);
-  await expect(near(page, "you")).toBeVisible();
+// The worker of the library only comes once the answer is called.
+async function holdWorker(context: BrowserContext) {
   const { promise: slow, resolve: send } = Promise.withResolvers<undefined>();
   await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
     await slow;
     await route.fallback();
   });
+  return () => {
+    send(undefined);
+  };
+}
+
+test("a slow connection gets the time it needs for the library", async ({ page, context }) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  const send = await holdWorker(context);
   await page.clock.install();
   await show(page).click();
   await page.clock.runFor(40_000);
   await expect(page.getByText("Still loading the map. The list works without it.")).toBeVisible();
-  send(undefined);
+  send();
   await isDrawn(page);
 });
 
@@ -652,11 +656,7 @@ test("a tile that never comes leaves a gap, and the rest of the map shows", asyn
 test("a map closed while it loads leaves nothing behind", async ({ page, context }) => {
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
-  const { promise: slow, resolve: send } = Promise.withResolvers<undefined>();
-  await context.route("**/_astro/maplibre-gl-worker*", async (route) => {
-    await slow;
-    await route.fallback();
-  });
+  const send = await holdWorker(context);
   for (let i = 0; i < 2; i += 1) {
     await settled(page);
     const asked = page.waitForRequest("**/_astro/maplibre-gl-worker*");
@@ -666,7 +666,7 @@ test("a map closed while it loads leaves nothing behind", async ({ page, context
     await page.goBack();
   }
   await page.goForward();
-  send(undefined);
+  send();
   await isDrawn(page);
   expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(1);
   await page.goBack();
@@ -706,14 +706,14 @@ test("the chosen row stays in view when the phone is turned", async ({ page }) =
   }
 });
 
-/** What may not be covered, and what covers. The credit and the card stand at the bottom of the map. */
+// What may not be covered, and what covers. The credit and the card stand at the bottom of the map.
 const COVERS =
   "#stay, #map-close, #map-me, .maplibregl-ctrl-group, .map-foot > p, #chosen:not([hidden])";
 const controls = (page: Page) => page.locator("#map-close, #map-me, .maplibregl-ctrl-group");
 const dot = (page: Page) => map(page).locator(".you");
 const word = (page: Page) => map(page).getByText("You", { exact: true });
 const boxes = async (all: Locator) => Promise.all((await all.all()).map(box));
-/** Once the map has stopped, says what of the person and one pin is hidden. */
+// Once the map has stopped, says what of the person and one pin is hidden.
 async function hidden(page: Page, pin: Locator) {
   const before = await box(pin);
   await page.waitForTimeout(100);
@@ -742,13 +742,13 @@ const expectBoth = (page: Page, pin: Locator) =>
   expect.poll(() => hidden(page, pin), { timeout: 5000 }).toBe("");
 const chosenPin = (page: Page) => map(page).locator('.pin[aria-current="true"]');
 const erPin = (page: Page) => map(page).locator(".pin.er");
-/** How far apart the person and a pin are on the screen, which tells how close the map is. */
+// How far apart the person and a pin are on the screen, which tells how close the map is.
 async function apart(page: Page, pin: Locator) {
   const [a, b] = [await box(dot(page)), await box(pin)];
   return Math.hypot((a.left + a.right) / 2 - b.left, (a.top + a.bottom) / 2 - b.bottom);
 }
 const topOf = async (one: Locator) => (await box(one)).top;
-/** Many hospitals to the north and east of it, where the buttons are. */
+// Many hospitals to the north and east of it, where the buttons are.
 const CALOOCAN = { latitude: 14.6507, longitude: 120.9668 };
 const NORTH_OF_EL_NIDO = { latitude: 11.1956, longitude: 119.4075 };
 
@@ -1127,7 +1127,7 @@ test("the tarsier only comes to a list without a match", async ({ page }) => {
   await expect(tarsier(page)).toBeHidden();
 });
 
-/** How far down the first hospital was before the tarsier came to these lists. */
+// How far down the first hospital was before the tarsier came to these lists.
 for (const [where, at, width, height, limit] of [
   ["El Nido", NORTH_OF_EL_NIDO, 360, 740, 769],
   ["El Nido", NORTH_OF_EL_NIDO, 768, 1024, 480],

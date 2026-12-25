@@ -4,7 +4,7 @@ import { readableName } from "./names.ts";
 import { isObject, isPoint, type Place } from "./nearby.ts";
 import { phoneOf } from "./phone.ts";
 
-/** A place as data/places.json has it. */
+// A place as data/places.json has it.
 export interface ListedPlace {
   number: number;
   name: string;
@@ -17,7 +17,7 @@ export interface ListedPlace {
   region: string;
   lat: number | null;
   lon: number | null;
-  /** The thing on OpenStreetMap that it was matched with, such as "w980647982". */
+  // The thing on OpenStreetMap that it was matched with, such as "w980647982".
   osm: string | null;
   osmName: string | null;
   position: "sure" | "check" | "missing" | "no town";
@@ -25,14 +25,12 @@ export interface ListedPlace {
 
 export type MappedPlace = ListedPlace & Point;
 
-/**
- * The places we can put on the map. A wrong pin could send someone the wrong way, so the likely
- * positions that nobody has checked are added only when asked. Development only.
- */
+// The places we can put on the map. A wrong pin could send someone the wrong way, so the likely
+// positions that nobody has checked are added only when asked. Development only.
 export const isMapped = (place: ListedPlace, unchecked: boolean): place is MappedPlace =>
   place.position === "sure" || (unchecked && place.position === "check");
 
-/** A place in our own words, the same in the database and on its page. */
+// A place in our own words, the same in the database and on its page.
 export function asShown(place: ListedPlace): Omit<Place, keyof Point | "checked"> {
   const { number, name, kind, level, town, phone, region } = place;
   return {
@@ -45,7 +43,7 @@ export function asShown(place: ListedPlace): Omit<Place, keyof Point | "checked"
   };
 }
 
-/** Where a pin came from. The file is public, so it never names a person. */
+// Where a pin came from. The file is public, so it never names a person.
 export const PIN_FROM = {
   map: "OpenStreetMap",
   website: "The hospital's own website",
@@ -62,16 +60,16 @@ type Pin =
       osmName: string | null;
       from: keyof typeof PIN_FROM;
     }
-  /** Takes a wrong pin away. A wrong one is worse than none. */
+  // Takes a wrong pin away. A wrong one is worse than none.
   | { position: "missing" };
 
-/** What a person changed about a place. Only the fields that are here are changed. */
+// Only the fields that are here are changed.
 export interface PlaceEdit {
   number: number;
-  /** The name in places.json when it was edited. A new list may have another one at this number. */
+  // The name in places.json when it was edited. A new list may have another one at this number.
   listed: string;
   name?: string;
-  /** Null is an infirmary. */
+  // Null is an infirmary.
   level?: number | null;
   phone?: string | null;
   street?: string | null;
@@ -107,7 +105,7 @@ const FIELDS: Record<keyof PlaceEdit, (value: unknown) => boolean> = {
   number: Number.isSafeInteger,
   listed: isLine,
   name: isLine,
-  level: orNull((value) => [1, 2, 3].includes(value as number)),
+  level: orNull((value) => value === 1 || value === 2 || value === 3),
   phone: orNull(isLine),
   street: orNull(isLine),
   town: isLine,
@@ -122,7 +120,7 @@ const isEdit = (value: unknown): value is PlaceEdit =>
     ([field, one]) => Object.hasOwn(FIELDS, field) && FIELDS[field as keyof PlaceEdit](one),
   );
 
-/** Checks data/place-edits.json. A wrong pin could send someone the wrong way, so it stops. */
+// Checks data/place-edits.json. A wrong pin could send someone the wrong way, so it stops.
 export function readPlaceEdits(file: unknown): PlaceEdit[] {
   if (!Array.isArray(file)) throw new Error("A file of place edits must be a list.");
   const seen = new Set<number>();
@@ -137,13 +135,13 @@ export function readPlaceEdits(file: unknown): PlaceEdit[] {
 }
 
 const NO_PIN = { lat: null, lon: null, osm: null, osmName: null };
-/** Every field of a position, so that nothing of the old one stays. */
+// Every field of a position, so that nothing of the old one stays.
 function at(pin: Pin) {
   const { position, lat, lon, osm, osmName } = { ...NO_PIN, ...pin };
   return { position, lat, lon, osm, osmName };
 }
 
-/** Stops when a number has another name now, or what we keep could move to another place. */
+// Stops when a number has another name now, or what we keep could move to another place.
 export function checkNumbers(
   places: Pick<ListedPlace, "number" | "name">[],
   kept: Pick<PlaceEdit, "number" | "listed">[],
@@ -157,7 +155,7 @@ export function checkNumbers(
       );
 }
 
-/** The places with what people changed laid on top, so that making places.json again loses nothing. */
+// The places with what people changed laid on top, so that making places.json again loses nothing.
 export function withEdits(places: ListedPlace[], edits: PlaceEdit[]): ListedPlace[] {
   checkNumbers(places, edits, "data/place-edits.json");
   const changes = new Map(edits.map((edit) => [edit.number, edit]));

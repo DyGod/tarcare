@@ -47,28 +47,28 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   );
 });
 
-/** Every word must be there, in any order. Words hold only letters and digits, so quotes are safe. */
+// Every word must be there, in any order. Words hold only letters and digits, so quotes are safe.
 const matching = ({ whole, last }: Typed) =>
   [
     ...whole.map((word) => `"${word}"`),
     `(${last.map((start) => `"${start}" *`).join(" OR ")})`,
   ].join(" AND ");
-/** Rows are stored most important first, so the first ones found are the ones worth ranking. */
+// Rows are stored most important first, so the first ones found are the ones worth ranking.
 const FIND_SPOTS =
   "SELECT rowid AS id, keys, name, area, tier, kind, place, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
 
 // Like a location, what someone types is used once and never logged.
 app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
   const asked: unknown = await c.req.json().catch(() => null);
-  const text = isObject(asked) ? asked.text : null;
+  const { text, only } = isObject(asked) ? asked : {};
   if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
     return c.json({ error: "Send at least 2 letters as text." }, 400);
   const typed = readTyped(text);
-  const only = isObject(asked) && asked.only === "hospitals" ? "kind : hospital AND " : "";
+  const kind = only === "hospitals" ? "kind : hospital AND " : "";
   const find = async (match: string) =>
     (
       await c.env.DB.prepare(FIND_SPOTS)
-        .bind(only + match)
+        .bind(kind + match)
         .all<FoundSpot & { id: number }>()
     ).results;
   const words = matching(typed);

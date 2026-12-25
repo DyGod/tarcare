@@ -6,44 +6,40 @@ import { readableName } from "./names.ts";
 import { kindLabel, type Place } from "./nearby.ts";
 import { areaOf, partOf, provinceOf } from "./province.ts";
 
-/** Goes by number, so that no correction of the name changes the address. */
+// Goes by number, so that no correction of the name changes the address.
 export const pageOf = (place: number) => `/hospitals/${place}/`;
 
 export const directionsTo = ({ lat, lon }: Point) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
 
-/** For a place whose point we do not know. Google may know it, and a search never claims that we do. */
+// For a place whose point we do not know. Google may know it, and a search never claims that we do.
 export const mapSearchFor = ({ name, area }: { name: string; area: string }) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${area}`)}`;
 
-/**
- * Names a hospital to another page of ours. What comes after the # is never sent to a server, and the
- * page takes it out of its address. See src/browser/linked.ts.
- */
+// Names a hospital to another page of ours. What comes after the # is never sent to a server, and the
+// page takes it out of its address. See src/browser/linked.ts.
 export const linkTo = (place: number) => `#hospital-${place}`;
 export const linkedIn = (hash: string) => {
   const number = /^#hospital-([1-9]\d{0,8})$/.exec(hash)?.[1];
   return number === undefined ? null : Number(number);
 };
 
-/** What the page of a hospital or an infirmary shows. */
 export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   street: string | null;
-  /** "Pasig City, Metro Manila" */
+  // "Pasig City, Metro Manila"
   area: string;
   province: string;
   part: ReturnType<typeof partOf>;
-  /** Null when we do not know it. A wrong point would be worse. */
+  // Null when we do not know it. A wrong point would be worse.
   at: Point | null;
-  /** Whether that point is right beyond doubt. */
+  // Whether that point is right beyond doubt.
   isSure: boolean;
   listings: Listing[];
 }
 
-const ORDER = new Map(HMOS.map(({ id }, i) => [id, i]));
-const orderOf = ({ hmo }: Listing) => ORDER.get(hmo) ?? ORDER.size;
+const orderOf = ({ hmo }: Listing) => HMOS.findIndex(({ id }) => id === hmo);
 
-/** `all` may hold the listings of other places too. */
+// `all` may hold the listings of other places too.
 export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
   return {
     ...asShown(place),
@@ -63,7 +59,7 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
 
 const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
 
-/** Follows "From". */
+// Follows "From".
 export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
   switch (listing.source) {
     case "website":
@@ -85,10 +81,8 @@ export const count = (many: number, one: string, more = `${one}s`) =>
 
 const listed = (parts: string[]) => new Intl.ListFormat("en-GB").format(parts);
 
-/**
- * A name for each page that no other page has, as short as it can be. Search engines cut a long title
- * off. The province is only for towns with one name, and the end of the street for two buildings.
- */
+// A name for each page that no other page has, as short as it can be. Search engines cut a long title
+// off. The province is only for towns with one name, and the end of the street for two buildings.
 export function labelsOf(hospitals: Hospital[]): Map<number, string> {
   const ways: ((hospital: Hospital) => string)[] = [
     ({ name, town }) => `${name}, ${town}`,
@@ -105,13 +99,13 @@ export function labelsOf(hospitals: Hospital[]): Map<number, string> {
   return labels;
 }
 
-/** "HMOs" comes first, because people search for it and only the start of a long title shows. */
+// "HMOs" comes first, because people search for it and only the start of a long title shows.
 export function titleOf({ listings, phone, at }: Hospital, label: string): string {
   if (listings.length) return `HMOs at ${label}`;
   return `${label}: ${listed([...(phone ? ["phone"] : []), at ? "directions" : "address"])}`;
 }
 
-/** As many as search engines show. */
+// As many as search engines show.
 const MOST_NAMED = 3;
 
 export function descriptionOf(hospital: Hospital): string {
@@ -123,7 +117,7 @@ export function descriptionOf(hospital: Hospital): string {
   return `${name} in ${area} lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. See where each one comes from and the day we checked.`;
 }
 
-/** For search engines. It says only what the page shows, so no map point and no HMO. */
+// For search engines. It says only what the page shows, so no map point and no HMO.
 export function dataOf({ id, name, kind, phone, street, town, province }: Hospital, site: URL) {
   return {
     "@context": "https://schema.org",
@@ -142,7 +136,6 @@ export function dataOf({ id, name, kind, phone, street, town, province }: Hospit
   };
 }
 
-/** What someone looking for a hospital in a province should know first. */
 export function aboutProvince(province: string, places: Hospital[]): string {
   const hospitals = places.filter(({ kind }) => kind === "hospital");
   const infirmaries = places.length - hospitals.length;

@@ -23,7 +23,24 @@ const todoNamesAnIssue = {
   },
 };
 
-/** Which folders a folder may not import from. docs/coding-standards.md has the table. */
+const noDocComments = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: { doc: "Say why in a // comment, or cut it." },
+  },
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments())
+          if (comment.type === "Block" && comment.value.startsWith("*"))
+            context.report({ loc: comment.loc, messageId: "doc" });
+      },
+    };
+  },
+};
+
+// Which folders a folder may not import from. docs/coding-standards.md has the table.
 const keepOut = (files, ...group) => ({
   files,
   rules: { "no-restricted-imports": ["error", { patterns: [{ group }] }] },
@@ -61,7 +78,9 @@ export default defineConfig(
   {
     plugins: {
       "eslint-comments": comments,
-      tarcare: { rules: { "todo-names-an-issue": todoNamesAnIssue } },
+      tarcare: {
+        rules: { "no-doc-comments": noDocComments, "todo-names-an-issue": todoNamesAnIssue },
+      },
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },
     rules: {
@@ -69,6 +88,8 @@ export default defineConfig(
       "no-console": ["error", { allow: ["info", "warn", "error"] }],
       "eslint-comments/require-description": "error",
       "eslint-comments/no-unlimited-disable": "error",
+      "eslint-comments/no-restricted-disable": ["error", "tarcare/no-doc-comments"],
+      "tarcare/no-doc-comments": "error",
       "tarcare/todo-names-an-issue": "error",
     },
   },

@@ -4,7 +4,7 @@ import type { Pin } from "../rules/pins.ts";
 import type { Drawn } from "./drawn-map.ts";
 import { find, keepClear, settle, SLOW_MS } from "./page.ts";
 
-/** The part of the map that is there before the library: its frame, its messages and the choice. */
+// The part of the map that is there before the library: its frame, its messages and the choice.
 const page = find("main", HTMLElement);
 const offer = find("#to-map", HTMLElement);
 const open = find("#show-map", HTMLButtonElement);
@@ -16,23 +16,21 @@ const me = find("#map-me", HTMLButtonElement);
 const card = find("#chosen", HTMLElement);
 const list = find("#places", HTMLElement);
 const stay = find("#stay", HTMLElement);
-/** Before anything is scrolled to, because a change of size is only noticed later. */
+// Before anything is scrolled to, because a change of size is only noticed later.
 const measure = keepClear(panel, "--map");
 
-/** For what comes from us: about 420 KB. drawMap() has its own limit for the map's server. */
+// For what comes from us: about 420 KB. drawMap() has its own limit for the map's server.
 const LIBRARY_MS = 60_000;
 
 export interface Wanted {
   at: Point;
   you: string;
-  /** Those of the list come first, in its order. */
+  // Those of the list come first, in its order.
   pins: Pin[];
   card: (place: NearbyPlace) => Node;
 }
-/**
- * What the history keeps of the chosen place: its number, which is public, and how far down the screen
- * its row is, so that Back and refresh show it again. Null when it has no row to go back to.
- */
+// What the history keeps of the chosen place: its number, which is public, and how far down the screen
+// its row is, so that Back and refresh show it again. Null when it has no row to go back to.
 export interface Choice {
   place: number;
   top: number | null;
@@ -41,23 +39,23 @@ let wanted: Wanted | null = null;
 let drawing = new AbortController();
 let drawn: Drawn | null = null;
 let chosen: Pin | null = null;
-/** The pin or the row it was chosen with, which gets the focus back. */
+// The pin or the row it was chosen with, which gets the focus back.
 let chosenWith: HTMLElement | null = null;
 let chosenTop: number | null = null;
-/** How far down the page was before the map opened, and right after. */
+// How far down the page was before the map opened, and right after.
 let scrolled = { before: 0, after: 0 };
 
 const rows = () => [...list.querySelectorAll("li")];
 const rowOf = (pin: Pin | null) => (pin?.number ? rows()[pin.number - 1] : undefined);
 const isBeside = () => panel.getBoundingClientRect().right <= list.getBoundingClientRect().left;
-/** On a small screen the map goes by with the page, and the card stands under it. */
+// On a small screen the map goes by with the page, and the card stands under it.
 const goesBy = () => !isBeside() && getComputedStyle(panel).position === "relative";
-/** Under what stays at the top of the screen, if that is there. */
+// Under what stays at the top of the screen, if that is there.
 const top = () => Math.max(0, isBeside() ? 0 : stay.getBoundingClientRect().bottom);
 const topOf = (one: Element) => one.getBoundingClientRect().top;
 const headingOf = (within: Element) => find("h3", HTMLElement, within);
 
-/** On a small screen, choosing a row leaves it for the card. This goes back to it. */
+// On a small screen, choosing a row leaves it for the card. This goes back to it.
 function toChosenRow() {
   const row = rowOf(chosen);
   if (!row || chosenTop === null || !goesBy()) return;
@@ -66,10 +64,8 @@ function toChosenRow() {
   row.scrollIntoView({ block: "nearest" });
 }
 
-/**
- * Makes a change that moves the rows, and then puts the one where the person is back in its place:
- * the chosen one, or else the first in view. The styles keep a row clear of a map that is above it.
- */
+// Makes a change that moves the rows, and then puts the one where the person is back in its place:
+// the chosen one, or else the first in view. The styles keep a row clear of a map that is above it.
 function inPlace(change: () => void) {
   toChosenRow();
   const above = [stay, panel].map((one) => one.getBoundingClientRect());
@@ -90,7 +86,7 @@ function inPlace(change: () => void) {
   return row;
 }
 
-/** Where the map goes by with the page, the card stands under it, and both must be seen. */
+// Where the map goes by with the page, the card stands under it, and both must be seen.
 function showChosen() {
   if (!goesBy()) rowOf(chosen)?.scrollIntoView({ block: "nearest" });
   else card.scrollIntoView({ block: card.offsetHeight < innerHeight ? "end" : "start" });
@@ -140,7 +136,6 @@ function unchoose() {
   chosenWith?.focus({ preventScroll: true });
 }
 
-/** As it was before the person went to another page, or refreshed this one. */
 function chooseAgain({ place, top }: Choice) {
   const pin = wanted?.pins.find((one) => one.place.id === place);
   if (!pin) return;
@@ -152,7 +147,7 @@ function chooseAgain({ place, top }: Choice) {
   showChosen();
 }
 
-/** The rows then have their own buttons again, so nothing needs to be chosen. */
+// The rows then have their own buttons again, so nothing needs to be chosen.
 function fail() {
   drawing.abort();
   drawn = null;
@@ -256,7 +251,7 @@ export function openMap(next: Wanted, choice: Choice | null) {
   void draw(next);
 }
 
-/** Leaves the person at the place in the list where they are. */
+// Leaves the person at the place in the list where they are.
 export function closeMap() {
   if (!wanted) return;
   const { before, after } = scrolled;
