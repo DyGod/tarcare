@@ -7,6 +7,7 @@ import {
   expectSound,
   near,
   PASIG,
+  PASIG_ER,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -58,13 +59,14 @@ test("pins the nearest ER when it is closer than the first match", async ({ page
   await comeBack(page);
   await expect(near(page, "you")).toBeFocused();
   await expect(near(page, "you")).toHaveAccessibleDescription(
-    /^If a life is at risk, go to the nearest ER first\. Rizal Medical Center, 1\.\d\skm\. \(02\) \d{4} \d{4}$/,
+    new RegExp(`^${RISK} ${PASIG_ER}, 1\\.\\d\\skm\\. \\(02\\) \\d{4} \\d{4}$`),
   );
-  await expect(
-    pin(page).getByRole("link", { name: "Directions to Rizal Medical Center" }),
-  ).toHaveAttribute("href", /destination=14\.\d+%2C121\.\d+$/);
-  await expect(pin(page).getByRole("link", { name: /^Call Rizal Medical Center/ })).toBeVisible();
-  await expect(rows(page).getByText("Rizal Medical Center")).toHaveCount(0);
+  await expect(pin(page).getByRole("link", { name: `Directions to ${PASIG_ER}` })).toHaveAttribute(
+    "href",
+    /destination=14\.\d+%2C121\.\d+$/,
+  );
+  await expect(pin(page).getByRole("link", { name: `Call ${PASIG_ER}` })).toBeVisible();
+  await expect(rows(page).getByText(PASIG_ER)).toHaveCount(0);
   await expect(marks(page).filter({ visible: true })).toHaveCount(0);
   await expect(page.getByText(MISSING)).toBeVisible();
   await expect(closer(page)).toBeHidden();
@@ -124,7 +126,7 @@ test("finds the ER when nothing is within 50 km", async ({ page }) => {
   await comeBack(page, BALABAC);
   const title = page.getByRole("heading", { name: "Nothing within 50 km" });
   await expect(title).toBeFocused();
-  await expect(title).toHaveAccessibleDescription(/nearest ER first\. .+, 98\.\d\skm\./);
+  await expect(title).toHaveAccessibleDescription(/nearest ER first\. .+, 73\.\d\skm\./);
   await expect(pin(page).getByRole("link", { name: /^Directions to / })).toBeVisible();
   await expectOneRiskLine(page);
   await expectSound(page);
@@ -132,7 +134,7 @@ test("finds the ER when nothing is within 50 km", async ({ page }) => {
   await page.getByRole("button", { name: /Change HMO or place$/ }).click();
   await erButton(page).click();
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page)).toContainText(/98\.\d\skm/);
+  await expect(rows(page)).toContainText(/73\.\d\skm/);
 });
 
 test("Nearest ER now takes one tap and no HMO, and does not send one", async ({ page }) => {
@@ -144,7 +146,7 @@ test("Nearest ER now takes one tap and no HMO, and does not send one", async ({ 
   const addresses = watchAddresses(page);
   await page.goto("/");
   await erButton(page).click();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
   await expect(rows(page).getByRole("link", { name: /^Call / })).toBeVisible();
   await expect(page.getByText("A plan can still exclude a hospital")).toBeHidden();
   expect(sent).toEqual([{ lat: PASIG.latitude, lon: PASIG.longitude }]);
@@ -152,11 +154,11 @@ test("Nearest ER now takes one tap and no HMO, and does not send one", async ({ 
   await expectSound(page);
 
   await page.reload();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
   await page.goBack();
   await expect(startTitle(page)).toBeVisible();
   await page.goForward();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
   await page
     .getByRole("button", { name: "Nearest ER near my location Change HMO or place" })
     .click();
@@ -196,9 +198,9 @@ test("Nearest ER now keeps a place that was typed before", async ({ page }) => {
   const myPlace = page.getByRole("button", { name: /^My place Baguio/ });
   await expect(myPlace).toBeVisible();
   await erButton(page).click();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
   await page.reload();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
   await page.goBack();
   await expect(myPlace).toBeVisible();
 
@@ -236,7 +238,7 @@ test("Nearest ER now can be tried again after the signal drops or we fail", asyn
   await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeFocused();
   await page.unroute("**/api/nearby");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
 });
 
 test("Nearest ER now says when the signal is slow, and offers to type while finding you", async ({
@@ -323,7 +325,7 @@ test("on a phone on its side, the ER needs no scrolling", async ({ page }) => {
   expect((title?.x ?? 0) + (title?.width ?? 0)).toBeLessThanOrEqual(form?.x ?? 0);
   await expectSound(page);
   await erButton(page).click();
-  await expectOnlyTheEr(page, "Rizal Medical Center");
+  await expectOnlyTheEr(page, PASIG_ER);
   await expectOnFirstScreen(
     page,
     rows(page).getByRole("link", { name: /^Directions / }),

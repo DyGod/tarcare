@@ -5,11 +5,15 @@ import { CALLED } from "./called.ts";
 import { mappedPlaces } from "./listed.ts";
 import { hospitalArea, spotRows } from "./spots.ts";
 
-const all = spotRows(true);
+const all = spotRows(mappedPlaces(true));
 
 test("offers only the hospitals that the list of places can show", () => {
   const offered = (unchecked: boolean) =>
-    new Set(spotRows(unchecked).flatMap(({ kind, name }) => (kind === "hospital" ? name : [])));
+    new Set(
+      spotRows(mappedPlaces(unchecked)).flatMap(({ kind, name }) =>
+        kind === "hospital" ? name : [],
+      ),
+    );
   const listed = (unchecked: boolean) =>
     new Set(mappedPlaces(unchecked).map(({ name }) => readableName(name)));
   expect(offered(false)).toEqual(listed(false));
@@ -31,6 +35,15 @@ test.each([
   ["CEBU CITY", "CEBU CITY", "REGION VII", "Cebu City"],
 ])("says where a hospital in %s is", (town, province, region, area) => {
   expect(hospitalArea({ town, province, region })).toBe(area);
+});
+
+test("no two spots have the same row, and a hospital keeps its own", () => {
+  expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
+  const [first, ...others] = mappedPlaces(true);
+  if (!first) throw new Error("There are no places.");
+  const row = (rows: typeof all) => rows.find(({ place }) => place === first.number);
+  expect(row(spotRows([first]))).toEqual(row(all));
+  expect(row(spotRows([...others].reverse().concat(first)))).toEqual(row(all));
 });
 
 test("no two spots look the same", () => {

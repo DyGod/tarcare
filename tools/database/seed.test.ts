@@ -5,24 +5,27 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { HMOS } from "../../src/rules/hmos.ts";
 import { distanceKm } from "../../src/rules/distance.ts";
+import type { ListedPlace, PlaceEdit } from "../../src/rules/listed.ts";
 import { readListings } from "../../src/rules/listings.ts";
 import { REACH_KM } from "../../src/rules/nearby.ts";
-import { mappedPlaces } from "./listed.ts";
+import { mappedPlaces, readData } from "./listed.ts";
 
 const path = (from: string) => new URL(from, import.meta.url).pathname;
 const SAMPLE = path("../../data/sample-listings.json");
-const listed = JSON.parse(readFileSync(path("../../data/places.json"), "utf8")) as {
-  number: number;
-  position: string;
-}[];
 const seed = (...args: string[]) =>
   spawnSync(process.execPath, [path("seed.ts"), ...args], { encoding: "utf8" });
 const seeded = (table: string, ...args: string[]) =>
-  [...seed(...args).stdout.matchAll(new RegExp(`INTO ${table} VALUES \\((\\d+),`, "g"))].map(
-    ([, id]) => Number(id),
-  );
+  [
+    ...seed(...args).stdout.matchAll(new RegExp(`INTO ${table} \\(.*?\\) VALUES \\((\\d+),`, "g")),
+  ].map(([, id]) => Number(id));
+const edits = new Map(
+  (readData("place-edits.json") as PlaceEdit[]).map(({ number, pin }) => [number, pin?.position]),
+);
+/** Straight from the files, because a fault in mappedPlaces() would be on both sides. */
 const at = (...positions: string[]) =>
-  listed.filter(({ position }) => positions.includes(position)).map(({ number }) => number);
+  (readData("places.json") as ListedPlace[])
+    .filter(({ number, position }) => positions.includes(edits.get(number) ?? position))
+    .map(({ number }) => number);
 
 test("leaves out map positions that nobody has checked", () => {
   expect(seeded("places", SAMPLE)).toEqual(at("sure"));
@@ -35,9 +38,10 @@ test("adds them only when asked", () => {
 test("drops a listing for a place we cannot map, and says so", () => {
   const listing = { hmo: "maxicare", source: "call", page: null, checked: "2026-12-22" };
   const file = join(mkdtempSync(join(tmpdir(), "listings-")), "listings.json");
-  const numbers = [at("sure")[0], at("missing")[0], 999_999];
+  const [mapped] = at("sure");
+  const numbers = [mapped, at("missing")[0], 999_999];
   writeFileSync(file, JSON.stringify(numbers.map((place) => ({ ...listing, place }))));
-  expect(seeded("listings", file)).toEqual([at("sure")[0]]);
+  expect(seeded("listings", file)).toEqual([mapped]);
   expect(seed(file).stderr).toContain("1 listings. Left out 2");
 });
 

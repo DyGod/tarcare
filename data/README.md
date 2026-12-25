@@ -15,6 +15,12 @@
 | `missing` | No likely match on the map                                                                                 |
 | `no town` | The listed town was not found, so there was nowhere to look                                                |
 
+`place-edits.json` holds what a person changed, laid over `places.json` by [`src/rules/listed.ts`](../src/rules/listed.ts). `pnpm places` never writes it, so making `places.json` again loses no edit. It is under the same licence.
+
+- An edit has the number and the listed name of the place, and only the fields that changed. If PhilHealth gives the number to another place, everything stops until someone looks.
+- `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap and not from Google Maps, which does not allow it.
+- The first edits came from a search of the map extract on 23 December 2026. A pin found that way stays `check` until a person looks, and a pin on the wrong place is taken away. The admin counts what is left to do.
+
 `spots.json` lists about 37,000 cities, towns, barangays and landmarks that people can type to say where they are. Cities and towns are from the whole country, so that we can say when we do not cover one. The rest are only from the area we cover. Hospitals are added from `places.json` when the database is filled.
 
 - Everything in it comes from the same OpenStreetMap extract, under the same licence.

@@ -1,22 +1,20 @@
-// Fills the table that place search reads, unless the database already holds this version of it.
-// Writing it uses a third of the free plan's daily row writes, and `pnpm deploy:dev` runs each time.
-// Usage: node tools/database/load-spots.ts [--unchecked] <--local, or --remote and --env>
+// Fills the table that place search reads with the spots from the map, unless the database already
+// holds this version of them. Writing it uses a third of the free plan's daily row writes, and
+// `pnpm deploy:dev` runs each time. Run seed.ts after it, which adds the hospitals.
+// Usage: node tools/database/load-spots.ts <--local, or --remote and --env>
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { sql } from "./listed.ts";
-import { spotsSql } from "./spots.ts";
+import { mapSpots } from "./spots.ts";
 
-const flags = process.argv.slice(2);
-const target = flags.filter((flag) => flag !== "--unchecked");
+const target = process.argv.slice(2);
 const execute = (...how: string[]) =>
   execFileSync("pnpm", ["exec", "wrangler", "d1", "execute", "DB", ...target, ...how], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   });
 
-const fill = spotsSql(flags.includes("--unchecked"));
-const version = createHash("sha256").update(fill).digest("hex");
+const { version, fill } = mapSpots();
 const [answer] = JSON.parse(
   execute("--json", "--command", "SELECT version FROM loaded WHERE list = 'spots'"),
 ) as { results: { version: string }[] }[];

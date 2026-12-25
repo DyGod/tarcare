@@ -1,12 +1,12 @@
-// Prints SQL that fills the places and the listings. `pnpm db:local` and `pnpm db:dev` run it.
+// Prints SQL that fills the places, the listings and the hospitals that people can type.
+// `pnpm db:local` and `pnpm db:dev` run it, after load-spots.ts.
 // Usage: node tools/database/seed.ts [--unchecked] <file of listings>
 // With --unchecked it adds the likely map positions that nobody has checked. Development only.
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { readListings } from "../../src/rules/listings.ts";
-import { readableName } from "../../src/rules/names.ts";
-import { phoneOf } from "../../src/rules/phone.ts";
 import { mappedPlaces, sql } from "./listed.ts";
+import { tablesOf } from "./tables.ts";
 
 const { values, positionals } = parseArgs({
   options: { unchecked: { type: "boolean", default: false } },
@@ -20,34 +20,13 @@ if (!file || !existsSync(file)) {
   process.exit(1);
 }
 
-const insert = (table: string, row: (string | number | null)[]) => {
-  console.log(`INSERT INTO ${table} VALUES (${row.map(sql).join(", ")});`);
-};
-
-const places = mappedPlaces(values.unchecked);
-console.log("DELETE FROM places;");
-for (const place of places) {
-  const phone = phoneOf(place.phone ?? "", place.region.startsWith("NATIONAL"));
-  insert("places", [
-    place.number,
-    readableName(place.name),
-    place.kind,
-    place.level,
-    readableName(place.town),
-    phone?.show ?? null,
-    phone?.dial ?? null,
-    place.lat,
-    place.lon,
-  ]);
-}
-
-const mapped = new Set(places.map(({ number }) => number));
 const listings = readListings(JSON.parse(readFileSync(file, "utf8")));
-const shown = listings.filter(({ place }) => mapped.has(place));
-console.log("DELETE FROM listings;");
-for (const { place, hmo, source, page, checked } of shown)
-  insert("listings", [place, hmo, source, page, checked]);
+let shown = 0;
+for (const { name, columns, only, rows } of tablesOf(mappedPlaces(values.unchecked), listings)) {
+  console.log(`DELETE FROM ${name}${only ? ` WHERE ${only}` : ""};`);
+  for (const row of rows)
+    console.log(`INSERT INTO ${name} (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")});`);
+  if (name === "listings") shown = rows.length;
+}
 // The SQL goes to a file, so this goes to the terminal.
-console.error(
-  `${shown.length} listings. Left out ${listings.length - shown.length} for places we cannot map.`,
-);
+console.error(`${shown} listings. Left out ${listings.length - shown} for places we cannot map.`);
