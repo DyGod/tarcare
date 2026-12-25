@@ -10,6 +10,7 @@ import {
   byHmo,
   daysOf,
   descriptionOfTown,
+  headingOfTown,
   inOrder,
   titleOfTown,
   type Town,
@@ -71,7 +72,7 @@ const parts = [
       here={town}
     />
     <div class="card">
-      <h1>Hospitals in {town}{hmos.length > 0 && " and the HMOs they list"}</h1>
+      <h1>{headingOfTown(page, places)}</h1>
       <p>{aboutTown(page, places)}</p>
       <p>
         <strong>If your HMO is missing at a hospital, we do not know if it is accepted there.</strong>{" "}

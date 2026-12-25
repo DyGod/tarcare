@@ -35,6 +35,7 @@ export const pageOfTown = ({ province, town }: TownName) =>
 
 const isHospital = ({ kind }: Hospital) => kind === "hospital";
 const isKnown = ({ listings }: Hospital) => listings.length > 0;
+const isKnownHospital = (place: Hospital) => isHospital(place) && isKnown(place);
 
 // With fewer, the page would say little that the others do not.
 const LEAST_KNOWN = 3;
@@ -51,21 +52,24 @@ export const moreNeeded = (places: Hospital[]) =>
   );
 
 export function aboutTown({ town }: TownName, places: Hospital[]): string {
-  const known = places.filter((place) => isHospital(place) && isKnown(place)).length;
-  return `We list ${countPlaces(places)} in ${town}. ${
-    known
-      ? `We know at least one HMO at ${known} of the hospitals.`
-      : "We do not know yet which HMOs are accepted there."
-  }`;
+  const known = places.filter(isKnownHospital).length;
+  const all = `We list ${countPlaces(places)} in ${town}.`;
+  if (known) return `${all} We know at least one HMO at ${known} of the hospitals.`;
+  const hospitals = places.filter(isHospital).length;
+  const where = places.some(isKnown)
+    ? `at the ${hospitals === 1 ? "hospital" : "hospitals"}`
+    : "there";
+  return `${all} We do not know yet which HMOs are accepted ${where}.`;
 }
 
 // As many as search engines show.
 const MOST_NAMED = 3;
 
-export const titleOfTown = ({ town }: TownName, places: Hospital[]) =>
-  places.some(isKnown)
-    ? `Hospitals in ${town} and the HMOs they list`
-    : `Hospitals in ${town}: levels and phone numbers`;
+export const headingOfTown = ({ town }: TownName, places: Hospital[]) =>
+  `Hospitals in ${town}${places.some(isKnownHospital) ? " and the HMOs they list" : ""}`;
+
+export const titleOfTown = (name: TownName, places: Hospital[]) =>
+  headingOfTown(name, places) + (places.some(isKnownHospital) ? "" : ": levels and phone numbers");
 
 export function descriptionOfTown(name: TownName, places: Hospital[]): string {
   const hospitals = places.filter(isHospital);

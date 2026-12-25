@@ -94,8 +94,12 @@ test("says how many hospitals there are and of how many we know the HMOs, withou
     "We list 2 hospitals in Pasig City. We know at least one HMO at 1 of the hospitals.",
   );
   // The page stays when the listings go. It then says what we do not know, and never "0".
+  expect(aboutTown(PASIG, [place(), place()])).toBe(
+    "We list 2 hospitals in Pasig City. We do not know yet which HMOs are accepted there.",
+  );
+  // The page then still shows the HMOs of the infirmary.
   expect(aboutTown(PASIG, [place(), small])).toBe(
-    "We list 1 hospital and 1 infirmary in Pasig City. We do not know yet which HMOs are accepted there.",
+    "We list 1 hospital and 1 infirmary in Pasig City. We do not know yet which HMOs are accepted at the hospital.",
   );
 });
 
@@ -109,7 +113,8 @@ test("the title and description name the town, and promise no HMO that we do not
   expect(descriptionOfTown(PASIG, [place(["maxicare", "medicard", "icare", "etiqa"])])).toContain(
     "iCare and 1 other HMO.",
   );
-  expect(titleOfTown(PASIG, [place()])).toBe("Hospitals in Pasig City: levels and phone numbers");
+  for (const places of [[place()], [place(), place(["icare"], infirmary)]])
+    expect(titleOfTown(PASIG, places)).toBe("Hospitals in Pasig City: levels and phone numbers");
   expect(descriptionOfTown(PASIG, [place()])).toBe(aboutTown(PASIG, [place()]));
 });
 
