@@ -32,7 +32,7 @@
 - `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap and not from Google Maps, which does not allow it.
 - The first edits came from a search of the map extract on 23 December 2026. A pin found that way stays `check` until a person looks, and a pin on the wrong place is taken away. The admin counts what is left to do.
 
-`town-pages.json` names the towns with a page of their own. Only `pnpm town` writes it, after it has looked at the real listings, and it is empty until the owner confirms the first towns. [plan.md](../docs/plan.md#town-pages) has the rule. Never edit it by hand, and never delete a line.
+`town-pages.json` names the towns with a page of their own. Only `pnpm town` writes it, after it has looked at the real listings, and the owner confirms each town first. [plan.md](../docs/plan.md#town-pages) has the rule. Never edit it by hand, and never delete a line.
 
 `spots.json` lists about 37,000 cities, towns, barangays and landmarks that people can type to say where they are. Cities and towns are from the whole country, so that we can say when we do not cover one. The rest are only from the area we cover. Hospitals are added from `places.json` when the database is filled.
 
