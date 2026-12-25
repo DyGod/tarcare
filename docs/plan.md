@@ -72,8 +72,8 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 
 ## Before launch
 
-- Check the map positions marked `check`, or leave them out. Place the hospitals that have none. The admin lists and counts both.
-- When unchecked positions are left out of the live database, leave them out of the pages too, in `src/rules/hospital.ts` and `tools/built/data.ts`. The deploy stops until both agree.
+- Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
+- Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. The database of tarcare.com still has to be made: run `pnpm exec wrangler d1 create tarcare`, and put its id in `wrangler.jsonc`. The command stops before it deploys only while there is no such database. Once there is one, it deploys, also when the id is missing, because wrangler finds a database by its name. The domain must be in the same Cloudflare account.
 - Decide about [Turnstile](#turnstile).
 - Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day. It also allows 100,000 row writes a day for the whole account, and when either is used up, no search works until 8 in the morning. See [Totals](#totals) for what a flood can write.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
@@ -88,18 +88,31 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 - The name of a picture has a hash of the position and the look it was drawn from. So a page never shows an old one, and phones can keep it for a year. The service worker keeps none.
 - `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO, except that of a city in no province that also has a [town page](#town-pages).
 - `src/browser/hospital.ts` does two things on the page of a place: Share and the distance. Share opens the share menu of the phone with the short link. Without such a menu it copies the link, and when that fails too, it shows the link. The distance has its room from the start and stays empty when we may not look, so nothing moves.
-- `src/data/` reads `data/` and the file of listings that `LISTINGS` names. Without `LISTINGS` that is the made-up sample.
 
 The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, draws the pictures that are missing, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
 
 - the sample
+- pages for another site
 - without the picture of a checked place, as its position and our look are now
 - not what the listings and `data/` say now, down to a street and the list of town pages
 - with the made-up list of town pages
 - other code than what is here now, in the commit or not yet in one
-- not the data of the database
+- not the data of the database. This is worked out from what the pages show, so pages with a position that the database leaves out are refused too
 
-To go back to an older version, check out its commit and run `pnpm deploy:dev`. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.
+To go back to an older version, check out its commit and run the deploy of that site. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.
+
+## What each site shows
+
+`src/data/site.ts` says it once, and the pages, the database and the check before a deploy all follow it. `FOR_SITE` names the site. Without it, that is `local`.
+
+| `FOR_SITE` | Site               | Listings                                                                      | Positions nobody has checked | Command            |
+| ---------- | ------------------ | ----------------------------------------------------------------------------- | ---------------------------- | ------------------ |
+| `live`     | tarcare.com        | `admin/data/live-listings.json`, without the lists of HMOs that did not agree | Left out                     | `pnpm deploy:live` |
+| `dev`      | dev.tarcare.com    | `admin/data/listings.json`                                                    | Shown, and the page says so  | `pnpm deploy:dev`  |
+| `local`    | This Mac and tests | The made-up `data/sample-listings.json`                                       | Shown, and the page says so  | `pnpm dev`         |
+
+- A position that a site may not show is taken out when the places are read, so nothing after that can show it.
+- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it.
 
 ## Town pages
 
@@ -109,7 +122,7 @@ A town gets a page when at least 3 of its Level 1 to 3 hospitals list an HMO tha
 pnpm town "Quezon City" "San Jose, Batangas"
 ```
 
-- It checks each town against the file that `LISTINGS` names, or else the real one, and writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
+- It checks each town against the listings of dev, or of the site that `FOR_SITE` names, and writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
 - The build does not check the rule again, because it cannot tell a town that lost listings from one that never had them. Each line has a seal that only `pnpm town` writes. A line that is typed or changed by hand has a wrong one, and then every build and `pnpm check` stop. Never delete a line, because people and search engines keep its address.
 - `/hospitals/metro-manila/quezon-city/` is the page of a town, and `#icare` its part for one HMO. A city that is in no province, such as Davao City, keeps the address that it has as a province, and that page then has all of this. `src/components/Town.astro` is the page of both.
 - The page never counts an infirmary as a hospital, and has no part for an HMO that no place there lists. It says that we do not know about a missing HMO, and never that a list is complete.
@@ -166,8 +179,8 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 1. The owner changes which outside addresses [coding-standards.md](coding-standards.md) and [scorecard.md](scorecard.md) allow, and adds Turnstile to the terms page.
 2. The owner makes a widget for the site in Cloudflare, which gives a site key and a secret.
-3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
-4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env dev`. With the secret and no site key, every report is refused.
+3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:live`, or `deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
+4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env=`, or `--env dev`. With the secret and no site key, every report is refused.
 
 ## Addresses
 
@@ -203,7 +216,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 To switch it off for everyone:
 
-1. Deploy with `OFFLINE=off pnpm deploy:dev`. Then `/sw.js` is `src/offline/off.ts`, which deletes the saved files and removes itself the next time someone opens the site with a signal.
+1. Deploy each site with it: `OFFLINE=off pnpm deploy:live`, and the same with `deploy:dev`. Then `/sw.js` is `src/offline/off.ts`, which deletes the saved files and removes itself the next time someone opens the site with a signal.
 2. Every later deploy needs `OFFLINE=off` too, or it is on again.
 
 Never remove `/sw.js` from the site. Phones that have it would then keep the old one.

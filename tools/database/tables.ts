@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { asShown, type MappedPlace } from "../../src/rules/listed.ts";
+import { hospitalFrom, type Hospital } from "../../src/rules/hospital.ts";
+import { isMapped, type ListedPlace } from "../../src/rules/listed.ts";
 import type { Listing } from "../../src/rules/listings.ts";
-import { areaOf } from "../../src/rules/province.ts";
 import { hospitalSpots } from "./spots.ts";
 
 type Cell = string | number | null;
@@ -17,25 +17,30 @@ export interface Table {
 }
 
 // What the pages of the hospitals show too.
-export function shownTables(places: MappedPlace[], listings: Listing[]): Table[] {
-  const mapped = new Set(places.map(({ number }) => number));
+export function shownTables(hospitals: Hospital[]): Table[] {
+  const mapped = hospitals.flatMap(({ at, ...hospital }) => (at ? [{ ...hospital, ...at }] : []));
   return [
     {
       name: "places",
       columns: "id name kind level town area phone_show phone_dial lat lon".split(" "),
       keys: 1,
-      rows: places.map((place) => {
-        const { id, name, kind, level, town, phone } = asShown(place);
+      rows: mapped.map(({ id, name, kind, level, town, area, phone, lat, lon }) => {
         const [show, dial] = [phone?.show ?? null, phone?.dial ?? null];
-        return [id, name, kind, level, town, areaOf(place), show, dial, place.lat, place.lon];
+        return [id, name, kind, level, town, area, show, dial, lat, lon];
       }),
     },
     {
       name: "listings",
       columns: "place hmo source page checked".split(" "),
       keys: 2,
-      rows: listings.flatMap(({ place, hmo, source, page, checked }) =>
-        mapped.has(place) ? [[place, hmo, source, page, checked]] : [],
+      rows: mapped.flatMap(({ listings }) =>
+        listings.map(({ place, hmo, source, page, checked }) => [
+          place,
+          hmo,
+          source,
+          page,
+          checked,
+        ]),
       ),
     },
   ];
@@ -48,8 +53,9 @@ export const markOf = (rows: Cell[][][]) =>
     .digest("hex");
 
 // Everything that changes when a place or a listing does. The hospitals among the spots are here
-// too, so that a corrected pin or name is never right in one table and wrong in another.
-export const tablesOf = (places: MappedPlace[], listings: Listing[]): Table[] => [
-  ...shownTables(places, listings),
-  { name: "spots", keys: 1, ...hospitalSpots(places) },
+// too, so that a corrected pin or name is never right in one table and wrong in another. The places are
+// those of placesOn(), as the site may show them.
+export const tablesOf = (places: ListedPlace[], listings: Listing[]): Table[] => [
+  ...shownTables(places.map((place) => hospitalFrom(place, listings))),
+  { name: "spots", keys: 1, ...hospitalSpots(places.filter(isMapped)) },
 ];

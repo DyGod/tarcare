@@ -4,7 +4,7 @@ import { globSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { townsIn } from "../../src/data/towns.ts";
 import { pageOfTown } from "../../src/rules/town.ts";
-import { BUILT_FROM, type BuiltFrom } from "./data.ts";
+import { BUILT_FROM, type BuiltFrom } from "./why-not.ts";
 import { filesOf } from "./files.ts";
 
 const BUDGET_KB = 60;

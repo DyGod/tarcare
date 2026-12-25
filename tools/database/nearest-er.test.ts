@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import type { SiteName } from "../../src/data/site.ts";
 import { isCovered } from "../../src/rules/area.ts";
 import { distanceKm } from "../../src/rules/distance.ts";
 import { HMOS } from "../../src/rules/hmos.ts";
@@ -17,8 +18,8 @@ function grid(step: number) {
   return points;
 }
 
-const placesFor = (unchecked: boolean, checked = new Map<number, string>()): Place[] =>
-  mappedPlaces(unchecked).map(({ number, name, kind, level, town, lat, lon }) => ({
+const placesFor = (site: SiteName, checked = new Map<number, string>()): Place[] =>
+  mappedPlaces(site).map(({ number, name, kind, level, town, lat, lon }) => ({
     id: number,
     name,
     kind,
@@ -30,10 +31,10 @@ const placesFor = (unchecked: boolean, checked = new Map<number, string>()): Pla
     checked: checked.get(number) ?? null,
   }));
 
-test.each([true, false])(
-  "is the closest Level 1 to 3 hospital anywhere in the area (unchecked positions: %s)",
-  (unchecked) => {
-    const places = placesFor(unchecked);
+test.each(["live", "dev"] as const)(
+  "is the closest Level 1 to 3 hospital anywhere in the area, on %s",
+  (site) => {
+    const places = placesFor(site);
     const levels = places.filter(({ level }) => level !== null);
     const infirmaries = places.filter(({ kind }) => kind === "infirmary");
     const points = grid(0.1);
@@ -51,14 +52,14 @@ test.each([true, false])(
 
 test("is pinned or the first card for every HMO", () => {
   const listings = readListings(readData("sample-listings.json"));
-  const hospitals = placesFor(true).filter(({ level }) => level !== null);
+  const hospitals = placesFor("dev").filter(({ level }) => level !== null);
   const points = grid(0.4).map((at) => ({
     ...at,
     closest: Math.min(...hospitals.map((place) => distanceKm(at, place))),
   }));
   for (const { id } of HMOS) {
     const own = listings.filter(({ hmo }) => hmo === id);
-    const places = placesFor(true, new Map(own.map(({ place, checked }) => [place, checked])));
+    const places = placesFor("dev", new Map(own.map(({ place, checked }) => [place, checked])));
     for (const at of points) {
       const { places: shown, er } = findNearby(at, places);
       if (!er) throw new Error(`There is no ER at ${at.lat}, ${at.lon}.`);

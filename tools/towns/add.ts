@@ -1,4 +1,4 @@
-// Gives towns a page of their own: checks the listings that LISTINGS names, and writes the list.
+// Gives towns a page of their own: checks the listings of dev, and writes the list.
 // Usage: pnpm town "Quezon City" "San Jose, Batangas"
 import { readFileSync } from "node:fs";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
@@ -11,7 +11,7 @@ const names = process.argv.slice(2);
 try {
   if (!names.length) throw new Error('Say which towns, as in: pnpm town "Quezon City"');
   if (isMadeUp(listings))
-    throw new Error("LISTINGS names the made-up listings, which prove nothing.");
+    throw new Error("FOR_SITE names the made-up listings, which prove nothing.");
   const kept = readTowns(JSON.parse(readFileSync(TOWN_LIST, "utf8")));
   const list = addTowns(names, kept, hospitals);
   writeTowns(TOWN_LIST, list);

@@ -1,5 +1,5 @@
 // The checks of "Found by search" in docs/scorecard.md that a tool can make, over every page in
-// dist. Run it after a build, with the same LISTINGS.
+// dist. Run it after a build, with the same FOR_SITE.
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
@@ -19,16 +19,17 @@ import { formatDay } from "../../src/rules/listings.ts";
 import { kindLabel } from "../../src/rules/nearby.ts";
 import { pageOfProvince } from "../../src/rules/province.ts";
 import { aboutTown, pageOfTown } from "../../src/rules/town.ts";
-import { builtFrom, BUILT_FROM, type BuiltFrom } from "./data.ts";
+import { builtFrom } from "./data.ts";
 import { filesOf } from "./files.ts";
+import { BUILT_FROM, type BuiltFrom } from "./why-not.ts";
 
 const SITE = "https://tarcare.com";
 const dist = new URL("../../dist/", import.meta.url);
 const read = (file: string) => readFileSync(new URL(file, dist), "utf8");
 if (!existsSync(new URL(BUILT_FROM, dist)))
   throw new Error("Nothing is built. Run `pnpm build` first.");
-const { pictures: builtPictures, townList, ...built } = JSON.parse(read(BUILT_FROM)) as BuiltFrom;
-const towns = new Map(townsIn(townList).map((town) => [pageOfTown(town), town]));
+const { pictures: builtPictures, ...built } = JSON.parse(read(BUILT_FROM)) as BuiltFrom;
+const towns = new Map(townsIn(built.townList).map((town) => [pageOfTown(town), town]));
 
 const SIGNS: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 const plain = (html: string) =>
@@ -85,7 +86,7 @@ const provincePages = publicPages.filter(
 const picturesOn = (html: string) => all(html, /<img src="\/pictures\/([^"]*)"/g);
 
 test("the pages were built from the files that are here now", () => {
-  expect(built).toEqual(builtFrom(listings, townList));
+  expect(built).toEqual(builtFrom(built.townList));
   expect(builtPictures.missing).toEqual(
     hospitals
       .filter((place) => pictureFor(place) && !picturesOn(open(pageOf(place.id)).html).length)

@@ -43,9 +43,8 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
     area: areaOf(place),
     province: provinceOf(place),
     part: partOf(place),
-    // Development only, as in the database: the live site must leave out what nobody checked.
-    at: isMapped(place, true) ? { lat: place.lat, lon: place.lon } : null,
-    isSure: isMapped(place, false),
+    at: isMapped(place) ? { lat: place.lat, lon: place.lon } : null,
+    isSure: place.position === "sure",
     listings: all
       .filter((one) => one.place === place.number)
       .sort((a, b) => orderOf(a) - orderOf(b)),

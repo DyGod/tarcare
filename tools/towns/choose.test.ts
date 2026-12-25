@@ -74,7 +74,7 @@ test("a town that was added keeps its page when it no longer meets the rule", ()
 });
 
 test("the address of a town page has the slug that the search knows, at the same point", () => {
-  const spots = new Map(spotRows(mappedPlaces(true)).map((spot) => [spot.slug, spot]));
+  const spots = new Map(spotRows(mappedPlaces("dev")).map((spot) => [spot.slug, spot]));
   const names = Map.groupBy(hospitals, (place) => pageOfTown(townOf(place)));
   expect(names.size).toBeGreaterThan(400);
   let found = 0;

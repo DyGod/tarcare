@@ -2,14 +2,19 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tarcare",
   "main": "worker/index.ts",
+  // https://tarcare.com, updated by `pnpm deploy:live`.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "tarcare.com", "custom_domain": true }],
   "compatibility_date": "2026-12-15",
   // Stops a deploy of pages that do not have the data of the database, such as the made-up sample.
-  "build": { "command": "node tools/built/deployable.ts --remote" },
+  "build": { "command": "FOR_SITE=live node tools/built/deployable.ts" },
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
+  // The database still has to be made, and its id put here. See "Before launch" in docs/plan.md.
   "d1_databases": [{ "binding": "DB", "database_name": "tarcare" }],
   // For each network, in one minute. Many people on mobile data share one, so finding a hospital has
   // plenty of room. A number is never used twice, or two sites would share a count. TOTALS also has one
@@ -24,7 +29,7 @@
     "dev": {
       "workers_dev": false,
       "preview_urls": false,
-      "build": { "command": "node tools/built/deployable.ts --remote --env dev" },
+      "build": { "command": "FOR_SITE=dev node tools/built/deployable.ts" },
       "routes": [{ "pattern": "dev.tarcare.com", "custom_domain": true }],
       "d1_databases": [
         {

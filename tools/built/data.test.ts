@@ -4,53 +4,56 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test, vi } from "vitest";
-import { listings } from "../../src/data/hospitals.ts";
-import { everyPlace } from "../../src/data/places.ts";
+import { hospitals, listings } from "../../src/data/hospitals.ts";
+import { placesOn, type SiteName } from "../../src/data/site.ts";
 import { TOWN_LIST, withPlaces } from "../../src/data/towns.ts";
-import { sql } from "../database/listed.ts";
-import { markOf } from "../database/tables.ts";
-import { builtFrom, codeIn, isMadeUp, markOfPages, tablesWith, whyNot } from "./data.ts";
+import { hospitalFrom } from "../../src/rules/hospital.ts";
+import { seed } from "../database/seed.ts";
+import { mapSpots } from "../database/spots.ts";
+import { markOf, shownTables } from "../database/tables.ts";
+import { builtFrom, codeIn, isMadeUp, markOfPages } from "./data.ts";
+import { whyNot } from "./why-not.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 
 const pictures = { madeUp: false, missing: [] };
-const built = { ...builtFrom(listings, TOWN_LIST), sample: false, pictures, townList: TOWN_LIST };
-const same = () => built;
+const built = { ...builtFrom(TOWN_LIST), sample: false, pictures };
+const same = () => Promise.resolve(built);
 
-test("the made-up listings are refused before anyone looks at anything else", () => {
+test("the made-up listings are refused before anyone looks at anything else", async () => {
   const look = vi.fn(() => built.mark);
-  expect(whyNot({ ...built, sample: true }, same, look)).toContain("made-up");
+  expect(await whyNot({ ...built, sample: true }, same, look)).toContain("made-up");
   expect(look).not.toHaveBeenCalled();
 });
 
-test("only the database with the same data will do", () => {
-  expect(whyNot(built, same, () => built.mark)).toBeNull();
-  expect(whyNot(built, same, () => "other")).toContain("the same data");
+test("only the database with the same data will do", async () => {
+  expect(await whyNot(built, same, () => built.mark)).toBeNull();
+  expect(await whyNot(built, same, () => "other")).toContain("the same data");
 });
 
-test("a checked place without its picture of now, or with a made-up one, is refused", () => {
+test("a checked place without its picture of now, or with a made-up one, is refused", async () => {
   const look = vi.fn(() => built.mark);
   const why = (change: object) =>
     whyNot({ ...built, pictures: { ...pictures, ...change } }, same, look);
-  expect(why({ missing: [607, 58] })).toMatch(
+  expect(await why({ missing: [607, 58] })).toMatch(
     /2 checked places .*\/hospitals\/607\/.*`pnpm pictures`/,
   );
-  expect(why({ madeUp: true })).toContain("made-up pictures");
+  expect(await why({ madeUp: true })).toContain("made-up pictures");
   expect(look).not.toHaveBeenCalled();
 });
 
-test("pages with another list of town pages than the one in this repo are refused", () => {
+test("pages with another list of town pages than the one in this repo are refused", async () => {
   const look = vi.fn(() => built.mark);
-  expect(whyNot({ ...built, townList: ".cache/made-up-towns.json" }, same, look)).toContain(
+  expect(await whyNot({ ...built, townList: ".cache/made-up-towns.json" }, same, look)).toContain(
     "made-up list of town pages",
   );
   expect(look).not.toHaveBeenCalled();
 });
 
-test("pages from before a change to a file, or from other code, are refused", () => {
-  const now = (change: object) => () => ({ ...built, ...change });
-  expect(whyNot(built, now({ pages: "other" }), () => built.mark)).toContain("changed after");
-  expect(whyNot(built, now({ code: "other" }), () => built.mark)).toContain("other code");
+test("pages from before a change to a file, or from other code, are refused", async () => {
+  const now = (change: object) => () => Promise.resolve({ ...built, ...change });
+  expect(await whyNot(built, now({ pages: "other" }), () => built.mark)).toContain("changed after");
+  expect(await whyNot(built, now({ code: "other" }), () => built.mark)).toContain("other code");
 });
 
 test("other code is another commit, or a change that is not in one", () => {
@@ -99,7 +102,12 @@ test("Git leaves out secrets, whatever site they are for, and everything private
 });
 
 test("the mark of the pages changes with all they show, also what is not in the database", () => {
-  const places = everyPlace();
+  const places = placesOn("dev");
+  const mark = (from = places, all = listings, towns: Parameters<typeof markOfPages>[1] = []) =>
+    markOfPages(
+      from.map((place) => hospitalFrom(place, all)),
+      towns,
+    );
   const change = (number: number, how: object) =>
     places.map((place) => (place.number === number ? { ...place, ...how } : place));
   const unmapped = places.find(({ lat }) => lat === null)?.number ?? 0;
@@ -107,48 +115,58 @@ test("the mark of the pages changes with all they show, also what is not in the 
   const town = withPlaces({ province: "Metro Manila", town: "Quezon City" });
   const moved = { ...town, center: { lat: 14.6, lon: 121 } };
   const marks = [
-    markOfPages(places, listings, []),
-    markOfPages(places, listings, [town]),
-    markOfPages(places, listings, [moved]),
-    markOfPages(change(1, { street: "ANOTHER STREET" }), listings, []),
-    markOfPages(change(likely, { position: "sure" }), listings, []),
-    markOfPages(change(unmapped, { name: "ANOTHER NAME" }), listings, []),
-    markOfPages(change(unmapped, { phone: "0917 000 0000" }), listings, []),
-    markOfPages(
-      places,
-      [
-        ...listings,
-        { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
-      ],
-      [],
-    ),
+    mark(),
+    mark(places, listings, [town]),
+    mark(places, listings, [moved]),
+    mark(change(1, { street: "ANOTHER STREET" })),
+    mark(change(likely, { position: "sure" })),
+    mark(change(unmapped, { name: "ANOTHER NAME" })),
+    mark(change(unmapped, { phone: "0917 000 0000" })),
+    mark(places, [
+      ...listings,
+      { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
+    ]),
   ];
   expect(new Set(marks).size).toBe(marks.length);
-  expect(markOfPages(everyPlace(), listings, [])).toBe(marks[0]);
+  expect(mark(placesOn("dev"))).toBe(marks[0]);
 });
 
-test("a database that was filled from the same files has the same mark, until a row changes", () => {
+function filled(name: SiteName) {
   const database = new DatabaseSync(":memory:");
   for (const name of globSync("*.sql", { cwd: `${root}migrations` }).sort())
     database.exec(readFileSync(`${root}migrations/${name}`, "utf8"));
-  const tables = tablesWith(listings);
-  for (const { name, columns, rows } of tables)
-    for (const row of rows)
-      database.exec(
-        `INSERT INTO ${name} (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")})`,
-      );
-  const read = () =>
+  database.exec(mapSpots().fill);
+  database.exec(seed(placesOn(name), listings).fill);
+  const mark = () =>
     markOf(
-      tables.map(({ name, columns }) =>
+      shownTables([]).map(({ name, columns }) =>
         database
           .prepare(`SELECT ${columns.join(", ")} FROM ${name} ORDER BY random()`)
           .all()
           .map((row) => Object.values(row) as (string | number | null)[]),
       ),
     );
-  expect(read()).toBe(built.mark);
+  return { database, mark };
+}
+
+test("a database that was filled from the same files has the same mark, until a row changes", () => {
+  const { database, mark } = filled("local");
+  expect(mark()).toBe(built.mark);
   database.exec("UPDATE places SET phone_show = NULL, phone_dial = NULL WHERE id = 1");
-  expect(read()).not.toBe(built.mark);
+  expect(mark()).not.toBe(built.mark);
+});
+
+test("pages with positions that nobody checked are refused where the database has none", async () => {
+  // As if the pages alone had forgotten the rule, both when they were built and now.
+  const shown = hospitals.filter(({ at, isSure }) => at && !isSure);
+  expect(shown.length).toBeGreaterThan(0);
+  expect(await whyNot(built, same, filled("live").mark)).toContain("the same data");
+});
+
+test("pages for one site are refused on another", async () => {
+  const look = vi.fn(() => built.mark);
+  expect(await whyNot({ ...built, site: "dev" }, same, look)).toContain("for the dev site");
+  expect(look).not.toHaveBeenCalled();
 });
 
 // With real pages it would go on to read the database.

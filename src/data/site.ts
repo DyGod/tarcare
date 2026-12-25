@@ -1,0 +1,51 @@
+import { withoutUnchecked, type ListedPlace } from "../rules/listed.ts";
+import { everyPlace } from "./places.ts";
+
+interface Site {
+  // The real ones are private, so they are not in this repo.
+  listings: string;
+  // Whether it shows the likely map positions that nobody has checked. Such a pin could send someone the
+  // wrong way.
+  unchecked: boolean;
+  // How wrangler reaches its database.
+  database: string[];
+  deploy: string;
+}
+
+// What each site may show. Its pages, its database and the check before a deploy all follow this.
+const SITES = {
+  live: {
+    listings: "admin/data/live-listings.json",
+    unchecked: false,
+    database: ["--remote", "--env", ""],
+    deploy: "pnpm deploy:live",
+  },
+  dev: {
+    listings: "admin/data/listings.json",
+    unchecked: true,
+    database: ["--remote", "--env", "dev"],
+    deploy: "pnpm deploy:dev",
+  },
+  local: {
+    listings: "data/sample-listings.json",
+    unchecked: true,
+    database: ["--local"],
+    deploy: "pnpm deploy:dev",
+  },
+} satisfies Record<string, Site>;
+export type SiteName = keyof typeof SITES;
+
+const isSite = (name: string): name is SiteName => Object.hasOwn(SITES, name);
+
+function read(name: string): Site & { name: SiteName } {
+  if (!isSite(name))
+    throw new Error(`FOR_SITE is "${name}". It can be ${Object.keys(SITES).join(", ")}.`);
+  return { name, ...SITES[name] };
+}
+
+export const site = read(process.env.FOR_SITE ?? "local");
+
+// Every place, as a site may show it. One whose position it may not show has none here, so nothing that
+// comes after can show it either.
+export const placesOn = (name: SiteName, places = everyPlace()): ListedPlace[] =>
+  SITES[name].unchecked ? places : withoutUnchecked(places);
