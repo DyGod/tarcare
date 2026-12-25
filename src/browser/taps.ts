@@ -1,8 +1,7 @@
 import { TAPS } from "../rules/taps.ts";
 
-// Adds 1 to our total of the day, for each link or button that is marked as one of these. The request
-// has no cookies and no address of the page, which would say which hospital it was. The tap itself
-// never waits for it, and nobody has to know when it fails.
+// The request has no cookies and no address of the page, which would say which hospital it was. The tap
+// itself never waits for it, and nobody has to know when it fails.
 document.addEventListener("click", ({ target }) => {
   const tap = TAPS.find((one) => target instanceof Element && target.closest(`[data-${one}]`));
   if (!tap) return;

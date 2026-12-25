@@ -60,7 +60,6 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   return c.json(answer);
 });
 
-// The body is only the kind. We never look at who sent it, or from which page.
 app.post("/api/tap", bodyLimit({ maxSize: 64 }), onlyJson, async (c) => {
   const tap: unknown = await c.req.json().catch(() => null);
   if (!isTap(tap)) return c.json({ error: "Send the kind of a tap." }, 400);
