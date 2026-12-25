@@ -89,6 +89,7 @@ The website reaches data through the API, or at build time through one module. A
 
 - A strict content security policy, with no inline script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types.
+- The HMO someone picked is kept on the phone, and goes only in the body of a request.
 - The place someone chose stays in that tab's history, so that Back and refresh work. A position from the phone does not.
 - Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed.
 

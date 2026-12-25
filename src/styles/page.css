@@ -26,6 +26,13 @@
     max(var(--gap), env(safe-area-inset-bottom));
 }
 
+@media (width >= 48rem) {
+  .page.wide {
+    max-width: 70rem;
+    padding-inline: var(--gap-big);
+  }
+}
+
 .brand {
   display: inline-block;
   padding: var(--gap-small);

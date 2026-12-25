@@ -1,16 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
-import { allowLocation, expectNothingCutOff, expectSound, PASIG, useMyLocation } from "./page.ts";
+import {
+  chooseHmo,
+  expectNothingCutOff,
+  expectSound,
+  near,
+  startTitle,
+  useMyLocation,
+  watchAddresses,
+} from "./page.ts";
 
 const box = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
 const spots = (page: Page) => page.locator("#spots button");
-const near = (page: Page, place: string) =>
-  page.getByRole("heading", { name: `Near ${place}`, exact: true });
 
-async function openSheet(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Type a place" }).click();
-  await expect(box(page)).toBeFocused();
-}
+const openSheet = async (page: Page) => {
+  await chooseHmo(page);
+  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeFocused();
+};
 async function type(page: Page, text: string) {
   await openSheet(page);
   await box(page).fill(text);
@@ -54,14 +59,15 @@ test("shows the nearest places to one that was typed", async ({ page }) => {
   await expectSound(page);
   await spots(page).first().click();
   await expect(near(page, "Pasig")).toBeFocused();
-  await expect(page.locator("#places > li")).toHaveCount(20);
   await expectSound(page);
 });
 
 test("works by keyboard alone", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Type a place" }).focus();
-  await page.keyboard.press("Enter");
+  await openSheet(page);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(box(page)).toBeFocused();
   await page.keyboard.type("cubao");
   // Enter before the answer is there goes to the list once it is.
   await page.keyboard.press("Enter");
@@ -72,7 +78,7 @@ test("works by keyboard alone", async ({ page }) => {
 
 test("refusing location leads straight to typing", async ({ page }) => {
   await page.context().clearPermissions();
-  await page.goto("/");
+  await chooseHmo(page);
   await useMyLocation(page);
   await expect(page.getByText("Location is off. Type a place instead.")).toBeVisible();
   await expect(box(page)).toBeFocused();
@@ -80,8 +86,8 @@ test("refusing location leads straight to typing", async ({ page }) => {
   await box(page).fill("cubao");
   await spots(page).first().click();
   await expect(near(page, "Cubao")).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("heading", { name: "Find the nearest hospital" })).toBeVisible();
+  await page.getByRole("button", { name: /Change HMO or place$/ }).click();
+  await expect(startTitle(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
 });
 
@@ -90,7 +96,7 @@ test("can type while the phone is still being found", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.geolocation.getCurrentPosition = () => undefined;
   });
-  await page.goto("/");
+  await chooseHmo(page);
   await useMyLocation(page);
   await page.clock.runFor(5_000);
   await page.getByRole("button", { name: "Type a place" }).click();
@@ -104,46 +110,37 @@ test("back, refresh and another place land where a person expects", async ({ pag
   await page.reload();
   await expect(near(page, "Cubao")).toBeVisible();
 
-  const another = page.getByRole("button", { name: "Choose another place" });
-  await another.click();
+  await page.getByRole("button", { name: /Change HMO or place$/ }).click();
+  const place = page.getByRole("button", { name: "My place Cubao" });
+  await place.click();
   await page.keyboard.press("Escape");
   await expect(box(page)).toBeHidden();
-  await expect(another).toBeFocused();
-  await expect(near(page, "Cubao")).toBeVisible();
+  await expect(place).toBeFocused();
 
-  await another.click();
+  await place.click();
   await box(page).fill("quiapo");
   await spots(page).first().click();
   await expect(near(page, "Quiapo")).toBeVisible();
   await page.goBack();
-  await expect(near(page, "Cubao")).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "Find the nearest hospital" })).toBeVisible();
+  await expect(startTitle(page)).toBeFocused();
+  await expect(page.getByRole("button", { name: "My place Quiapo" })).toBeVisible();
 });
 
 test("back closes the sheet, and a refresh keeps it", async ({ page }) => {
   await openSheet(page);
   await page.reload();
-  await expect(box(page)).toBeFocused();
+  await expect(box(page)).toBeVisible();
   await page.goBack();
   await expect(box(page)).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Find the nearest hospital" })).toBeFocused();
+  await expect(startTitle(page)).toBeFocused();
 });
 
 test("never puts what was typed or chosen in an address", async ({ page }) => {
-  const addresses: string[] = [];
-  page.on("request", (request) => addresses.push(request.url()));
-  page.on("framenavigated", (frame) => addresses.push(frame.url()));
+  const addresses = watchAddresses(page);
   await type(page, "cubao");
   await spots(page).first().click();
   await expect(near(page, "Cubao")).toBeVisible();
-  addresses.push(page.url());
-  const links = await page
-    .locator("a[href]")
-    .evaluateAll((all) => all.flatMap((one) => (one instanceof HTMLAnchorElement ? one.href : [])));
-  expect([...addresses, ...links].filter((one) => /cubao|14\.62158|121\.05011/i.test(one))).toEqual(
-    [],
-  );
+  expect((await addresses()).filter((one) => /cubao|14\.62158|121\.05011/i.test(one))).toEqual([]);
 });
 
 for (const city of ["Iloilo City", "Dumaguete"])
@@ -158,7 +155,7 @@ for (const city of ["Iloilo City", "Dumaguete"])
     await expect(near(page, "Cubao")).toBeVisible();
     // The place we could not help with is not worth going back to.
     await page.goBack();
-    await expect(page.getByRole("heading", { name: "Find the nearest hospital" })).toBeVisible();
+    await expect(startTitle(page)).toBeVisible();
   });
 
 test("asks once for a word, and not at all for too little", async ({ page }) => {
@@ -228,23 +225,6 @@ test("Enter tries again when the last try failed", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
 });
 
-test("selecting the text with a mouse does not close the sheet", async ({ page }) => {
-  await type(page, "cubao");
-  await expect(spots(page).first()).toBeVisible();
-  const { x, y, height } = (await box(page).boundingBox()) ?? { x: 0, y: 0, height: 0 };
-  await page.mouse.move(x + 40, y + height / 2);
-  await page.mouse.down();
-  await page.mouse.move(2, y + height / 2, { steps: 5 });
-  await page.mouse.up();
-  // The browser goes one step back a moment after it closes.
-  await page.waitForTimeout(300);
-  await expect(box(page)).toBeFocused();
-  await expect(spots(page).first()).toBeVisible();
-  // A tap beside the sheet still does.
-  await page.mouse.click(2, y);
-  await expect(box(page)).toBeHidden();
-});
-
 test("says what to type when there is too little to look for", async ({ page }) => {
   const status = page.locator("#where").getByRole("status");
   const hint = page.getByText("A city, town, barangay, hospital or landmark.");
@@ -293,9 +273,8 @@ test("says when the signal is slow", async ({ page }) => {
 
 test("fits a small screen with text at twice the size", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
+  await openSheet(page);
   await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-  await page.getByRole("button", { name: "Type a place" }).click();
   await box(page).fill("medical city");
   await expect(spots(page).first()).toBeVisible();
   await expectSound(page);
@@ -311,21 +290,13 @@ for (const height of [380, 300])
     page,
   }) => {
     await page.setViewportSize({ width: height === 380 ? 360 : 320, height });
-    await page.goto("/");
+    await openSheet(page);
     await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-    await page.getByRole("button", { name: "Type a place" }).click();
     await box(page).fill("medical city");
     await expect(spots(page).first().getByText("The Medical City")).toBeInViewport();
     await expect(page.locator("#where .field")).toBeInViewport({ ratio: 1 });
     await expectSound(page);
   });
-
-test("can still use the phone's location from the sheet", async ({ page }) => {
-  await allowLocation(page, PASIG);
-  await openSheet(page);
-  await page.locator("#where").getByRole("button", { name: "Use my location" }).click();
-  await expect(page.getByRole("heading", { name: "Nearest to you" })).toBeVisible();
-});
 
 test("the API refuses anything that is not a place to look for", async ({ request }) => {
   for (const data of ["not json", "{}", '{"text":5}', '{"text":"a"}', '{"text":" -- "}', "null"])

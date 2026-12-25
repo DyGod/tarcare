@@ -1,5 +1,6 @@
 import { isEnough, isSpotsAnswer, type Spot } from "../rules/spots.ts";
 import { ask, find, ServerFault, SLOW_MS } from "./page.ts";
+import { openSheet, prepareSheet } from "./sheet.ts";
 
 const PAUSE_MS = 250;
 /** Longer, so that someone who types slowly is not told off after one letter. */
@@ -120,28 +121,28 @@ function onType() {
   }
 }
 
-export function openSheet(why = "") {
+export function openPlaces(why: string) {
   note.textContent = why;
   note.hidden = !why;
   input.value = "";
   sheet.classList.remove("typing");
   forget();
-  if (!sheet.open) sheet.showModal();
-  input.focus();
+  openSheet(sheet);
+  // The reason says to type.
+  if (why) input.focus();
 }
 
-export function closeSheet() {
+export function closePlaces() {
   forget();
   sheet.close();
 }
 
-/** `leave` runs when the person closes the sheet without choosing. */
-export function prepareSheet(on: { choose: (spot: Spot) => void; leave: () => void }) {
+export function preparePlaces(on: { choose: (place: Spot | "here") => void; leave: () => void }) {
   choose = on.choose;
-  const leave = () => {
-    closeSheet();
-    on.leave();
-  };
+  prepareSheet(sheet, on.leave);
+  find("#where-locate", HTMLButtonElement).addEventListener("click", () => {
+    on.choose("here");
+  });
   input.addEventListener("input", onType);
   input.addEventListener("keydown", ({ key, isComposing }) => {
     if (key !== "Enter" || isComposing) return;
@@ -156,16 +157,6 @@ export function prepareSheet(on: { choose: (spot: Spot) => void; leave: () => vo
     input.focus();
     void look(input.value.trim());
   });
-  find("#where-close", HTMLButtonElement).addEventListener("click", leave);
-  // Selecting text with a mouse can end beside the sheet, and the click then counts as on the sheet.
-  let pressed: EventTarget | null = null;
-  sheet.addEventListener("pointerdown", ({ target }) => {
-    pressed = target;
-  });
-  sheet.addEventListener("click", ({ target }) => {
-    if (target === sheet && pressed === sheet) leave();
-  });
-  sheet.addEventListener("cancel", leave);
 
   // The phone's keyboard covers part of the screen, and the sheet stays above it.
   const measure = () => {

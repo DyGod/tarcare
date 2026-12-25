@@ -1,21 +1,36 @@
 import type { Point } from "../rules/distance.ts";
 import { formatKm } from "../rules/distance.ts";
-import { isNearbyAnswer, isObject, kindLabel, type NearbyPlace } from "../rules/nearby.ts";
+import { hmoOf, type Hmo } from "../rules/hmos.ts";
+import { formatChecked } from "../rules/listings.ts";
+import { isMatch, isNearbyAnswer, isObject, kindLabel, type NearbyPlace } from "../rules/nearby.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
-import { ask, find, GIVE_UP_MS, ServerFault, SLOW_MS } from "./page.ts";
-import { closeSheet, openSheet, prepareSheet } from "./where.ts";
+import { ask, find, GIVE_UP_MS, ServerFault, settle, SLOW_MS } from "./page.ts";
+import { savedHmo, saveHmo } from "./saved.ts";
+import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
+import { closeHmos, openHmos, prepareHmos } from "./which.ts";
 
 /**
- * Where the person is in the page. It is kept in the browser's history and never in the address, so
- * Back and refresh work. A position from the phone is not kept, so a refresh asks for it again.
+ * Where the person is in the page, and their two answers. It is kept in the browser's history and
+ * never in the address, so Back and refresh work even when nothing can be saved. A position from the
+ * phone is only "here", so a refresh asks for it again.
  */
-type Step = { step: "near"; spot: Spot | null } | { step: "type"; why: string } | null;
+interface Step {
+  /** Both sheets open over the start. */
+  step: "start" | "hmo" | "spot" | "near";
+  hmo: string | null;
+  spot: Spot | "here" | null;
+  /** Why a place must be typed. */
+  why: string;
+}
+let now: Step = { step: "start", hmo: savedHmo(), spot: null, why: "" };
 
-function readStep(state: unknown): Step {
+function readStep(state: unknown): Step | null {
   if (!isObject(state)) return null;
-  const { step, spot, why } = state;
-  if (step === "near") return { step, spot: isSpot(spot) ? spot : null };
-  return step === "type" ? { step, why: typeof why === "string" ? why : "" } : null;
+  const { step, why } = state;
+  if (step !== "start" && step !== "hmo" && step !== "spot" && step !== "near") return null;
+  const hmo = hmoOf(state.hmo)?.id ?? savedHmo();
+  const spot = state.spot === "here" || isSpot(state.spot) ? state.spot : null;
+  return { step, hmo, spot, why: typeof why === "string" ? why : "" };
 }
 
 const screens = {
@@ -24,6 +39,8 @@ const screens = {
   problem: find("#problem", HTMLElement),
   results: find("#results", HTMLElement),
 };
+const side = find("#side", HTMLElement);
+const asked = find("#asked", HTMLButtonElement);
 const waitTitle = find("#wait-title", HTMLElement);
 const waitMaps = find("#wait-maps", HTMLElement);
 const waitType = find("#wait-type", HTMLElement);
@@ -32,9 +49,12 @@ const placeTemplate = find("#place", HTMLTemplateElement);
 
 function show(name: keyof typeof screens) {
   for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
+  side.hidden = name === "start";
+  find("#risk", HTMLElement).hidden = name !== "results";
   find("#perch", HTMLElement).hidden = name === "results";
   document.body.classList.toggle("looking", name === "wait");
   scrollTo(0, 0);
+  settle();
   focusTitle();
 }
 const focusTitle = () => {
@@ -55,12 +75,40 @@ const locate = () =>
     );
   });
 
+/** Not every browser can tell. Then the person taps, as on a first visit. */
+async function isLocationAllowed() {
+  try {
+    return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
+const drawCard = (within: Element, hmo: Hmo | null) => {
+  find("use", SVGUseElement, within).setAttribute("href", `#card-${hmo?.main ? hmo.id : "other"}`);
+};
+
+function fillForm() {
+  const hmo = hmoOf(now.hmo);
+  const fill = (selector: string, answer: string | undefined) => {
+    const field = find(selector, HTMLButtonElement);
+    field.classList.toggle("filled", answer !== undefined);
+    find("b", HTMLElement, field).textContent = answer ?? "Choose";
+    return field;
+  };
+  drawCard(fill("#my-hmo", hmo?.name), hmo);
+  fill("#my-place", now.spot === "here" ? "My location" : now.spot?.name);
+}
+
 function rowFor(place: NearbyPlace) {
   const row = document.importNode(placeTemplate.content, true);
   find("h3", HTMLElement, row).textContent = place.name;
   find("[data-km]", HTMLElement, row).textContent = formatKm(place.km);
   find("[data-kind]", HTMLElement, row).textContent = kindLabel(place);
   find("[data-town]", HTMLElement, row).textContent = place.town;
+  const checked = find("[data-checked]", HTMLElement, row);
+  if (place.checked) checked.textContent = `Checked ${formatChecked(place.checked, new Date())}`;
+  else checked.remove();
   const directions = find("[data-directions]", HTMLAnchorElement, row);
   directions.href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat}%2C${place.lon}`;
   directions.ariaLabel = `Directions to ${place.name}`;
@@ -72,6 +120,24 @@ function rowFor(place: NearbyPlace) {
   return row;
 }
 
+function showResults(places: NearbyPlace[], hmo: Hmo, spot: Spot | "here") {
+  const near = spot === "here" ? "you" : spot.name;
+  const matched = places.every(isMatch);
+  find("#results-title", HTMLElement).textContent = matched
+    ? `Near ${near}`
+    : `No ${hmo.name} hospital confirmed near ${near} yet`;
+  const note = find("#results-note", HTMLElement);
+  note.textContent = matched
+    ? spot === "here"
+      ? ""
+      : spot.area
+    : "These are the nearest. Call and ask before you go.";
+  note.hidden = !note.textContent;
+  find("#more-may", HTMLElement).hidden = !matched;
+  list.replaceChildren(...places.map(rowFor));
+  show("results");
+}
+
 /** Trying again only helps when the answer could change. Otherwise another place might. */
 function showProblem(title: string, text: string, next: "again" | "elsewhere") {
   find("#problem-title", HTMLElement).textContent = title;
@@ -81,28 +147,12 @@ function showProblem(title: string, text: string, next: "again" | "elsewhere") {
   show("problem");
 }
 
-/** Goes up with every new search or step back, so a late answer to an old one is dropped. */
+/** Goes up with every new search or step, so a late answer to an old one is dropped. */
 let latest = 0;
-/** The step whose screen is showing, so that closing the sheet does not ask again for it. */
-let showing = JSON.stringify(null);
 
-function showStart() {
-  latest += 1;
-  showing = JSON.stringify(null);
-  show("start");
-}
-
-/** For when the current screen is of no more use. Back then leads to the start. */
-function typeInstead(why = "") {
-  history.replaceState({ step: "type", why } satisfies Step, "");
-  showStart();
-  openSheet(why);
-}
-
-async function search(spot: Spot | null) {
+async function search(hmo: Hmo, spot: Spot | "here") {
   const mine = ++latest;
   const stale = () => mine !== latest;
-  showing = JSON.stringify({ step: "near", spot } satisfies Step);
   /** Says what is happening, and offers another way when it takes long. */
   const wait = (text: string, slowText: string, canType: boolean) => {
     waitTitle.textContent = text;
@@ -114,9 +164,13 @@ async function search(spot: Spot | null) {
       waitType.hidden = !canType;
     }, SLOW_MS);
   };
+  drawCard(asked, hmo);
+  find("#asked-hmo", HTMLElement).textContent = hmo.name;
+  find("#asked-near", HTMLElement).textContent =
+    `near ${spot === "here" ? "my location" : spot.name}`;
 
   let at: Point;
-  if (spot) at = { lat: spot.lat, lon: spot.lon };
+  if (spot !== "here") at = { lat: spot.lat, lon: spot.lon };
   else {
     // The browser may be waiting for a yes or no, and gives no time limit for that.
     const slow = wait(
@@ -143,9 +197,9 @@ async function search(spot: Spot | null) {
   }
 
   const slow = wait("Finding hospitals", "Still looking. Your signal may be slow.", false);
-  if (spot) show("wait");
+  if (spot !== "here") show("wait");
   try {
-    const { covered, places } = await ask("/api/nearby", at, isNearbyAnswer);
+    const { covered, places } = await ask("/api/nearby", { ...at, hmo: hmo.id }, isNearbyAnswer);
     if (stale()) return;
     if (!covered)
       showProblem(
@@ -156,19 +210,10 @@ async function search(spot: Spot | null) {
     else if (!places.length)
       showProblem(
         "Nothing within 50 km",
-        `We have no hospital on our list near ${spot ? spot.name : "you"}.`,
+        `We have no hospital on our list near ${spot === "here" ? "you" : spot.name}.`,
         "elsewhere",
       );
-    else {
-      find("#results-title", HTMLElement).textContent = spot
-        ? `Near ${spot.name}`
-        : "Nearest to you";
-      const area = find("#results-area", HTMLElement);
-      area.textContent = spot?.area ?? "";
-      area.hidden = !spot;
-      list.replaceChildren(...places.map(rowFor));
-      show("results");
-    }
+    else showResults(places, hmo, spot);
   } catch (error) {
     if (stale()) return;
     if (error instanceof ServerFault)
@@ -183,62 +228,103 @@ async function search(spot: Spot | null) {
   }
 }
 
+/** Shows the step the person is on. */
 function follow() {
-  const step = readStep(history.state);
-  if (step?.step === "type") {
-    openSheet(step.why);
+  closeHmos();
+  closePlaces();
+  const hmo = hmoOf(now.hmo);
+  if (now.step === "near" && hmo && now.spot) {
+    void search(hmo, now.spot);
     return;
   }
-  closeSheet();
-  if (JSON.stringify(step) === showing) {
-    // After a refresh, the sheet has no button to give the focus back to.
-    if (document.activeElement === document.body) focusTitle();
-  } else if (step) void search(step.spot);
-  else showStart();
+  latest += 1;
+  fillForm();
+  if (screens.start.hidden) show("start");
+  if (now.step === "hmo") openHmos();
+  if (now.step === "spot") openPlaces(now.why);
+}
+
+function go(change: Partial<Step>, how: "pushState" | "replaceState") {
+  now = { ...now, why: "", ...change };
+  history[how](now, "");
+  follow();
+}
+
+/** Asks for whatever is still missing, then shows the hospitals. */
+function goOn(how: "pushState" | "replaceState") {
+  go({ step: !now.hmo ? "hmo" : !now.spot ? "spot" : "near" }, how);
+}
+
+/** For when the current screen is of no more use. Back then leads to the start. */
+function typeInstead(why = "") {
+  go({ step: "spot", spot: null, why }, "replaceState");
 }
 
 function onClick(selector: string, act: () => void) {
-  find(selector, HTMLButtonElement).addEventListener("click", act);
+  find(selector, HTMLButtonElement).addEventListener("click", () => {
+    act();
+  });
 }
-const goType = () => {
-  history.pushState({ step: "type", why: "" } satisfies Step, "");
-  openSheet();
-};
-onClick("#type", goType);
-onClick("#change", goType);
-onClick("#elsewhere", () => {
-  typeInstead();
-});
-onClick("#wait-type", () => {
-  typeInstead();
-});
-onClick("#locate", () => {
-  history.pushState({ step: "near", spot: null } satisfies Step, "");
-  void search(null);
-});
-onClick("#again", () => {
-  const step = readStep(history.state);
-  void search(step?.step === "near" ? step.spot : null);
-});
-onClick("#back", () => {
+const back = () => {
   history.back();
+};
+onClick("#my-hmo", () => {
+  go({ step: "hmo" }, "pushState");
+});
+onClick("#my-place", () => {
+  go({ step: "spot" }, "pushState");
+});
+onClick("#go", () => {
+  goOn("pushState");
+});
+onClick("#asked", back);
+onClick("#wait-type", () => {
+  typeInstead("We have not found you yet. Type a place instead.");
+});
+onClick("#elsewhere", typeInstead);
+onClick("#again", follow);
+// The sheet's own step gives way, so Back from the list does not open it again.
+prepareHmos({
+  choose: (hmo) => {
+    saveHmo(hmo);
+    now.hmo = hmo;
+    goOn("replaceState");
+  },
+  leave: back,
+});
+preparePlaces({
+  choose: (spot) => {
+    now.spot = spot;
+    goOn("replaceState");
+  },
+  leave: back,
 });
 
-/** The sheet's own step gives way, so Back from the list does not open it again. */
-function searchFromSheet(spot: Spot | null) {
-  history.replaceState({ step: "near", spot } satisfies Step, "");
-  closeSheet();
-  void search(spot);
+addEventListener("popstate", ({ state }) => {
+  const step = readStep(state);
+  if (step && step.step !== "start") now = step;
+  else {
+    // The start always shows the newest answers, not the ones it was left with.
+    now = { ...now, step: "start", why: "" };
+    history.replaceState(now, "");
+  }
+  follow();
+  // After a refresh, a closed sheet has no button to give the focus back to.
+  if (now.step === "start" && document.activeElement === document.body) focusTitle();
+});
+
+/** Typing our address again in the same tab is a new visit, though the browser keeps the old step. */
+const isNewVisit = () =>
+  performance
+    .getEntriesByType("navigation")
+    .some((one) => one instanceof PerformanceNavigationTiming && one.type === "navigate");
+
+/** A refresh lands on the same step. A new visit may already have both answers. */
+async function start() {
+  const step = isNewVisit() ? null : readStep(history.state);
+  go(step ?? {}, "replaceState");
+  if (step || !now.hmo || !(await isLocationAllowed())) return;
+  // By now the person may have tapped something themselves.
+  if (now.step === "start" && !now.spot) go({ step: "near", spot: "here" }, "pushState");
 }
-onClick("#where-locate", () => {
-  searchFromSheet(null);
-});
-prepareSheet({
-  choose: searchFromSheet,
-  leave: () => {
-    history.back();
-  },
-});
-addEventListener("popstate", follow);
-// A refresh lands on the same step.
-if (readStep(history.state)) follow();
+void start();

@@ -6,7 +6,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 
 ## What people see
 
-1. Eight HMO buttons and a search for the rest. The phone remembers the choice.
+1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
 3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call.
 4. The nearest ER, pinned on top when it is closer than the first match.
@@ -44,8 +44,8 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 1   | Compare five phone prototypes                                                          | Done  |
 | 2   | Allow GPS and see the nearest places, at dev.tarcare.com                               | Done  |
 | 3   | Type a place instead of using GPS                                                      | Done  |
-| 4   | Pick an HMO and see matches with dates, Directions and Call                            | Next  |
-| 5   | See the nearest ER whatever the HMO                                                    |       |
+| 4   | Pick an HMO and see matches with dates, Directions and Call                            | Done  |
+| 5   | See the nearest ER whatever the HMO                                                    | Next  |
 | 6   | Edit and publish listings from the admin                                               |       |
 | 7   | Report a change                                                                        |       |
 | 8   | Still get help when the signal drops                                                   |       |

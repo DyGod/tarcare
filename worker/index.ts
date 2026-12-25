@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { boxAround } from "../src/rules/distance.ts";
+import { hmoOf } from "../src/rules/hmos.ts";
 import { isObject, isPoint, nearby, REACH_KM, type Place } from "../src/rules/nearby.ts";
 import {
   isEnough,
@@ -24,6 +25,7 @@ interface PlaceRow {
   phone_dial: string | null;
   lat: number;
   lon: number;
+  checked: string | null;
 }
 
 const toPlace = ({ phone_show: show, phone_dial: dial, ...row }: PlaceRow): Place => ({
@@ -39,15 +41,19 @@ app.use("/api/*", async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
 });
 
-// The location comes in the body because addresses end up in logs. Never log it here either.
+// The location and the HMO come in the body because addresses end up in logs. Never log them here.
 app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   const at: unknown = await c.req.json().catch(() => null);
   if (!isPoint(at)) return c.json({ error: "Send a location as lat and lon." }, 400);
+  const wanted = "hmo" in at ? hmoOf(at.hmo) : undefined;
+  if (wanted === null)
+    return c.json({ error: "Send an HMO we know as hmo, or leave it out." }, 400);
   const { south, north, west, east } = boxAround(at, REACH_KM);
   const { results } = await c.env.DB.prepare(
-    "SELECT * FROM places WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
+    `SELECT places.*, checked FROM places LEFT JOIN listings ON place = id AND hmo = ?
+     WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?`,
   )
-    .bind(south, north, west, east)
+    .bind(wanted?.id ?? null, south, north, west, east)
     .all<PlaceRow>();
   return c.json(nearby(results.map(toPlace), at));
 });
