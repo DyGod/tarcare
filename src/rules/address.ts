@@ -1,6 +1,10 @@
 import { hmoOf } from "./hmos.ts";
 import { slugOf } from "./words.ts";
 
+// The two pages that find hospitals. On the second one, only the nearest ER is wanted, so it needs no HMO.
+export const HOME = { path: "/", title: "TarCare: find the nearest hospital for your HMO" };
+export const ER = { path: "/er/", title: "Find the nearest ER: TarCare" };
+
 // What one of our addresses says after its #. That part never reaches a server. Never add a position to
 // it, because people send these to each other.
 export interface Link {
@@ -10,8 +14,6 @@ export interface Link {
   near: string | null;
   // They know the hospital in `near`, and want the others.
   others: boolean;
-  // They want only the nearest ER, so no HMO is needed.
-  er: boolean;
   map: boolean;
   // The number of the hospital it is about: the chosen one on the map, or the one of a report.
   at: number | null;
@@ -47,19 +49,17 @@ export function readAddress(part: string): Link {
     hmo: hmo ? (hmoOf(hmo.trim().toLowerCase())?.id ?? "") : null,
     near: near ? readNear(near) : null,
     others: isOn("others"),
-    er: isOn("er"),
     map: isOn("map"),
     at: numberIn(said.get("at") ?? ""),
   };
 }
 
 // Everything in it is plain letters, digits, hyphens and commas, so nothing needs to be escaped.
-export function hashOf({ hmo, near, others, er, map, at }: Partial<Link>): string {
+export function hashOf({ hmo, near, others, map, at }: Partial<Link>): string {
   const said = [
     hmo && `hmo=${hmo}`,
     near && `near=${near}`,
     others && "others=1",
-    er && "er=1",
     map && "map=1",
     at && `at=${at}`,
   ].filter(Boolean);

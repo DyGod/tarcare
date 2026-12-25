@@ -9,7 +9,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
 3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call. When nothing matches, the tarsier sits on the list, and the list has the nearest hospitals of any kind.
-4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
+4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. So does `/er/`, a page of its own that someone can save or send. It needs one tap, and none when the phone already allows the location. It also says what the levels mean. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped. It fills the window, and everything else lies on it. On a phone, the list is a drawer that a tap or a drag pulls up over the map. With room, it is a column on the left. Its pins have the numbers of the list, and the nearest ER is a red square. A tap on a pin or a row shows that hospital on a card, with its number. The nearest ER stays in view all the time.
 7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.
@@ -54,7 +54,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 9   | Open the map                                                                           | Done  |
 | 10  | Find a hospital's own page from a search engine, with the HMOs it lists                | Done  |
 | 11  | Save or send the address of any results, and open the same again                       | Done  |
-| 12  | Open `/er/`, and see the nearest ER after one tap                                      |       |
+| 12  | Open `/er/`, and see the nearest ER after one tap                                      | Done  |
 | 13  | Send the page of a hospital, with Directions on top                                    |       |
 | 14  | See on a picture of the map where a hospital is                                        |       |
 | 15  | See our name and a picture with a link, on Google and in a chat                        |       |
@@ -110,11 +110,16 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 | `/#hmo=icare&near=cubao,quezon-city`     | Results near a smaller place                                         |
 | `/#hmo=icare&near=652`                   | Results near hospital 652. `&others=1` leaves that one out           |
 | `/#hmo=icare&near=pasig&map=1&at=652`    | The same results on the map, with hospital 652 chosen                |
-| `/#near=here&er=1`                       | Only the nearest ER, until `/er/` is there. Also takes a place       |
+| `/er/`                                   | The first screen for the nearest ER, or that ER when we may look     |
+| `/er/#near=here`                         | Only the nearest ER. Also takes a place, and `map=1`                 |
+| `/map/`                                  | Sends to `/#near=here&map=1`                                         |
+| `/h/652`                                 | Sends to `/hospitals/652/`                                           |
 | `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
 | `/report/#at=652`                        | The form, for hospital 652                                           |
 
 - `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
+- `/` and `/er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of both. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
+- `public/_redirects` has the short links. `/h/652` is a 301, which phones and search engines may remember, because a hospital keeps its number. `/map/` is a 302, because what it opens can change.
 - A name that several spots share opens the sheet to pick one. An HMO or a place that we do not know stays empty, and the page says so. It is never turned into another one. The start never shows the words of a link as the name of a place.
 - What comes after a `?` does reach the server. Only people type that, and none of our links has it. The page changes it to a `#` at once.
 - The HMO of a link is used, but does not become the one someone picked. Only the last results name it. Someone who picked another one can take that with one tap.
@@ -123,7 +128,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
+`src/offline/on.ts` is the service worker. It keeps the start, `/er/`, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals and the short links, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
 
 To switch it off for everyone:
 

@@ -3,6 +3,8 @@ import {
   allowLocation,
   chooseHmo,
   comeBack,
+  countLocating,
+  erTitle,
   expectNothingCutOff,
   expectSound,
   near,
@@ -178,7 +180,7 @@ test("Nearest ER now takes one tap and no HMO, and does not send one", async ({ 
   await page.goForward();
   await expectOnlyTheEr(page, PASIG_ER);
   await page
-    .getByRole("button", { name: "Nearest ER near my location Change HMO or place" })
+    .getByRole("button", { name: "Nearest ER near my location Change place", exact: true })
     .click();
   // The next search is for an HMO again.
   await page.getByRole("button", { name: "Show hospitals" }).click();
@@ -405,4 +407,105 @@ test("the pin fits a small screen with text at twice the size", async ({ page })
   await expect(rows(page)).toHaveCount(1);
   await expectNothingCutOff(page);
   await expectSound(page);
+});
+
+const locate = (page: Page) =>
+  page.locator("#start").getByRole("button", { name: "Use my location" });
+const typePlace = (page: Page) =>
+  page.locator("#start").getByRole("button", { name: "Type a place" });
+
+test("/er/ asks for the location only after a tap, which leads to the nearest ER", async ({
+  page,
+}) => {
+  const located = await countLocating(page);
+  await page.goto("/er/");
+  await expect(erTitle(page)).toBeVisible();
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveCount(1);
+  await page.waitForTimeout(500);
+  expect(located()).toBe(0);
+  await expectOnFirstScreen(page, erTitle(page), locate(page), typePlace(page));
+  await expectSound(page);
+  await locate(page).click();
+  await expectOnlyTheEr(page, PASIG_ER);
+  await expect(h1).toHaveCount(1);
+  expect(located()).toBe(1);
+  await expectSound(page);
+  await page.goBack();
+  await expect(erTitle(page)).toBeFocused();
+  await expect(page).toHaveURL("/er/");
+  expect(located()).toBe(1);
+});
+
+test("/er/ needs no tap when the location is already allowed, whatever HMO is saved", async ({
+  page,
+}) => {
+  await comeBack(page);
+  await expect(near(page, "you")).toBeVisible();
+  const sent: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/nearby")) sent.push(request.postDataJSON());
+  });
+  await page.goto("/er/");
+  await expectOnlyTheEr(page, PASIG_ER);
+  expect(sent).toEqual([{ lat: PASIG.latitude, lon: PASIG.longitude }]);
+});
+
+test("on /er/, someone who refuses the location can type a place, by keyboard", async ({
+  page,
+}) => {
+  await refuseLocation(page);
+  await page.goto("/er/");
+  await locate(page).press("Enter");
+  await expect(page.getByText("Location is off. Type a place instead.")).toBeVisible();
+  const input = page.getByRole("textbox", { name: "Type a place" });
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(erTitle(page)).toBeVisible();
+  await typePlace(page).press("Enter");
+  await input.fill("Burnham Park");
+  await expect(page.locator("#spots button").first()).toBeVisible();
+  await input.press("Enter");
+  await page.keyboard.press("Enter");
+  await expectOnlyTheEr(page, "Baguio Medical Center", "Burnham Park");
+  await page.goBack();
+  await expect(erTitle(page)).toBeFocused();
+});
+
+for (const [width, height] of [
+  [320, 640],
+  [740, 360],
+  [1280, 800],
+] as const)
+  test(`/er/ fits ${width} by ${height}, also with text at twice the size`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/er/");
+    await expectOnFirstScreen(page, erTitle(page), locate(page), typePlace(page));
+    for (const size of ["100%", "200%"]) {
+      await page.evaluate((text) => (document.documentElement.style.fontSize = text), size);
+      await expectNothingCutOff(page);
+      await expectSound(page);
+      const low = await page
+        .locator("#start :is(button, .cities a):visible")
+        .evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().height < 44).length);
+      expect(low).toBe(0);
+    }
+  });
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("/er/ still says what to do and what the levels mean", async ({ page }) => {
+    await page.goto("/er/");
+    await expect(erTitle(page)).toBeVisible();
+    for (const text of [
+      "If a life is at risk, go to the nearest ER first. Do not wait for this site.",
+      "Level 3 hospitals can treat the most, and Level 1 the least.",
+      "An infirmary is smaller and may not have an ER",
+    ])
+      await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^See all hospitals/ })).toBeVisible();
+    await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+    await expect(page.locator(".cities")).toBeHidden();
+  });
 });

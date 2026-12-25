@@ -1,0 +1,67 @@
+---
+import Finder from "../components/Finder.astro";
+import Icon from "../components/Icon.astro";
+import { ER, hashOf } from "../rules/address.ts";
+import { FAR_ER_KM } from "../rules/nearby.ts";
+
+// By the slug that an address calls each one.
+const CITIES = [
+  ["quezon-city", "Quezon City"],
+  ["manila", "Manila"],
+  ["caloocan", "Caloocan"],
+  ["cebu", "Cebu City"],
+  ["davao", "Davao City"],
+  ["baguio", "Baguio"],
+] as const;
+---
+
+<Finder
+  title={ER.title}
+  description="See the nearest ER to you or to a place you type, whatever your HMO. In Luzon, Cebu and Davao, with directions and a phone number."
+>
+  <h1 slot="header"><a class="brand" href="/">TarCare</a></h1>
+  <Fragment slot="intro">
+    <h2 id="start-title" tabindex="-1">Find the nearest ER</h2>
+    <p>If a life is at risk, go to the nearest ER first. Do not wait for this site.</p>
+  </Fragment>
+  <Fragment slot="form">
+    <button type="button" class="act solid er" id="er-now">
+      <Icon name="here" size={34} />Use my location
+    </button>
+    <button type="button" class="act" id="my-place" aria-haspopup="dialog">
+      <Icon name="search" size={28} />Type a place
+    </button>
+    <div class="card">
+      <p class="small">We use your location once to find the ER. We do not store it.</p>
+      <div>
+        <p id="cities-near">Or see the nearest ER to the city center of:</p>
+        <ul class="cities" aria-labelledby="cities-near">
+          {
+            CITIES.map(([slug, name]) => (
+              <li>
+                <a href={ER.path + hashOf({ near: slug })}>{name}</a>
+              </li>
+            ))
+          }
+          <li><a href="/hospitals/">All places</a></li>
+        </ul>
+      </div>
+    </div>
+  </Fragment>
+  <div class="card about" slot="more">
+    <h2>What Level 1 to 3 means</h2>
+    <p>
+      PhilHealth lists each hospital as Level 1, 2 or 3. Level 3 hospitals can treat the most, and Level
+      1 the least. We show the nearest one of any level, whatever your HMO.
+    </p>
+    <p>
+      An infirmary is smaller and may not have an ER, so it is never our nearest ER. When that is more
+      than {FAR_ER_KM} km away and an infirmary is closer, we show both.
+    </p>
+    <p>
+      Some hospitals are missing, and a phone number or map position can be wrong. Distances are in a
+      straight line, so the road is longer.
+    </p>
+    <p><a href="/">Find the nearest hospital that lists your HMO</a></p>
+  </div>
+</Finder>

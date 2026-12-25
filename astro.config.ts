@@ -26,7 +26,7 @@ const turnstilePolicy: AstroIntegration = {
 };
 
 // The pages that open without a signal. Each one adds to what every visitor downloads.
-const KEPT = ["/", "/report/", "/terms/"];
+const KEPT = ["/", "/er/", "/report/", "/terms/"];
 
 const offline: AstroIntegration = {
   name: "offline",

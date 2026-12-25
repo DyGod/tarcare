@@ -63,7 +63,13 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
           </p>
         )
       }
-      {kind === "infirmary" && <p>An infirmary may not have an ER.</p>}
+      {
+        kind === "infirmary" && (
+          <p>
+            An infirmary may not have an ER. <a href="/er/">Find the nearest ER</a>
+          </p>
+        )
+      }
       {
         !at ? (
           <p>We do not know its place on the map yet, so our search does not show it.</p>

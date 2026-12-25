@@ -1,265 +1,34 @@
 ---
-import HmoCards from "../components/HmoCards.astro";
+import Finder from "../components/Finder.astro";
 import Icon from "../components/Icon.astro";
-import Layout from "../components/Layout.astro";
-import PlaceSheet from "../components/PlaceSheet.astro";
-import Sheet from "../components/Sheet.astro";
-import Unstarted from "../components/Unstarted.astro";
-import Ways from "../components/Ways.astro";
-import Tarsier from "../components/tarsier.svg";
-import { HMOS } from "../rules/hmos.ts";
-import "../styles/home.css";
-import "../styles/open-map.css";
-import "../styles/sheets.css";
-
-const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20near%20me";
+import { HOME } from "../rules/address.ts";
 ---
 
-<Layout
-  title="TarCare: find the nearest hospital for your HMO"
+<Finder
+  title={HOME.title}
   description="Pick your HMO and see the nearest hospitals that list it in Luzon, Cebu and Davao, with directions and phone numbers."
-  wide
 >
-  <header><h1 class="brand">TarCare</h1></header>
-  <main>
-    <div class="side" id="side" hidden>
-      <div class="stay" id="stay">
-        <button type="button" class="asked" id="asked">
-          <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
-          <span><b id="asked-hmo"></b> <span id="asked-near"></span></span>
-          <span class="change">Change<span class="unseen">&nbsp;HMO or place</span><Icon name="change" size={24} /></span>
-        </button>
-        <div class="notice risk" id="risk">
-          <Icon name="er" size={36} />
-          <p id="risk-text">
-            <strong>If a life is at risk, go to the nearest ER first.</strong>{" "}
-            <span data-near></span><span class="in-list"></span> <span data-phone></span>
-          </p>
-          <div class="small-ways">
-            <a class="act solid" data-directions href="https://www.google.com/maps/dir/" target="_blank" rel="noopener">
-              <Icon name="route" size={26} />
-            </a>
-            <a class="act" data-call href="tel:"><Icon name="phone" size={26} /></a>
-          </div>
-        </div>
-      </div>
-      <div class="notice saved" id="saved">
-        <div id="saved-text">
-          <p>
-            <strong id="saved-why"></strong>{" "}
-            These are the last results saved on this phone. <span id="saved-at"></span>
-          </p>
-          <p id="saved-other"></p>
-        </div>
-        <button type="button" class="act" id="saved-again">Try again</button>
-        <a class="tap" href={googleMaps} target="_blank" rel="noopener">Search Google Maps</a>
-      </div>
-      <div class="notice" id="closer">
-        <Icon name="level" size={36} />
-        <p id="closer-text">
-          An infirmary is closer: <b data-near></b>. It may not have an ER. <span data-phone></span>
-        </p>
-        <Ways />
-      </div>
-      <section class="map" id="map" aria-label="Map of hospitals" tabindex="-1" hidden>
-        <div id="map-box"></div>
-        <div class="map-free" id="map-free">
-          <div class="map-says">
-            <p id="map-text" role="status"></p>
-            <button type="button" class="act" id="map-again" hidden>Try again</button>
-          </div>
-          <div class="map-tools" id="map-tools">
-            <button type="button" class="close" id="map-me" aria-label="Show me on the map">
-              <Icon name="here" size={26} />
-            </button>
-            <button type="button" class="close" id="map-close" aria-label="Close map">
-              <Icon name="close" size={24} />
-            </button>
-          </div>
-        </div>
-        <div class="map-foot" id="map-foot">
-          <p class="small">
-            © <a class="tap" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
-            © <a class="tap" href="https://openmaptiles.org/">OpenMapTiles</a>{" "}
-            <a class="tap" href="https://openfreemap.org/">OpenFreeMap</a>
-          </p>
-          <div class="chosen" id="chosen" hidden>
-            <ul id="chosen-place"></ul>
-            <button type="button" class="close" id="unchoose" aria-label="Close this hospital">
-              <Icon name="close" size={24} />
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
-    <div class="perch" id="perch" aria-hidden="true"><Tarsier /></div>
-
-    <section id="start" aria-labelledby="start-title">
-      <div class="intro">
-        <h2 id="start-title" tabindex="-1">Find the nearest hospital that lists your HMO</h2>
-        <p>In Luzon, Cebu and Davao, with directions and phone numbers.</p>
-      </div>
-      <Unstarted>
-        <a class="act" href={googleMaps} target="_blank" rel="noopener" slot="otherwise">
-          <Icon name="route" size={24} />Search Google Maps
-        </a>
-      <div class="form">
-        <div class="notice saved" id="offer" hidden>
-          <p role="status">
-            <strong data-why></strong> Your last results are saved on this phone: <span data-what></span>
-          </p>
-          <button type="button" class="act" id="offer-last">Show the last results</button>
-        </div>
-        <div class="notice" id="linked" hidden>
-          <p id="linked-text" role="status"></p>
-          <button type="button" class="act" id="use-saved"></button>
-        </div>
-        <button type="button" class="pick" id="my-hmo" aria-haspopup="dialog">
-          <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
-          <span><small>My HMO</small> <b>Choose</b></span>
-          <Icon name="next" size={24} /><Icon name="change" size={24} />
-        </button>
-        <button type="button" class="pick" id="my-place" aria-haspopup="dialog">
-          <Icon name="pin" size={38} />
-          <span><small>My place</small> <b>Choose</b></span>
-          <Icon name="next" size={24} /><Icon name="change" size={24} />
-        </button>
-        <button type="button" class="act er" id="er-now">
-          <Icon name="er" size={34} />Nearest ER now
-        </button>
-        <button type="button" class="act solid" id="go">
-          <Icon name="hospital" size={30} />Show hospitals
-        </button>
-      </div>
-      </Unstarted>
-      <noscript>
-        <div class="card">
-          <p>TarCare needs JavaScript to find hospitals near you.</p>
-          <a class="act solid" href={googleMaps}>Search Google Maps</a>
-          <a class="act" href="/hospitals/">See all hospitals and the HMOs they list</a>
-        </div>
-      </noscript>
-    </section>
-
-    <section class="card" id="wait" aria-labelledby="wait-title" hidden>
-      <h2 id="wait-title" role="status" tabindex="-1">Finding you</h2>
-      <ol class="ghosts" aria-hidden="true">
-        <li></li><li></li><li></li>
-      </ol>
-      <button type="button" class="act solid" id="wait-last" hidden>Show the last results</button>
-      <button type="button" class="act solid" id="wait-type" hidden>
-        <Icon name="search" size={28} />Type a place
-      </button>
-      <a class="act" id="wait-maps" href={googleMaps} target="_blank" rel="noopener" hidden>
-        <Icon name="route" size={24} />Search Google Maps
-      </a>
-    </section>
-
-    <section class="card" id="problem" aria-labelledby="problem-title" hidden>
-      <h2 id="problem-title" tabindex="-1">Something went wrong</h2>
-      <p id="problem-text"></p>
-      <button type="button" class="act solid" id="again">Try again</button>
-      <a class="act" id="problem-maps" href={googleMaps} target="_blank" rel="noopener">
-        <Icon name="route" size={24} />Search Google Maps
-      </a>
-      <button type="button" class="act" id="elsewhere" hidden>
-        <Icon name="pin" size={26} />Choose another place
-      </button>
-    </section>
-
-    <section class="list" id="results" aria-labelledby="results-title" hidden>
-      <button type="button" class="pull" id="pull" aria-expanded="false">
-        <span></span><Icon name="drop" size={24} />
-      </button>
-      <div class="inside" id="inside">
-        <div class="title" id="results-top">
-          <div>
-            <h2 id="results-title" tabindex="-1">Near you</h2>
-            <p id="results-note" hidden></p>
-          </div>
-          <div class="to-map" id="to-map">
-            <button type="button" class="act" id="show-map"><Icon name="map" size={26} />Show map</button>
-            <p class="small">The map is from OpenFreeMap. It can see which area you look at.</p>
-          </div>
-        </div>
-        <ol id="places"></ol>
-        <p class="small">
-          Some hospitals are still missing from our list. Distances are in a straight line.{" "}
-          <span id="about-hmo">
-            <span id="more-may">Other hospitals may list your HMO too.</span>{" "}
-            A plan can still exclude a hospital, so call before you go.
-          </span>
-        </p>
-      </div>
-    </section>
-  </main>
-  <Fragment slot="after">
-    <HmoCards />
-    <Sheet id="which" title="Which HMO?">
-      <p class="note" id="which-note" role="status" hidden></p>
-      <ul class="names">
-        {
-          HMOS.filter(({ main }) => main).map(({ id, name }) => (
-            <li>
-              <button type="button" value={id}>
-                {name}
-                <svg class="hmo-card" aria-hidden="true">
-                  <use href={`#card-${id}`} />
-                </svg>
-              </button>
-            </li>
-          ))
-        }
-      </ul>
-      <label class="other">
-        <span class="unseen">Other HMO</span>
-        <select id="which-other">
-          <option value="">Other HMO</option>
-          {HMOS.filter(({ main }) => !main).map(({ id, name }) => <option value={id}>{name}</option>)}
-        </select>
-        <Icon name="drop" size={24} />
-      </label>
-      <div role="status">
-        <button type="button" class="act solid" id="which-use" hidden></button>
-      </div>
-    </Sheet>
-    <PlaceSheet
-      title="Where are you?"
-      label="Type a place"
-      hint="A city, town, barangay, hospital or landmark."
-    >
-      <button type="button" class="act solid idle" id="where-locate" slot="first">
-        <Icon name="here" size={34} />Use my location
-      </button>
-      <a class="act" id="where-else" href={googleMaps} target="_blank" rel="noopener" hidden>
-        <Icon name="route" size={24} />Search Google Maps
-      </a>
-      <p class="small idle">We use your location once to find hospitals. We do not store it.</p>
-    </PlaceSheet>
-    <template id="place">
-      <li>
-        <button type="button" class="num"></button>
-        <div>
-          <h3 tabindex="-1">Hospital</h3>
-          <p class="meta">
-            <span class="er-mark" data-er><Icon name="er" size={22} />Nearest ER</span>
-            <span data-km></span>
-            <span><Icon name="level" size={18} /><span data-kind></span></span>
-            <span data-town></span>
-            <small>
-              <span data-checked></span> <span data-phone></span>
-              <span class="more">
-                <a class="tap" data-page href="/hospitals/">Details</a>
-                <a class="tap" data-report href="/report/#from-card">Report a change</a>
-              </span>
-            </small>
-          </p>
-        </div>
-        <Ways />
-      </li>
-    </template>
-    <script>
-      import "../browser/home.ts";
-    </script>
+  <h1 class="brand" slot="header">TarCare</h1>
+  <Fragment slot="intro">
+    <h2 id="start-title" tabindex="-1">Find the nearest hospital that lists your HMO</h2>
+    <p>In Luzon, Cebu and Davao, with directions and phone numbers.</p>
   </Fragment>
-</Layout>
+  <Fragment slot="form">
+    <button type="button" class="pick" id="my-hmo" aria-haspopup="dialog">
+      <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
+      <span><small>My HMO</small> <b>Choose</b></span>
+      <Icon name="next" size={24} /><Icon name="change" size={24} />
+    </button>
+    <button type="button" class="pick" id="my-place" aria-haspopup="dialog">
+      <Icon name="pin" size={38} />
+      <span><small>My place</small> <b>Choose</b></span>
+      <Icon name="next" size={24} /><Icon name="change" size={24} />
+    </button>
+    <button type="button" class="act er" id="er-now">
+      <Icon name="er" size={34} />Nearest ER now
+    </button>
+    <button type="button" class="act solid" id="go">
+      <Icon name="hospital" size={30} />Show hospitals
+    </button>
+  </Fragment>
+</Finder>
