@@ -66,7 +66,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 
 Step 17 is built. The owner checks the words in `src/pages/pinakamalapit-na-er.astro` before it goes live.
 
-Step 18 is built, but the page of the admin that shows the totals is not. The owner agrees to [what we count](#totals), and to those words on the terms page, before it goes to tarcare.com.
+Step 18 is built. The owner agrees to [what we count](#totals), and to those words on the terms page, before it goes to tarcare.com.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
@@ -148,10 +148,10 @@ We count what people look for, so that we know which HMOs and towns to collect f
 - The day is the one in Manila. The town is that of a hospital, with its province, and never that of the person or what they typed. Outside our area it is `none`.
 - Nothing ties two searches together, or a tap to a search. We keep no time, IP address, browser, position, typed words or name of a hospital. The body of a tap is only its kind, and it is sent without cookies and without the address of the page.
 - Counting comes after the answer. When it fails, that 1 is lost, the log says only the kind of error, and nobody notices.
-- Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, which leaves room for a deploy on the free plan. The limit is not exact, and a flood through several locations can write more. In a busier minute the totals are too low. Raise the limit once the plan allows more.
+- Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, which leaves room for a deploy on the free plan. The limit is not exact, and a flood through two locations can write 115,200 a day, more than the free plan allows. Reports have no limit for everyone together, only one for each network, and a flood of them can use up the writes too. In a busier minute the totals are too low. Raise the limit once the plan allows more.
 - Anyone can send searches, so the totals are a hint and no proof.
 - A page of a town has no script, so a tap on a phone number there is not counted. Nor is a link that someone opens with the middle button of a mouse, or from the menu of the browser.
-- A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as these do. The admin must do the same.
+- A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as these do. The admin does the same.
 
 ```sh
 pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT hmo, town, sum(number) AS total FROM searches WHERE day >= date('now', '-30 days') GROUP BY hmo, town HAVING total >= 5 ORDER BY total DESC LIMIT 50"
