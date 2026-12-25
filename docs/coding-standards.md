@@ -24,7 +24,7 @@ A rule that a tool can check belongs in the tool, not here. Prefer a lint rule o
 - Switching a lint rule off needs a reason beside it. One that silences nothing fails.
 - Never loosen a rule, a type setting or a budget to make a change pass. Ask first.
 
-`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API. The tests of the map and of the addresses run in WebKit too, which every iPhone has.
+`pnpm e2e` runs Playwright with axe at 360px and 1280px, against the built site and the real API. The tests of the map, of the addresses and of the link to a hospital run in WebKit too, which every iPhone has.
 
 ## Where code goes
 
@@ -90,7 +90,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 
 - Fonts, scripts and styles come from our own address. Preload only the one font the first screen needs, and give it a fallback of the same size.
 - Every image, map and late piece has its space reserved, so nothing jumps.
-- A page of a hospital or a province has no script.
+- A page of a hospital may have its own small script, and works without it. That script takes nothing from `page.ts`. A page of a province has no script.
 - Built files with a hash in their name are cached for a year. HTML is checked each time. A missing file is never cached.
 - The service worker never mixes two versions, and never keeps an answer of the API. [plan.md](plan.md#offline) says how to switch it off.
 
@@ -98,6 +98,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 
 - A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
 - The site is only used over HTTPS. A page with a script moves there by itself, and after one visit the browser asks for nothing else for a year.
+- The page of a hospital uses a location only when the browser already allows it, for the distance. It never asks, and sends it nowhere.
 - A location is used for one request and dropped. It is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types in the page.
 - A report holds only the fields of its form and the time it came. Until it is sent, it stays in that tab's history. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.
