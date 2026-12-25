@@ -227,6 +227,7 @@ test("can try again after the signal drops", async ({ page }) => {
 test("the API refuses anything that is not a location, and an HMO it does not know", async ({
   request,
 }) => {
+  const headers = { "Content-Type": "application/json" };
   for (const data of [
     "not json",
     "{}",
@@ -235,8 +236,8 @@ test("the API refuses anything that is not a location, and an HMO it does not kn
     '{"lat":14.6,"lon":121,"hmo":"philhealth"}',
     '{"lat":14.6,"lon":121,"hmo":null}',
   ])
-    expect((await request.post("/api/nearby", { data })).status()).toBe(400);
-  const huge = await request.post("/api/nearby", { data: " ".repeat(2_000) });
+    expect((await request.post("/api/nearby", { headers, data })).status()).toBe(400);
+  const huge = await request.post("/api/nearby", { headers, data: " ".repeat(2_000) });
   expect(huge.status()).toBe(413);
 });
 
