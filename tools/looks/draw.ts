@@ -12,18 +12,21 @@ const drawings = [
   {
     file: "src/components/icon.png",
     // Google asks for more than 48.
-    ...{ width: 96, height: 96, colors: 64 },
+    width: 96,
+    height: 96,
     body: `<div class="icon">${icon}</div>`,
   },
   {
     // An iPhone looks for this name by itself, and rounds the corners.
     file: "public/apple-touch-icon.png",
-    ...{ width: 180, height: 180, colors: 64 },
+    width: 180,
+    height: 180,
     body: `<div class="icon square">${icon}</div>`,
   },
   {
     file: "src/components/preview.png",
-    ...{ width: 1200, height: 630, colors: 64 },
+    width: 1200,
+    height: 630,
     // Some apps cut a square from the middle, so all that matters is there.
     body: `
       <div class="scene">${read("src/components/scene.svg")}</div>
@@ -33,6 +36,8 @@ const drawings = [
       </div>`,
   },
 ];
+
+const COLORS = 64;
 
 const looks = `
   body { background: none; }
@@ -68,13 +73,13 @@ function part(type: string, data: Uint8Array) {
 
 // A browser saves every pixel with its full colour, which is three times as heavy. These drawings are
 // flat, so the colours that most pixels have are enough, and the edges take the nearest one.
-function pngOf(pixels: Buffer, { width, colors }: { width: number; colors: number }) {
+function pngOf(pixels: Buffer, { width, height }: { width: number; height: number }) {
   const colorAt = (i: number) => pixels.readUInt32BE(i * 4);
   const counts = new Map<number, number>();
-  for (let i = 0; i < pixels.length / 4; i++)
+  for (let i = 0; i < width * height; i++)
     counts.set(colorAt(i), (counts.get(colorAt(i)) ?? 0) + 1);
   const all = [...counts].sort(([, a], [, b]) => b - a).map(([color]) => color);
-  const kept = all.slice(0, colors);
+  const kept = all.slice(0, COLORS);
   const parts = (color: number) => [24, 16, 8, 0].map((by) => (color >>> by) & 255);
   const far = (a: number, b: number) => {
     const other = parts(b);
@@ -86,7 +91,6 @@ function pngOf(pixels: Buffer, { width, colors }: { width: number; colors: numbe
       return [color, fars.indexOf(Math.min(...fars))];
     }),
   );
-  const height = pixels.length / 4 / width;
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width);
   header.writeUInt32BE(height, 4);

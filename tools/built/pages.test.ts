@@ -200,8 +200,7 @@ test("every public page has its own address, title and description", () => {
   }
 });
 
-// The size that a PNG file says it has.
-const sizeOf = (file: string) => {
+const pngSizeOf = (file: string) => {
   const bytes = readFileSync(new URL(file, dist));
   expect(bytes.subarray(1, 4).toString()).toBe("PNG");
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
@@ -236,7 +235,7 @@ test("a link to any public page shows its own words and our picture in a chat", 
   expect(more).toEqual([]);
   expect(picture.startsWith(`${SITE}/_astro/`)).toBe(true);
   const file = picture.slice(SITE.length + 1);
-  expect(sizeOf(file)).toEqual([1200, 630]);
+  expect(pngSizeOf(file)).toEqual([1200, 630]);
   expect(statSync(new URL(file, dist)).size).toBeLessThan(100_000);
   // Nobody who opens a page needs it.
   expect(filesOf("index.html", dist)).not.toContain(file);
@@ -272,12 +271,12 @@ test("all pages have one icon, square and large enough for Google, and the budge
   );
   const [icon = "", ...more] = icons;
   expect(more).toEqual([]);
-  const [width = 0, height] = sizeOf(icon);
+  const [width = 0, height] = pngSizeOf(icon);
   expect(height).toBe(width);
   expect(width).toBeGreaterThan(48);
   expect(width % 48).toBe(0);
   expect(filesOf("index.html", dist)).toContain(icon);
-  expect(sizeOf("apple-touch-icon.png")).toEqual([180, 180]);
+  expect(pngSizeOf("apple-touch-icon.png")).toEqual([180, 180]);
 });
 
 test("every public page can be reached by links from the first page, and no link is dead", () => {

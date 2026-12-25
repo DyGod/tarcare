@@ -112,7 +112,6 @@ export function descriptionOf(hospital: Hospital): string {
   return `${name} in ${area} lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. See where each one comes from and the day we checked.`;
 }
 
-// Null when nothing was checked.
 export const newestDay = (listings: Listing[]): string | null =>
   listings
     .map(({ checked }) => checked)
