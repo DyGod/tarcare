@@ -59,7 +59,9 @@ test("one HMO's days never show for another", async () => {
   const env: object = { DB: counted().db, LOOKS: allow, TOTALS: refuse };
   const checkedFor = async (hmo?: string) => {
     const body = JSON.stringify({ lat: 14.5605, lon: 121.0765, hmo });
-    const response = await app.request("/api/nearby", { method: "POST", body }, env, request);
+    const headers = { "Content-Type": "application/json" };
+    const init = { method: "POST", headers, body };
+    const response = await app.request("/api/nearby", init, env, request);
     const { er } = await response.json<{ er: object }>();
     return er;
   };

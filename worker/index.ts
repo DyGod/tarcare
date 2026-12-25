@@ -42,7 +42,7 @@ const onlyJson: MiddlewareHandler = async (c, next) =>
     : c.json({ error: "Send JSON." }, 415);
 
 // The location and the HMO come in the body because addresses end up in logs. Never log them here.
-app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
+app.post("/api/nearby", onlyJson, bodyLimit({ maxSize: 1024 }), async (c) => {
   const at: unknown = await c.req.json().catch(() => null);
   if (!isPoint(at)) return c.json({ error: "Send a location as lat and lon." }, 400);
   const wanted = "hmo" in at ? hmoOf(at.hmo) : undefined;

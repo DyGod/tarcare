@@ -105,6 +105,11 @@ test("nothing but the kind of a tap is taken", async () => {
   expect(await kept("taps")).toEqual([]);
 });
 
+test("another website cannot add searches through the people who visit it", async () => {
+  expect((await send("/api/nearby", MANILA, {}, "text/plain")).status).toBe(415);
+  expect(await kept("searches")).toEqual([]);
+});
+
 const dropped = () => {
   database.exec("DROP TABLE searches; DROP TABLE taps");
   return {};
