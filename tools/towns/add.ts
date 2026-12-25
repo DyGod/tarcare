@@ -3,7 +3,6 @@
 import { readFileSync } from "node:fs";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { readTowns, TOWN_LIST } from "../../src/data/towns.ts";
-import { manilaDay } from "../../src/rules/listings.ts";
 import { pageOfTown } from "../../src/rules/town.ts";
 import { isMadeUp } from "../built/data.ts";
 import { addTowns, writeTowns } from "./choose.ts";
@@ -14,7 +13,7 @@ try {
   if (isMadeUp(listings))
     throw new Error("LISTINGS names the made-up listings, which prove nothing.");
   const kept = readTowns(JSON.parse(readFileSync(TOWN_LIST, "utf8")));
-  const list = addTowns(names, kept, hospitals, manilaDay(new Date()));
+  const list = addTowns(names, kept, hospitals);
   writeTowns(TOWN_LIST, list);
   for (const town of list.slice(kept.length)) console.log(`Added ${pageOfTown(town)}`);
 } catch (error) {

@@ -112,7 +112,8 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - It checks each town against the file that `LISTINGS` names, or else the real one, and writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
 - The build does not check the rule again, because it cannot tell a town that lost listings from one that never had them. Each line has a seal that only `pnpm town` writes. A line that is typed or changed by hand has a wrong one, and then every build and `pnpm check` stop. Never delete a line, because people and search engines keep its address.
 - `/hospitals/metro-manila/quezon-city/` is the page of a town, and `#icare` its part for one HMO. A city that is in no province, such as Davao City, keeps the address that it has as a province, and that page then has all of this. `src/components/Town.astro` is the page of both.
-- The page never counts an infirmary as a hospital, and has no part for an HMO that no place there lists. It says that we do not know about a missing HMO.
+- The page never counts an infirmary as a hospital, and has no part for an HMO that no place there lists. It says that we do not know about a missing HMO, and never that a list is complete.
+- The large button goes to `/er/`, because someone in a large city can be far from its center.
 - The nearest ERs outside the town are measured from the point that the search uses for its name.
 - `pnpm check` and `pnpm e2e` use a made-up list from `tools/towns/made-up.ts`, which `TOWNS` names. One town in it has no listings, as if they went later. A build with it cannot be deployed.
 

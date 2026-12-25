@@ -26,7 +26,7 @@ interface Props {
 const { page } = Astro.props;
 const { province, town, places, near, outside } = page;
 const isProvince = province === town;
-const around = isProvince ? AROUND[province] : undefined;
+const around = AROUND[province];
 const hmos = byHmo(places);
 const all = inOrder(places);
 const hospitals = all.filter(({ kind }) => kind === "hospital");

@@ -26,7 +26,6 @@ interface Data {
 export interface BuiltFrom extends Data {
   // `missing` are the checked places whose page has no picture of its position and look as they are now.
   pictures: { madeUp: boolean; missing: number[] };
-  // The file with the towns that have a page.
   townList: string;
 }
 
@@ -37,9 +36,7 @@ export const isMadeUp = (listings: Listing[]) =>
 // With the positions that nobody has checked, as `pnpm db:dev` and `pnpm db:local` load them.
 export const tablesWith = (listings: Listing[]) => shownTables(mappedPlaces(true), listings);
 
-type TownHere = Pick<Town, "province" | "town" | "near" | "center">;
-
-export const markOfPages = (places: ListedPlace[], listings: Listing[], towns: TownHere[]) =>
+export const markOfPages = (places: ListedPlace[], listings: Listing[], towns: Town[]) =>
   createHash("sha256")
     .update(
       JSON.stringify([

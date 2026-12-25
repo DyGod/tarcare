@@ -1,6 +1,6 @@
 import { distanceKm, type Point } from "./distance.ts";
 import { HMOS, type Hmo } from "./hmos.ts";
-import { count, countPlaces, listed, nameOf, type Hospital } from "./hospital.ts";
+import { count, countPlaces, listed, MOST_NAMED, nameOf, type Hospital } from "./hospital.ts";
 import type { Listing } from "./listings.ts";
 import { AROUND, isOwnProvince, pageOfProvince } from "./province.ts";
 import { slugOf, words } from "./words.ts";
@@ -11,7 +11,6 @@ export interface TownName {
   town: string;
 }
 
-// A town with a page of its own.
 export interface Town extends TownName {
   places: Hospital[];
   // The slug of its spot, and the point that the site measures from when someone types its name.
@@ -59,15 +58,8 @@ export function aboutTown(name: TownName, places: Hospital[]): string {
   const known = places.filter(isKnownHospital).length;
   const all = `We list ${countPlaces(places)} in ${fullName(name)}.`;
   if (known) return `${all} We know at least one HMO at ${known} of the hospitals.`;
-  const hospitals = places.filter(isHospital).length;
-  const where = places.some(isKnown)
-    ? `at the ${hospitals === 1 ? "hospital" : "hospitals"}`
-    : "there";
-  return `${all} We do not know yet which HMOs are accepted ${where}.`;
+  return `${all} We do not know yet which HMOs are accepted ${places.some(isKnown) ? "at its hospitals" : "there"}.`;
 }
-
-// As many as search engines show.
-const MOST_NAMED = 3;
 
 export const headingOfTown = (name: TownName, places: Hospital[]) =>
   `Hospitals in ${fullName(name)}${places.some(isKnownHospital) ? " and the HMOs they list" : ""}`;
@@ -89,7 +81,6 @@ export function descriptionOfTown(name: TownName, places: Hospital[]): string {
 export const inOrder = (places: Hospital[]) =>
   places.toSorted((a, b) => (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name));
 
-// Only the HMOs that at least one place lists.
 export const byHmo = (places: Hospital[]): { hmo: Hmo; places: Hospital[] }[] =>
   HMOS.map((hmo) => ({
     hmo,

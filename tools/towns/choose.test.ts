@@ -8,12 +8,11 @@ import { mappedPlaces } from "../database/listed.ts";
 import { spotRows } from "../database/spots.ts";
 import { addTowns } from "./choose.ts";
 
-const DAY = "2026-12-25";
 const QC = { province: "Metro Manila", town: "Quezon City" };
 const PATEROS = { province: "Metro Manila", town: "Pateros" };
 
 const add = (names: string[], kept: Parameters<typeof addTowns>[1] = [], every = hospitals) =>
-  addTowns(names, kept, every, DAY);
+  addTowns(names, kept, every);
 const withSource = (source: "hmo" | "call"): Hospital[] =>
   hospitals.map((place) => ({
     ...place,
@@ -23,7 +22,7 @@ const withSource = (source: "hmo" | "call"): Hospital[] =>
 test("adds a town that meets the rule, also by its name with the province", () => {
   const list = add(["Quezon City", "Davao City", "Manila, Metro Manila"]);
   expect(list).toMatchObject([
-    { ...QC, added: DAY },
+    QC,
     { province: "Davao City", town: "Davao City" },
     { province: "Metro Manila", town: "Manila" },
   ]);
@@ -50,10 +49,10 @@ test("a line that someone typed or changed by hand stops the build", () => {
   const [made] = add(["Quezon City"]);
   expect(readTowns([made])).toEqual([made]);
   for (const typed of [
-    { ...QC, added: DAY },
-    { ...QC, added: DAY, seal: "" },
+    QC,
+    { ...QC, seal: "" },
     { ...made, town: "Pateros" },
-    { ...made, added: "2026-12-24" },
+    { ...made, province: "Rizal" },
     "Quezon City",
   ])
     expect(() => readTowns([made, typed]), JSON.stringify(typed)).toThrow("Only `pnpm town`");

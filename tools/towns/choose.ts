@@ -19,12 +19,7 @@ function find(name: string, every: Hospital[]): TownName {
 }
 
 // The list with these towns added, or an error when any of them may not be.
-export function addTowns(
-  names: string[],
-  kept: AddedTown[],
-  every: Hospital[],
-  today: string,
-): AddedTown[] {
+export function addTowns(names: string[], kept: AddedTown[], every: Hospital[]): AddedTown[] {
   const list = [...kept];
   for (const name of names) {
     const town = find(name, every);
@@ -35,7 +30,7 @@ export function addTowns(
       throw new Error(
         `${shown(town)} needs a known HMO at ${more} more of its Level 1 to 3 hospitals. An HMO's own list does not count.`,
       );
-    list.push(sealed(town, today));
+    list.push(sealed(town));
   }
   return list;
 }

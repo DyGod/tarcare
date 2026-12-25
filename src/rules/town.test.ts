@@ -99,7 +99,7 @@ test("says how many hospitals there are and of how many we know the HMOs, withou
   );
   // The page then still shows the HMOs of the infirmary.
   expect(aboutTown(PASIG, [place(), small])).toBe(
-    "We list 1 hospital and 1 infirmary in Pasig City. We do not know yet which HMOs are accepted at the hospital.",
+    "We list 1 hospital and 1 infirmary in Pasig City. We do not know yet which HMOs are accepted at its hospitals.",
   );
 });
 

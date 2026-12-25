@@ -101,7 +101,7 @@ export function titleOf({ listings, phone, at }: Hospital, label: string): strin
 }
 
 // As many as search engines show.
-const MOST_NAMED = 3;
+export const MOST_NAMED = 3;
 
 export function descriptionOf(hospital: Hospital): string {
   const { name, kind, area, phone, listings } = hospital;

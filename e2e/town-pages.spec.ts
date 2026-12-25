@@ -1,12 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
-  allowLocation,
-  comeBack,
-  expectSoundAtAnySize,
-  near,
-  PASIG,
-  useOwnNetwork,
-} from "./page.ts";
+import { comeBack, expectSoundAtAnySize, near, PASIG, useOwnNetwork } from "./page.ts";
 
 test.beforeEach(useOwnNetwork);
 
@@ -114,7 +107,6 @@ test("the buttons lead to the results and the nearest ER of that town", async ({
 
 test("someone with another HMO on their phone sees the one they tapped", async ({ page }) => {
   await comeBack(page, PASIG, "maxicare");
-  await allowLocation(page, PASIG);
   await page.goto(LARGEST);
   await part(page, "etiqa").getByRole("link", { name: "Etiqa near Quezon City" }).click();
   await expect(near(page, "Quezon City")).toBeVisible();

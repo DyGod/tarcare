@@ -6,10 +6,9 @@ import { addTowns, writeTowns } from "./choose.ts";
 
 const [file] = process.argv.slice(2);
 if (!file) throw new Error("Say which file to write.");
-const DAY = "2026-12-25";
 // As one whose listings went after it was added.
-const later = sealed({ province: "Metro Manila", town: "Pateros" }, DAY);
+const later = sealed({ province: "Metro Manila", town: "Pateros" });
 writeTowns(
   file,
-  addTowns(["Quezon City", "Manila", "Davao City", "Pasig City"], [later], hospitals, DAY),
+  addTowns(["Quezon City", "Manila", "Davao City", "Pasig City"], [later], hospitals),
 );
