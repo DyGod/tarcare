@@ -38,13 +38,21 @@ const MOST_FRAMED = 4;
 const LEAST_REACH_KM = 2;
 
 // Those the map shows at first, and then the same with fewer of the near ones each time, for when they
-// do not fit. All pins at once would put the near ones on top of each other.
+// do not fit. At last the nearest ER is there without them. All pins at once would put the near ones on
+// top of each other.
 export function firstPins(pins: Pin[]): Pin[][] {
   const reach = Math.max((pins[0]?.place.km ?? 0) * 2.5, LEAST_REACH_KM);
-  return Array.from({ length: MOST_FRAMED }, (_, i) =>
+  return Array.from({ length: MOST_FRAMED + 1 }, (_, i) =>
     pins.filter(
       ({ place, number, isEr }) =>
         isEr || number === null || (number <= MOST_FRAMED - i && place.km <= reach),
     ),
   );
+}
+
+// What the map shows with one that is chosen: the nearest ER too, and then without it, for when it does
+// not fit. An ER that is farther away would only make the map less close.
+export function withEr(pin: Pin, pins: Pin[]): Pin[][] {
+  const er = pins.find((one) => one.isEr && one !== pin && one.place.km <= pin.place.km);
+  return er ? [[pin, er], [pin]] : [[pin]];
 }

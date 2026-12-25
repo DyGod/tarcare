@@ -30,7 +30,7 @@ test.each([
   ["next to the person", 14.5601, 121.0801],
 ])("a hospital %s is in view with the person, clear of the buttons", (_, lat, lon) => {
   const hospital = at(lat, lon);
-  const view = viewOf(you, () => [mine, hospital], [], room, buttons);
+  const view = viewOf(you, [mine, hospital], [], room, buttons);
   if (!view) throw new Error("They fit");
   for (const box of [placed(mine, view), placed(hospital, view)]) {
     expect(isInside(box)).toBe(true);
@@ -41,13 +41,13 @@ test.each([
 test("other pins do not end up under a button when there is a way around it", () => {
   const near = at(14.565, 121.07);
   const others = [at(14.6, 121.1), at(14.605, 121.11), at(14.59, 121.105)];
-  const view = viewOf(you, () => [mine, near], others, room, buttons);
+  const view = viewOf(you, [mine, near], others, room, buttons);
   if (!view) throw new Error("They fit");
   expect(others.filter((one) => touch(placed(one, view), buttons[0] ?? pin))).toEqual([]);
 });
 
 test("says so when there is no room, even from the farthest", () => {
-  expect(viewOf(you, () => [mine, at(-60, 121)], [], room, buttons)).toBeNull();
-  expect(viewOf(you, () => [mine], [], { ...room, bottom: 30 }, buttons)).toBeNull();
+  expect(viewOf(you, [mine, at(-60, 121)], [], room, buttons)).toBeNull();
+  expect(viewOf(you, [mine], [], { ...room, bottom: 30 }, buttons)).toBeNull();
   expect(FARTHEST).toBeGreaterThan(3);
 });

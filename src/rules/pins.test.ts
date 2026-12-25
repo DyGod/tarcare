@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { NearbyPlace } from "./nearby.ts";
-import { firstPins, pinsFor, pinText } from "./pins.ts";
+import { firstPins, pinsFor, pinText, withEr } from "./pins.ts";
 
 const place = (id: number, km: number, level: number | null = 2): NearbyPlace => ({
   id,
@@ -65,6 +65,19 @@ test("first shows the few nearest, and the ER however far it is", () => {
     [1, 2, 3, 50],
     [1, 2, 50],
     [1, 50],
+    [50],
   ]);
-  expect(seen([place(1, 10), place(2, 30)], place(1, 10))).toEqual([[1], [1], [1], [1]]);
+  expect(seen([place(1, 10), place(2, 30)], place(1, 10))).toEqual([[1], [1], [1], [1], [1]]);
+});
+
+test("a chosen one shows with the nearest ER, unless that is farther away", () => {
+  const seen = (km: number, er: NearbyPlace) => {
+    const pins = pinsFor([place(1, km)], { er, infirmary: null });
+    const [first] = pins;
+    if (!first) throw new Error("There is one");
+    return withEr(first, pins).map((some) => some.map(({ place }) => place.id));
+  };
+  expect(seen(3, place(9, 1))).toEqual([[1, 9], [1]]);
+  expect(seen(1, place(9, 40))).toEqual([[1]]);
+  expect(seen(1, place(1, 1))).toEqual([[1]]);
 });

@@ -19,6 +19,8 @@
   --veil: #40204f73;
   --lift: 0 2px 4px #40204f24, 0 16px 36px #40204f4d;
 
+  /* The credit of the map: on one line on a small phone, and on two with large text. */
+  --text-credit: clamp(0.6875rem, 4.4cqi, var(--text-small));
   --text-small: 0.9375rem;
   --text-body: 1.0625rem;
   --text-action: 1.125rem;

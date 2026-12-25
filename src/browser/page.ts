@@ -31,10 +31,10 @@ export const isNewVisit = () =>
 
 // What stays at the top of the screen covers what is scrolled to, as by the keyboard. The styles keep
 // that clear of it, and need its height for that, which changes with its words.
-export function keepClear(one: HTMLElement, name: `--${string}`) {
+export function keepClear(one: HTMLElement) {
   const measure = () => {
     const height = getComputedStyle(one).position === "sticky" ? one.offsetHeight : 0;
-    document.documentElement.style.setProperty(name, `${height}px`);
+    document.documentElement.style.setProperty("--stay", `${height}px`);
   };
   // The new height can change the size of other parts, which a browser takes for an endless loop.
   new ResizeObserver(() => requestAnimationFrame(measure)).observe(one);

@@ -58,7 +58,7 @@ export function pixelsFrom(from: Point, to: Point, zoom: number) {
 // when the marks do not fit at all. The answer says where `around` is.
 export function viewOf(
   around: Point,
-  marks: (zoom: number) => Mark[],
+  marks: Mark[],
   others: Mark[],
   room: Box,
   taken: Box[],
@@ -78,7 +78,7 @@ export function viewOf(
       const { x, y } = pixelsFrom(around, place, zoom);
       return moved(covers, x, y);
     };
-    const framed = marks(zoom).map(at);
+    const framed = marks.map(at);
     const rest = others.map(at);
     const all = {
       left: Math.min(...framed.map(({ left }) => left)),

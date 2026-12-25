@@ -24,7 +24,7 @@ import {
 import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
 import { CAME_FROM, linkedHospital } from "./linked.ts";
-import { closeMap, openMap, prepareMap, type Choice, type Wanted } from "./map.ts";
+import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import {
   ask,
   cutOff,
@@ -32,7 +32,6 @@ import {
   find,
   GIVE_UP_MS,
   isNewVisit,
-  keepClear,
   settle,
   SLOW_MS,
   started,
@@ -57,7 +56,8 @@ interface Step {
   // When they chose it. See saveLast(). The map over the same results keeps it.
   chosen: number;
   map: boolean;
-  choice: Choice | null;
+  // The number of the hospital that is chosen on the map.
+  choice: number | null;
 }
 let now: Step = {
   step: "start",
@@ -69,11 +69,6 @@ let now: Step = {
   map: false,
   choice: null,
 };
-
-function readChoice(choice: unknown): Choice | null {
-  if (!isObject(choice) || typeof choice.place !== "number") return null;
-  return { place: choice.place, top: typeof choice.top === "number" ? choice.top : null };
-}
 
 function readStep(state: unknown): Step | null {
   if (!isObject(state)) return null;
@@ -93,7 +88,7 @@ function readStep(state: unknown): Step | null {
     why: typeof why === "string" ? why : "",
     chosen: typeof chosen === "number" ? chosen : 0,
     map: state.map === true,
-    choice: readChoice(state.choice),
+    choice: typeof state.choice === "number" ? state.choice : null,
   };
 }
 
@@ -105,7 +100,6 @@ const screens = {
 };
 const side = find("#side", HTMLElement);
 const asked = find("#asked", HTMLButtonElement);
-keepClear(find("#stay", HTMLElement), "--stay");
 const waitTitle = find("#wait-title", HTMLElement);
 const waitMaps = find("#wait-maps", HTMLElement);
 const waitLast = find("#wait-last", HTMLButtonElement);
@@ -266,11 +260,14 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const { er, infirmary } = shown.answer;
   const pinned = isPinned(er, places);
   fillWays(riskBox, er);
-  find(".small-ways", HTMLElement, riskBox).hidden = !pinned;
+  riskBox.classList.toggle("first", !pinned);
+  find(".small-ways", HTMLElement, riskBox).hidden = !shown.hmo;
+  find(".in-list", HTMLElement, riskBox).textContent =
+    shown.hmo && !pinned ? ", marked ER in the list." : "";
   find("[data-phone]", HTMLElement, riskBox).textContent = (pinned && er.phone?.show) || "";
   // On its own, the ER comes straight after the advice, so its name is not said twice.
   find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
-    ? `${nameAndKm(er, shown)}${pinned ? "" : ", marked ER in the list"}.`
+    ? `${nameAndKm(er, shown)}${pinned ? "." : ""}`
     : "";
   if (shown.hmo) savedBox.after(closerBox);
   else list.after(closerBox);
