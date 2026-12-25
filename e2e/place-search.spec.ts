@@ -23,38 +23,6 @@ async function type(page: Page, text: string) {
   await box(page).fill(text);
 }
 
-for (const [typed, name, area] of [
-  ["cubao", "Cubao", "Quezon City, Metro Manila"],
-  ["pasig", "Pasig", "Metro Manila"],
-  ["san isidro antipolo", "San Isidro", "Antipolo, Rizal"],
-  ["sm north", "SM North EDSA", "Quezon City, Metro Manila"],
-  ["medical city", "The Medical City", "Pasig City, Metro Manila"],
-  ["parañaque", "Parañaque", "Metro Manila"],
-  ["paranaque", "Parañaque", "Metro Manila"],
-  ["Brgy. Sta. Cruz, Makati", "Santa Cruz", "Makati, Metro Manila"],
-  ["cub", "Cubao", "Quezon City, Metro Manila"],
-  ["caloocan", "Caloocan", "Metro Manila"],
-  ["laspinas", "Las Piñas", "Metro Manila"],
-  ["kapitolyo pasig city", "Kapitolyo", "Pasig, Metro Manila"],
-  ["brgy san roque marikina city", "San Roque", "Marikina, Metro Manila"],
-  ["san isidro antipolo city", "San Isidro", "Antipolo, Rizal"],
-  ["cubao qc", "Cubao", "Quezon City, Metro Manila"],
-  ["san antonio quezon province", "San Antonio", "Quezon"],
-  ["malapit ako sa kyapo", "Quiapo", "Manila, Metro Manila"],
-  ["moa", "SM Mall of Asia", "Pasay, Metro Manila"],
-  ["pgh", "UP-Philippine General Hospital", "Ermita, Manila, Metro Manila"],
-  ["pup", "Polytechnic University of the Philippines", "Manila, Metro Manila"],
-  ["lrt cubao", "Araneta Center - Cubao Station", "Quezon City, Metro Manila"],
-  ["colon cebu", "Colon Obelisk", "Cebu City, Cebu"],
-])
-  test(`offers ${name} near the top for "${typed}"`, async ({ request }) => {
-    const response = await request.post("/api/places", { data: { text: typed } });
-    const { spots } = (await response.json()) as { spots: { name: string; area: string }[] };
-    expect(spots.slice(0, 3).map((spot) => `${spot.name}, ${spot.area}`)).toContain(
-      `${name}, ${area}`,
-    );
-  });
-
 test("shows the nearest places to one that was typed", async ({ page }) => {
   await type(page, "pasig");
   await expect(page.locator("#where").getByRole("status")).toHaveText("10 places found");

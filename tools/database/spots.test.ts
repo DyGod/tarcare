@@ -1,18 +1,14 @@
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "vitest";
+import { everyPlace } from "../../src/data/places.ts";
 import { hashOf, isSlug, numberIn, readAddress } from "../../src/rules/address.ts";
+import { findSlug, findTyped, type RunQuery } from "../../src/rules/find-spots.ts";
 import { readableName } from "../../src/rules/names.ts";
-import {
-  FIND_SPOTS,
-  matchingSlug,
-  pickSlug,
-  spotKeys,
-  TIER,
-  type FoundSpot,
-} from "../../src/rules/spots.ts";
+import { isPoint } from "../../src/rules/nearby.ts";
+import { spotKeys, TIER } from "../../src/rules/spots.ts";
 import { CALLED } from "./called.ts";
-import { mappedPlaces, readData } from "./listed.ts";
-import { mapSpots, spotRows } from "./spots.ts";
+import { mappedPlaces, readData, sql } from "./listed.ts";
+import { hospitalSpots, mapSpots, spotRows } from "./spots.ts";
 
 const all = spotRows(mappedPlaces(true));
 
@@ -74,35 +70,86 @@ test("a slug in an address has room for the longest one, and for little else", (
   expect(isSlug("call-812-3456")).toBe(false);
 });
 
-test("every spot on the map is found by its slug, without reading the whole table", () => {
-  const database = new DatabaseSync(":memory:");
-  database.exec(mapSpots().fill);
-  const find = database.prepare(FIND_SPOTS);
-  let read = 0;
-  for (const { slug, name, area, lat, lon } of onMap) {
-    const found = find.all(matchingSlug(slug)) as unknown as FoundSpot[];
-    read += found.length;
-    expect(pickSlug(slug, found).spots, slug).toEqual([
+// What `pnpm dev` searches, without the server.
+const database = new DatabaseSync(":memory:");
+database.exec(mapSpots().fill);
+const { columns, rows } = hospitalSpots(everyPlace().filter((place) => isPoint(place)));
+for (const row of rows)
+  database.exec(`INSERT INTO spots (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")})`);
+let read = 0;
+const run: RunQuery = (query, value) => {
+  const found = database.prepare(query).all(value);
+  read += found.length;
+  return Promise.resolve(found);
+};
+
+test("every spot on the map is found by its slug, without reading the whole table", async () => {
+  read = 0;
+  for (const { slug, name, area, lat, lon } of onMap)
+    expect((await findSlug(run, slug)).spots, slug).toEqual([
       expect.objectContaining({ slug, name, area, lat, lon }),
     ]);
-  }
   expect(read / onMap.length).toBeLessThan(5);
-  const plan = database.prepare(`EXPLAIN QUERY PLAN ${FIND_SPOTS}`).all(matchingSlug("pasig"));
+  const plans: unknown[] = [];
+  await findSlug((query, value) => {
+    plans.push(database.prepare(`EXPLAIN QUERY PLAN ${query}`).all(value));
+    return run(query, value);
+  }, "pasig");
   // A number after the table's name says that the index for words is used.
-  expect(JSON.stringify(plan)).toMatch(/VIRTUAL TABLE INDEX \d+:M/);
+  expect(JSON.stringify(plans)).toMatch(/VIRTUAL TABLE INDEX \d+:M/);
 });
 
-test("a city is also found by its full name, unless several have it", () => {
-  const database = new DatabaseSync(":memory:");
-  database.exec(mapSpots().fill);
-  const find = database.prepare(FIND_SPOTS);
-  const pick = (slug: string) =>
-    pickSlug(slug, find.all(matchingSlug(slug)) as unknown as FoundSpot[]);
+test("a city is also found by its full name, unless several have it", async () => {
   for (const city of ["pasig", "cebu", "mandaluyong"])
-    expect(pick(`${city}-city`).spots, city).toMatchObject([{ slug: city }]);
-  expect(pick("santa-rosa-city").spots).toMatchObject([{ slug: "santa-rosa,laguna" }]);
+    expect((await findSlug(run, `${city}-city`)).spots, city).toMatchObject([{ slug: city }]);
+  expect((await findSlug(run, "santa-rosa-city")).spots).toMatchObject([
+    { slug: "santa-rosa,laguna" },
+  ]);
   for (const shared of ["naga-city", "san-fernando-city", "san-fernando", "bulacan"])
-    expect(pick(shared), shared).toEqual({ spots: [], named: true });
+    expect(await findSlug(run, shared), shared).toEqual({ spots: [], named: true });
+});
+
+test.each([
+  ["cubao", "Cubao", "Quezon City, Metro Manila"],
+  ["pasig", "Pasig", "Metro Manila"],
+  ["san isidro antipolo", "San Isidro", "Antipolo, Rizal"],
+  ["sm north", "SM North EDSA", "Quezon City, Metro Manila"],
+  ["medical city", "The Medical City", "Pasig City, Metro Manila"],
+  ["parañaque", "Parañaque", "Metro Manila"],
+  ["paranaque", "Parañaque", "Metro Manila"],
+  ["Brgy. Sta. Cruz, Makati", "Santa Cruz", "Makati, Metro Manila"],
+  ["cub", "Cubao", "Quezon City, Metro Manila"],
+  ["caloocan", "Caloocan", "Metro Manila"],
+  ["laspinas", "Las Piñas", "Metro Manila"],
+  ["kapitolyo pasig city", "Kapitolyo", "Pasig, Metro Manila"],
+  ["brgy san roque marikina city", "San Roque", "Marikina, Metro Manila"],
+  ["san isidro antipolo city", "San Isidro", "Antipolo, Rizal"],
+  ["cubao qc", "Cubao", "Quezon City, Metro Manila"],
+  ["san antonio quezon province", "San Antonio", "Quezon"],
+  ["malapit ako sa kyapo", "Quiapo", "Manila, Metro Manila"],
+  ["moa", "SM Mall of Asia", "Pasay, Metro Manila"],
+  ["pgh", "UP-Philippine General Hospital", "Ermita, Manila, Metro Manila"],
+  ["pup", "Polytechnic University of the Philippines", "Manila, Metro Manila"],
+  ["lrt cubao", "Araneta Center - Cubao Station", "Quezon City, Metro Manila"],
+  ["colon cebu", "Colon Obelisk", "Cebu City, Cebu"],
+])('for "%s", offers %s in %s near the top', async (typed, name, area) => {
+  const { spots } = await findTyped(run, typed);
+  expect(spots.slice(0, 3).map((spot) => `${spot.name}, ${spot.area}`)).toContain(
+    `${name}, ${area}`,
+  );
+});
+
+test("finds only hospitals when asked, in no more than two reads of 100 rows", async () => {
+  read = 0;
+  const { spots } = await findTyped(run, "san", true);
+  expect(spots).toHaveLength(10);
+  expect(new Set(spots.map(({ kind }) => kind))).toEqual(new Set(["hospital"]));
+  expect(read).toBeLessThanOrEqual(200);
+});
+
+test("words of the database's own search language are only words", async () => {
+  for (const text of ['cubao" OR "x', "NEAR(a b)", "keys : *", "AND OR NOT", "'; DROP TABLE spots"])
+    expect(await findTyped(run, text)).toHaveProperty("spots");
 });
 
 test.each([
