@@ -42,7 +42,9 @@ async function expectCounted(page: Page, kind: string, act: () => Promise<unknow
   const headers = await request.allHeaders();
   expect(headers).not.toHaveProperty("referer");
   expect(headers).not.toHaveProperty("cookie");
-  expect(JSON.stringify(headers)).not.toMatch(/659|maxicare|pasig/i);
+  // The tests make up the address of the network, and its random id can have a 659 in it.
+  const real = { ...headers, "cf-connecting-ip": null };
+  expect(JSON.stringify(real)).not.toMatch(/659|maxicare|pasig/i);
   expect((await answered).status()).toBe(204);
 }
 
