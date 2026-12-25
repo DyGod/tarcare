@@ -720,6 +720,11 @@ test("the page in Filipino keeps its own path, title and canonical, through Back
     await isItself(hash);
   };
   await isStart();
+  await page.getByRole("link", { name: "Baguio" }).click();
+  await asked(page, "Nearest ER near Baguio");
+  await isItself("#near=baguio");
+  await page.goBack();
+  await isStart();
   await page.getByRole("button", { name: locate }).click();
   await isEr();
   await page.reload();
