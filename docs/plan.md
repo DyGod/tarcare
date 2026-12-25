@@ -9,7 +9,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
 3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call.
-4. The nearest ER, pinned on top when it is closer than the first match.
+4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO.
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped.
 7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.
@@ -19,7 +19,7 @@ When a request fails, the page shows the last results saved on the phone and a l
 ## Rules
 
 - The terms page says that a missing HMO means we do not know. No page ever says a hospital refuses an HMO.
-- The nearest ER is always a Level 1 to 3 hospital.
+- The nearest ER is always a Level 1 to 3 hospital, however far it is.
 - The server uses a location to answer one request. It does not store or log it.
 - Nobody can pay for a higher position.
 - There is one page for each hospital, and none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
@@ -45,9 +45,9 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 2   | Allow GPS and see the nearest places, at dev.tarcare.com                               | Done  |
 | 3   | Type a place instead of using GPS                                                      | Done  |
 | 4   | Pick an HMO and see matches with dates, Directions and Call                            | Done  |
-| 5   | See the nearest ER whatever the HMO                                                    | Next  |
+| 5   | See the nearest ER whatever the HMO                                                    | Done  |
 | 6   | Edit and publish listings from the admin                                               |       |
-| 7   | Report a change                                                                        |       |
+| 7   | Report a change                                                                        | Next  |
 | 8   | Still get help when the signal drops                                                   |       |
 | 9   | Open the map                                                                           |       |
 | 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |       |

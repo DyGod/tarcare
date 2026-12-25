@@ -30,7 +30,7 @@ test("shows the nearest places, with directions and a number to call", async ({ 
   await expect(rows.first().getByText(/^Checked \d+ [A-Z][a-z]+/)).toBeVisible();
   const metres = await page.locator("[data-km]").evaluateAll((all) =>
     all.map(({ textContent }) => {
-      const [amount, unit] = textContent.split(" ");
+      const [amount, unit] = textContent.split(/\s/);
       return Number(amount) * (unit === "km" ? 1000 : 1);
     }),
   );

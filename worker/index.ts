@@ -1,9 +1,8 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import { boxAround } from "../src/rules/distance.ts";
 import { hmoOf } from "../src/rules/hmos.ts";
-import { isObject, isPoint, nearby, REACH_KM, type Place } from "../src/rules/nearby.ts";
+import { findNearby, isObject, isPoint, type Place } from "../src/rules/nearby.ts";
 import {
   isEnough,
   MOST_SHOWN,
@@ -48,14 +47,21 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   const wanted = "hmo" in at ? hmoOf(at.hmo) : undefined;
   if (wanted === null)
     return c.json({ error: "Send an HMO we know as hmo, or leave it out." }, 400);
-  const { south, north, west, east } = boxAround(at, REACH_KM);
-  const { results } = await c.env.DB.prepare(
-    `SELECT places.*, checked FROM places LEFT JOIN listings ON place = id AND hmo = ?
-     WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?`,
-  )
-    .bind(wanted?.id ?? null, south, north, west, east)
-    .all<PlaceRow>();
-  return c.json(nearby(results.map(toPlace), at));
+  const read = async (where: string, ...values: number[]) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT places.*, checked FROM places LEFT JOIN listings ON place = id AND hmo = ? WHERE ${where}`,
+    )
+      .bind(wanted?.id ?? null, ...values)
+      .all<PlaceRow>();
+    return results.map(toPlace);
+  };
+  return c.json(
+    await findNearby(at, {
+      inBox: ({ south, north, west, east }) =>
+        read("lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", south, north, west, east),
+      everyPlace: () => read("TRUE"),
+    }),
+  );
 });
 
 /** Every word must be there, in any order. Words hold only letters and digits, so quotes are safe. */

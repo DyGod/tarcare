@@ -4,7 +4,7 @@ Find the nearest hospital that lists your HMO, in Luzon, Cebu and Davao.
 
 TarCare is for someone who needs a hospital soon and has an HMO card in their hand. They pick the HMO, share or type a location, and get a list sorted by distance with buttons for directions and calling.
 
-The project has its first page. You pick an HMO and share or type a place, and it lists the nearest hospitals that list the HMO. The version being built is at https://dev.tarcare.com. [docs/plan.md](docs/plan.md) says what gets built and in what order. [docs/data-test.md](docs/data-test.md) says how good the data is so far.
+The project has its first page. You pick an HMO and share or type a place, and it lists the nearest hospitals that list the HMO. The nearest ER is always shown too, whatever the HMO. The version being built is at https://dev.tarcare.com. [docs/plan.md](docs/plan.md) says what gets built and in what order. [docs/data-test.md](docs/data-test.md) says how good the data is so far.
 
 TarCare is not an HMO, a hospital or a government service. A hospital can stop accepting an HMO at any time, and a plan can exclude a hospital, so call before you go. If a life is at risk, go to the nearest emergency room.
 

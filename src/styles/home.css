@@ -123,8 +123,9 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   height: 2.375rem;
 }
 
-/* What was asked, and the one risk line. The map goes under them. */
+/* What was asked, and the nearest ER. The map goes under them. */
 .side {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-small);
@@ -163,9 +164,25 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   text-underline-offset: 0.2em;
 }
 
-.risk {
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
   padding: var(--gap) var(--inset);
   border-radius: var(--round-small);
+  background: var(--white);
+}
+
+.side > .notice {
+  box-shadow: var(--lift);
+}
+
+.notice > .ways {
+  grid-column: 1 / -1;
+}
+
+.risk {
   background: var(--red);
   color: var(--white);
 }
@@ -175,11 +192,44 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   font-weight: 800;
 }
 
+.risk > .icon {
+  border: 2px solid var(--white);
+  border-radius: 0.5rem;
+}
+
+[data-phone] {
+  white-space: nowrap;
+}
+
+[data-checked]:not(:empty) {
+  margin-right: var(--gap-small);
+}
+
+.risk .act {
+  border-color: var(--white);
+  background: none;
+  color: var(--white);
+}
+
+.risk .act.solid {
+  background: var(--white);
+  color: var(--red);
+}
+
+.risk .act:focus-visible {
+  outline-color: var(--white);
+}
+
+.risk .act .f,
+.er li .act .f {
+  fill: none;
+}
+
 .list {
   container-type: inline-size;
 }
 
-.list > .title,
+.list > .title:not(.unseen),
 .list > .small {
   padding: var(--gap-big) var(--inset);
 }
@@ -195,7 +245,12 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   border-top: 1px solid var(--rule);
 }
 
-#places + .small {
+.er #places li {
+  border-top: 0;
+}
+
+.list > .notice,
+.list > .small {
   border-top: 1px solid var(--rule);
 }
 
@@ -218,6 +273,11 @@ h3 {
   gap: 0.25rem;
 }
 
+.er-mark {
+  color: var(--red);
+  font-weight: 800;
+}
+
 .meta small {
   flex-basis: 100%;
   font-size: var(--text-small);
@@ -229,7 +289,12 @@ h3 {
   gap: var(--gap-small);
 }
 
-.ways .act {
+.ways > .small {
+  align-self: center;
+  text-align: center;
+}
+
+.ways > * {
   flex: 1 1 min(8rem, 100%);
 }
 
@@ -241,6 +306,15 @@ h3 {
     padding-block: var(--gap);
   }
 
+  .notice {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .notice > .ways {
+    grid-column: 3;
+    width: 18rem;
+  }
+
   .ways {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -249,13 +323,53 @@ h3 {
 
 /* Large text on a small screen gets the whole width, under the signs. */
 @container (width < 12rem) {
-  .pick,
+  .notice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* "Nearest ER now" comes up as high as it can. */
+  .perch,
+  .notice > .icon,
+  .pick > :first-child {
+    display: none;
+  }
+
+  .intro {
+    display: contents;
+  }
+
+  .intro h2 {
+    margin-bottom: var(--gap-small);
+    background: var(--land);
+    order: -1;
+  }
+
+  .intro p {
+    margin-top: var(--gap);
+    order: 1;
+  }
+
+  .form {
+    gap: var(--gap-small);
+  }
+
+  .pick {
+    position: relative;
+    min-height: 0;
+  }
+
+  /* Beside the label, so that the answer under it has the whole width. */
+  .pick > .icon {
+    position: absolute;
+    top: var(--gap-small);
+    right: var(--inset);
+  }
+
   .asked {
     flex-wrap: wrap;
     justify-content: space-between;
   }
 
-  .pick > span,
   .asked > :nth-child(2) {
     flex-basis: 100%;
     order: 1;
@@ -263,14 +377,13 @@ h3 {
 
   /* The longest word in an HMO's name must fit on a line. */
   .pick b,
-  #results-title {
+  main h2 {
     font-size: var(--text-action);
   }
 }
 
 @media (width >= 48rem) {
   .side {
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
     margin-bottom: var(--gap);
   }
 
@@ -283,6 +396,17 @@ h3 {
     margin-top: 8vh;
   }
 
+  .intro h2 {
+    font-size: var(--text-big);
+    line-height: 1.05;
+  }
+
+  .intro p {
+    font-size: var(--text-brand);
+  }
+}
+
+@media (width >= 48rem), (width >= 36rem) and (height <= 30rem) {
   main:has(#start:not([hidden])) {
     display: grid;
     grid-template: 1fr auto 1fr / minmax(0, 1fr) minmax(0, 25rem);
@@ -295,14 +419,16 @@ h3 {
     margin: 0;
     box-shadow: 0 0 3rem 3rem var(--land);
   }
+}
 
-  .intro h2 {
-    font-size: var(--text-big);
-    line-height: 1.05;
+/* A phone on its side is wide too, and has no height to spare. */
+@media (height <= 30rem) {
+  .perch {
+    display: none;
   }
 
-  .intro p {
-    font-size: var(--text-brand);
+  main:has(#start:not([hidden])) {
+    grid-template-rows: auto;
   }
 }
 
@@ -318,7 +444,6 @@ h3 {
     position: sticky;
     top: var(--gap);
     grid-area: 1 / 1 / -1 / 2;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   main > .card,

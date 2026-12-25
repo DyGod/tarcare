@@ -16,6 +16,11 @@ export function settle() {
   }, SETTLE_MS);
 }
 
+// Such a tap must not take the focus from the title either.
+document.addEventListener("mousedown", (event) => {
+  if (document.documentElement.classList.contains("settling")) event.preventDefault();
+});
+
 export function find<T extends Element>(
   selector: string,
   kind: new () => T,

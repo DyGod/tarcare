@@ -19,6 +19,15 @@ export async function chooseHmo(page: Page, hmo = "Maxicare") {
   await page.locator("#which").getByRole("button", { name: hmo }).click();
 }
 
+/** Someone who picked an HMO on an earlier visit and allows their location. */
+export async function comeBack(page: Page, at = PASIG, hmo = "maxicare") {
+  await allowLocation(page, at);
+  await page.addInitScript((id) => {
+    localStorage.setItem("hmo", id);
+  }, hmo);
+  await page.goto("/");
+}
+
 export const useMyLocation = (page: Page) =>
   page.getByRole("button", { name: "Use my location" }).click();
 

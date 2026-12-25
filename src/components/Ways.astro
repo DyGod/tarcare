@@ -1,0 +1,12 @@
+---
+import Icon from "./Icon.astro";
+---
+
+{/* How to get to a hospital. The page's script fills it in, and says so when there is no number. */}
+<div class="ways">
+  <a class="act solid" data-directions href="https://www.google.com/maps/dir/" target="_blank" rel="noopener">
+    <Icon name="route" size={24} />Directions
+  </a>
+  <a class="act" data-call href="tel:"><Icon name="phone" size={24} />Call</a>
+  <p class="small" data-no-phone hidden>No phone number</p>
+</div>

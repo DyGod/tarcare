@@ -110,7 +110,7 @@ svg {
   outline: none;
 }
 
-/* Drawing: pen line, solid, white, fur, land, tint, red, road */
+/* Drawing: pen line, solid, white, fur, land, tint, red, white pen line, road */
 .l {
   fill: none;
   stroke: currentcolor;
@@ -149,6 +149,14 @@ svg {
   stroke: var(--red);
   stroke-width: 3;
   stroke-linecap: round;
+}
+
+.pen {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .road {
@@ -197,6 +205,18 @@ svg {
 .solid .f,
 .solid .w {
   fill: none;
+}
+
+/* Leads to an ER. */
+.act.er,
+.er li .act {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.er li .act.solid {
+  background: var(--red);
+  color: var(--white);
 }
 
 .solid .red-line {
