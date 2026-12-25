@@ -1018,7 +1018,7 @@ for (const [width, height] of [
     }
   });
 
-test("the first view comes back when the screen changes, unless the person moved it", async ({
+test("the first view comes back when the screen changes or a card closes, unless the person moved it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 740, height: 360 });
@@ -1042,25 +1042,36 @@ test("the first view comes back when the screen changes, unless the person moved
   await settled(page);
   await expectBoth(page, erPin(page));
   expect(Math.abs((await apart(page, erPin(page))) - now)).toBeLessThan(3);
-  const { left, bottom } = await box(page.locator("#map-free"));
-  await page.mouse.move(left + 60, bottom - 60);
-  await page.mouse.down();
-  await page.mouse.move(left + 200, bottom - 60, { steps: 5 });
-  await page.mouse.up();
   const middle = async () => {
     const [frame, you] = [await box(page.locator("#map-box")), await box(dot(page))];
     return you.left - (frame.left + frame.right) / 2;
   };
-  // It slides on for a while.
-  let before = NaN;
-  await expect(async () => {
-    const last = before;
-    before = await middle();
-    expect(before).toBe(last);
-  }).toPass({ intervals: [200], timeout: 5000 });
+  const drag = async () => {
+    const { left, bottom } = await box(page.locator("#map-free"));
+    await page.mouse.move(left + 60, bottom - 60);
+    await page.mouse.down();
+    await page.mouse.move(left + 200, bottom - 60, { steps: 5 });
+    await page.mouse.up();
+    // It slides on for a while.
+    let before = NaN;
+    await expect(async () => {
+      const last = before;
+      before = await middle();
+      expect(before).toBe(last);
+    }).toPass({ intervals: [200], timeout: 5000 });
+    return before;
+  };
+  const moved = await drag();
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.waitForTimeout(300);
-  expect(Math.abs((await middle()) - before)).toBeLessThan(2);
+  expect(Math.abs((await middle()) - moved)).toBeLessThan(2);
+
+  await chooseRow(page, 0);
+  await expectBoth(page, chosenPin(page));
+  const movedAgain = await drag();
+  await page.getByRole("button", { name: "Close this hospital" }).click();
+  await page.waitForTimeout(700);
+  expect(Math.abs((await middle()) - movedAgain)).toBeLessThan(2);
 });
 
 test("the wheel cannot take the map so far away that all pins are one", async ({ page }) => {
