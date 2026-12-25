@@ -33,6 +33,10 @@ export const isSameTown = (a: TownName, b: TownName) =>
 export const pageOfTown = ({ province, town }: TownName) =>
   pageOfProvince(province) + (town === province ? "" : `${slugOf(town)}/`);
 
+// Nobody has to be told where the cities of Metro Manila are.
+const fullName = ({ province, town }: TownName) =>
+  [town, "Metro Manila"].includes(province) ? town : `${town}, ${province}`;
+
 const isHospital = ({ kind }: Hospital) => kind === "hospital";
 const isKnown = ({ listings }: Hospital) => listings.length > 0;
 const isKnownHospital = (place: Hospital) => isHospital(place) && isKnown(place);
@@ -51,9 +55,9 @@ export const moreNeeded = (places: Hospital[]) =>
       ).length,
   );
 
-export function aboutTown({ town }: TownName, places: Hospital[]): string {
+export function aboutTown(name: TownName, places: Hospital[]): string {
   const known = places.filter(isKnownHospital).length;
-  const all = `We list ${countPlaces(places)} in ${town}.`;
+  const all = `We list ${countPlaces(places)} in ${fullName(name)}.`;
   if (known) return `${all} We know at least one HMO at ${known} of the hospitals.`;
   const hospitals = places.filter(isHospital).length;
   const where = places.some(isKnown)
@@ -65,8 +69,8 @@ export function aboutTown({ town }: TownName, places: Hospital[]): string {
 // As many as search engines show.
 const MOST_NAMED = 3;
 
-export const headingOfTown = ({ town }: TownName, places: Hospital[]) =>
-  `Hospitals in ${town}${places.some(isKnownHospital) ? " and the HMOs they list" : ""}`;
+export const headingOfTown = (name: TownName, places: Hospital[]) =>
+  `Hospitals in ${fullName(name)}${places.some(isKnownHospital) ? " and the HMOs they list" : ""}`;
 
 export const titleOfTown = (name: TownName, places: Hospital[]) =>
   headingOfTown(name, places) + (places.some(isKnownHospital) ? "" : ": levels and phone numbers");
@@ -78,7 +82,7 @@ export function descriptionOfTown(name: TownName, places: Hospital[]): string {
   const hmos = byHmo(known).map(({ hmo }) => hmo.name);
   const others = hmos.length - MOST_NAMED;
   const named = [...hmos.slice(0, MOST_NAMED), ...(others > 0 ? [count(others, "other HMO")] : [])];
-  return `Hospitals in ${name.town} that list ${listed(named)}. We know at least one HMO at ${known.length} of the ${count(hospitals.length, "hospital")}, and say when we checked.`;
+  return `Hospitals in ${fullName(name)} that list ${listed(named)}. We know at least one HMO at ${known.length} of the ${count(hospitals.length, "hospital")}, and say when we checked.`;
 }
 
 // The hospitals that can treat the most come first, and infirmaries last.

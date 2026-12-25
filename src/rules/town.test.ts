@@ -118,6 +118,15 @@ test("the title and description name the town, and promise no HMO that we do not
   expect(descriptionOfTown(PASIG, [place()])).toBe(aboutTown(PASIG, [place()]));
 });
 
+test("names the province too, because two can have a town of one name", () => {
+  const known = [place(["icare"]), place()];
+  const name = { province: "Bulacan", town: "Sta. Maria" };
+  expect(titleOfTown(name, known)).toBe("Hospitals in Sta. Maria, Bulacan and the HMOs they list");
+  expect(descriptionOfTown(name, known)).toMatch(/^Hospitals in Sta. Maria, Bulacan that list /);
+  expect(aboutTown(name, known)).toMatch(/^We list 2 hospitals in Sta. Maria, Bulacan\. /);
+  expect(titleOfTown(DAVAO, known)).toBe("Hospitals in Davao City and the HMOs they list");
+});
+
 test("lists the hospitals of each HMO, the highest level first and infirmaries last", () => {
   const [small, low, high, none] = [
     place(["icare"], infirmary),
