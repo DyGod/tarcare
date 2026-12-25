@@ -83,6 +83,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - `drawer.ts` alone says how the drawer over the map stands. It works before the map has loaded.
 - The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, once the map opens: after a tap, or a link that asks for it.
 - Saved data can be missing or old. The page still works without it.
+- `src/browser/home.ts` runs in `/` and `/er/`. The path of a step says which of them it is, and also gives the tab its title and canonical address. A step that needs the first screen of the other page loads that page.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 
 **Speed**
