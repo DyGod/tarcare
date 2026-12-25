@@ -13,6 +13,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped. It fills the window, and everything else lies on it. On a phone, the list is a drawer that a tap or a drag pulls up over the map. With room, it is a column on the left. Its pins have the numbers of the list, and the nearest ER is a red square. A tap on a pin or a row shows that hospital on a card, with its number. The nearest ER stays in view all the time.
 7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages. Directions and Call come first, because people send each other this page, and Share sends its short link. Someone who already allows their location also sees how far it is, in a straight line.
+8. A page for some towns: which of its hospitals list which HMO, on one page, and the nearest ERs just outside it. It works without JavaScript.
 
 When a request fails, the page shows the last results saved on the phone, with when they were saved and what they are for, and a link that searches Google Maps for hospitals nearby. The site itself opens without a signal after a first visit.
 
@@ -22,7 +23,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 - The nearest ER is always a Level 1 to 3 hospital, however far it is.
 - The server uses a location to answer one request. It does not store or log it.
 - Nobody can pay for a higher position.
-- There is one page for each hospital, and none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
+- There is one page for each hospital, and one for each town where we know enough. See [Town pages](#town-pages). There is none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
 
 ## How it is built
 
@@ -58,12 +59,14 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 13  | Send the page of a hospital, with Directions on top                                    | Done  |
 | 14  | See on a picture of the map where a hospital is                                        | Owner |
 | 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
-| 16  | Find which hospitals in one town list an HMO, on one page                              |       |
+| 16  | Find which hospitals in one town list an HMO, on one page                              | Owner |
 | 17  | Read the page for the nearest ER in Filipino                                           |       |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
 | 19  | Use the site at its own address                                                        | Owner |
 
 Step 14 is built. The owner looks at 3 pictures, and once they approve the look, `pnpm pictures` draws the rest.
+
+Step 16 is built, and no town has its page yet. Once the owner confirms the list of towns, [one command](#town-pages) adds them.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
@@ -83,7 +86,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 - Every place has a page, also one that is not on the map yet. That page says so, and offers a search on Google Maps in place of directions. A place whose position nobody has checked gets directions, and the page says that nobody checked it.
 - Under the buttons, a picture of the map shows where the place is, with the names of the towns around it. It leads to directions too. Only a place whose position is checked has one, because a pin looks certain. `src/browser/drawn-map.ts` and the pictures share their colours and layers, in `src/rules/map-layers.ts`. [tools/pictures/README.md](../tools/pictures/README.md) says how to draw them. They are not in Git, and a build without them has pages without a picture.
 - The name of a picture has a hash of the position and the look it was drawn from. So a page never shows an old one, and phones can keep it for a year. The service worker keeps none.
-- `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO.
+- `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO, except that of a city in no province that also has a [town page](#town-pages).
 - `src/browser/hospital.ts` does two things on the page of a place: Share and the distance. Share opens the share menu of the phone with the short link. Without such a menu it copies the link, and when that fails too, it shows the link. The distance has its room from the start and stays empty when we may not look, so nothing moves.
 - `src/data/` reads `data/` and the file of listings that `LISTINGS` names. Without `LISTINGS` that is the made-up sample.
 
@@ -91,11 +94,27 @@ The pages change only with a deploy, so publishing from the admin leaves them be
 
 - the sample
 - without the picture of a checked place, as its position and our look are now
-- not what the listings and `data/` say now, down to a street
+- not what the listings and `data/` say now, down to a street and the list of town pages
+- with the made-up list of town pages
 - other code than what is here now, in the commit or not yet in one
 - not the data of the database
 
 To go back to an older version, check out its commit and run `pnpm deploy:dev`. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.
+
+## Town pages
+
+A town gets a page when at least 3 of its Level 1 to 3 hospitals list an HMO that we know of. A listing from an HMO's own list does not count, because we may have to take it off. The page then stays, also when listings go later, so that its address keeps working. To add towns, with the real listings in `admin/`:
+
+```sh
+pnpm town "Quezon City" "San Jose, Batangas"
+```
+
+- It checks each town against the file that `LISTINGS` names, or else the real one, and writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
+- The build does not check the rule again, because it cannot tell a town that lost listings from one that never had them. Each line has a seal that only `pnpm town` writes. A line that is typed or changed by hand has a wrong one, and then every build and `pnpm check` stop. Never delete a line, because people and search engines keep its address.
+- `/hospitals/metro-manila/quezon-city/` is the page of a town, and `#icare` its part for one HMO. A city that is in no province, such as Davao City, keeps the address that it has as a province, and that page then has all of this. `src/components/Town.astro` is the page of both.
+- The page never counts an infirmary as a hospital, and has no part for an HMO that no place there lists. It says that we do not know about a missing HMO.
+- The nearest ERs outside the town are measured from the point that the search uses for its name.
+- `pnpm check` and `pnpm e2e` use a made-up list from `tools/towns/made-up.ts`, which `TOWNS` names. One town in it has no listings, as if they went later. A build with it cannot be deployed.
 
 ## On Google and in a chat
 
@@ -105,7 +124,7 @@ To go back to an older version, check out its commit and run `pnpm deploy:dev`. 
 - The tags always name tarcare.com, as the canonical address does, also at dev.tarcare.com. So until tarcare.com has the site, a chat app finds no picture, also for a link to dev.
 - `src/pages/index.astro` tells search engines the name of the site. They read it only on the start.
 - The data of a hospital has its point on the map only when its page shows the picture of the map.
-- The sitemap gives a day only for a page with listings: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+- The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
 
 ## Turnstile
 
@@ -132,6 +151,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 | `/h/652`                                 | Sends to `/hospitals/652/`                                           |
 | `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
 | `/report/#at=652`                        | The form, for hospital 652                                           |
+| `/hospitals/metro-manila/quezon-city/`   | A town, when it has a page. `#icare` goes to one HMO                 |
 
 - `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
 - `/` and `/er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of both. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
@@ -144,7 +164,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, `/er/`, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals and the short links, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
+`src/offline/on.ts` is the service worker. It keeps the start, `/er/`, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals and towns and the short links, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
 
 To switch it off for everyone:
 

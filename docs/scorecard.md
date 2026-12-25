@@ -52,7 +52,7 @@ axe cannot find every problem, so a clean scan alone earns only 8 of the 25.
 
 - Structured data only says what the page itself shows.
 - Each hospital has one page. It names the HMOs it lists, with the source and the date checked for each.
-- We do not make a page for every HMO and city pair. Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) name near-identical pages for each city as doorway abuse.
+- Some towns have a page with all their hospitals and HMOs. We do not make a page for every HMO and city pair. Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) name near-identical pages for each city as doorway abuse.
 - A Lighthouse SEO score of 100 is not enough. It does not notice that a page is empty without JavaScript.
 
 ## Easy to use: 20 points
