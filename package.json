@@ -19,6 +19,7 @@
     "places": "node tools/places/build.ts",
     "spots": "node tools/places/spots.ts",
     "pictures": "node tools/pictures/draw.ts",
+    "looks": "node tools/looks/draw.ts",
     "prepare": "husky",
     "dev": "pnpm build && pnpm db:local && wrangler dev",
     "build": "astro build",
