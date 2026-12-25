@@ -5,19 +5,19 @@ import Icon from "../../components/Icon.astro";
 import Layout from "../../components/Layout.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
+import { hashOf } from "../../rules/address.ts";
 import { hmoOf } from "../../rules/hmos.ts";
 import {
   dataOf,
   descriptionOf,
   kindOf,
   labelsOf,
-  linkTo,
   mapSearchFor,
   sourceOf,
   titleOf,
 } from "../../rules/hospital.ts";
 import { formatDay } from "../../rules/listings.ts";
-import { slugOf } from "../../rules/province.ts";
+import { slugOf } from "../../rules/words.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {
@@ -32,8 +32,8 @@ const { hospital, label } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
 const provincePage = `/hospitals/${slugOf(province)}/`;
 const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
-// What the start and the form for reports take over. See src/browser/linked.ts.
-const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
+// What the form for reports takes over. See src/browser/linked.ts.
+const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
 <Layout title={titleOf(hospital, label)} description={descriptionOf(hospital)} wide>
@@ -79,12 +79,12 @@ const spot = JSON.stringify({ place: id, name, area, kind: "hospital", ...at });
       <p class="links">
         {
           at ? (
-            <a class="tap" href={`/${linkTo(id)}`}>Find other hospitals near here</a>
+            <a class="tap" href={`/${hashOf({ near: String(id), others: true })}`}>Find other hospitals near here</a>
           ) : (
             <a class="tap" href={provincePage}>See other hospitals in {province}</a>
           )
         }
-        <a class="tap" href={`/report/${linkTo(id)}`}>Report a change</a>
+        <a class="tap" href={`/report/${hashOf({ at: id })}`}>Report a change</a>
       </p>
     </div>
     <section class="card">

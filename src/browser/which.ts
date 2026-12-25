@@ -3,6 +3,7 @@ import { find } from "./page.ts";
 import { openSheet, prepareSheet } from "./sheet.ts";
 
 const sheet = find("#which", HTMLDialogElement);
+const note = find("#which-note", HTMLElement);
 const others = find("#which-other", HTMLSelectElement);
 const use = find("#which-use", HTMLButtonElement);
 
@@ -13,6 +14,11 @@ export function openHmos() {
   others.value = "";
   use.hidden = true;
   openSheet(sheet);
+}
+
+export function noteHmos(text: string) {
+  note.textContent = text;
+  note.hidden = !text;
 }
 
 export const closeHmos = () => {

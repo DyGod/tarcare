@@ -4,7 +4,11 @@ import { findNearby, type FoundNearby, type Place } from "./nearby.ts";
 
 const at = { lat: 14.56051, lon: 121.07652 };
 const now = new Date("2026-12-22T13:40:00Z");
-const cubao = { name: "Cubao", area: "Quezon City, Metro Manila", kind: "place", ...at } as const;
+const cubao = {
+  ...{ name: "Cubao", area: "Quezon City, Metro Manila", slug: "cubao,quezon-city" },
+  kind: "place",
+  ...at,
+} as const;
 const place = (id: number, north: number): Place => ({
   id,
   name: `Place ${id}`,
@@ -24,7 +28,7 @@ test("what is saved comes back, with the nearest ER, what it was for and when", 
   expect(last).toMatchObject({
     at: "2026-12-22T13:40:00.000Z",
     hmo: "maxicare",
-    spot: { name: "Cubao", area: "Quezon City, Metro Manila" },
+    spot: { name: "Cubao", area: "Quezon City, Metro Manila", slug: "cubao,quezon-city" },
     answer: { er: { id: 1 }, places: [{ id: 2 }, { id: 3 }] },
   });
 });
@@ -58,6 +62,7 @@ test.each([
   { ...good, spot: null },
   { ...good, spot: "there" },
   { ...good, spot: { name: "Cubao" } },
+  { ...good, spot: { name: "Cubao", area: "Quezon City" } },
   { ...good, spot: "here" },
   { ...good, answer: null },
   { ...good, answer: { ...answer, er: null } },
@@ -71,7 +76,9 @@ test("an answer is only for the HMO and the place it was asked for", () => {
   expect(isAnswerTo(good, "maxicare", cubao)).toBe(true);
   expect(isAnswerTo(good, "philcare", cubao)).toBe(false);
   expect(isAnswerTo(good, "maxicare", "here")).toBe(false);
-  expect(isAnswerTo(good, "maxicare", { ...cubao, area: "Cavite" })).toBe(false);
+  expect(isAnswerTo(good, "maxicare", { ...cubao, slug: "cubao,cavite", area: "Cavite" })).toBe(
+    false,
+  );
   expect(isAnswerTo(toLast("maxicare", "here", at, answer, now), "maxicare", cubao)).toBe(false);
 });
 
@@ -96,6 +103,13 @@ test("what was typed without a signal is compared by name", () => {
   expect(isAnswerTo(good, "maxicare", { typed: "davao" })).toBe(false);
   expect(isAnswerTo(good, "philcare", { typed: "cubao" })).toBe(false);
   expect(isAnswerTo(toLast(null, "here", at, answer, now), null, { typed: "cubao" })).toBe(false);
+});
+
+test("what a link asks for is compared by what the address calls it", () => {
+  const link = { typed: "Cubao, Quezon City", slug: "cubao,quezon-city" };
+  expect(isAnswerTo(good, "maxicare", link)).toBe(true);
+  expect(isAnswerTo(good, "maxicare", { typed: "Cubao", slug: "cubao,carmen" })).toBe(false);
+  expect(isAnswerTo(good, "maxicare", { ...link, others: true })).toBe(false);
 });
 
 test("says when it was saved, in Manila", () => {

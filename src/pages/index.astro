@@ -110,6 +110,10 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           </p>
           <button type="button" class="act" id="offer-last">Show the last results</button>
         </div>
+        <div class="notice" id="linked" hidden>
+          <p id="linked-text" role="status"></p>
+          <button type="button" class="act" id="use-saved"></button>
+        </div>
         <button type="button" class="pick" id="my-hmo" aria-haspopup="dialog">
           <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
           <span><small>My HMO</small> <b>Choose</b></span>
@@ -192,6 +196,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
   <Fragment slot="after">
     <HmoCards />
     <Sheet id="which" title="Which HMO?">
+      <p class="note" id="which-note" role="status" hidden></p>
       <ul class="names">
         {
           HMOS.filter(({ main }) => main).map(({ id, name }) => (

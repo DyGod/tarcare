@@ -21,7 +21,7 @@ const SPELLED_OUT: Record<string, string> = {
 };
 
 // The words as written, without accents, case or signs.
-export const writtenWords = (name: string) =>
+const writtenWords = (name: string) =>
   name
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -35,3 +35,12 @@ export const writtenWords = (name: string) =>
 export const spellOut = (word: string) => SPELLED_OUT[word] ?? word;
 
 export const words = (name: string) => writtenWords(name).map(spellOut);
+
+// "U.P." is typed as "UP", and "Ⅱ" as "II".
+const typeable = (text: string) =>
+  text.normalize("NFKC").replace(/(?<!\p{L})(\p{L})\.(?=\p{L}(?!\p{L}))/gu, "$1");
+
+export const typedWords = (text: string) => writtenWords(typeable(text));
+
+// How an address writes a name: "Parañaque City" is "paranaque-city".
+export const slugOf = (name: string) => typedWords(name).join("-").toLowerCase();

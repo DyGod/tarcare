@@ -35,21 +35,31 @@ import Layout from "../components/Layout.astro";
       <h2>Your location</h2>
       <p>
         We use your location once to find hospitals. We do not store it. The same goes for a place
-        you type. Your browser remembers the place you chose until you close the tab, so that you
-        can refresh or go back.
+        you type.
+      </p>
+      <h2>The address of your results</h2>
+      <p>
+        The address of a page with results has the HMO and the place in it, so that you can save it or
+        send it to someone. For your location it only says "here", and never where you are.
+      </p>
+      <p>
+        Your browser does not send that part of an address to any site. It keeps it in its history,
+        also after you close the tab, so other people who use this phone can find it there. You can
+        clear the history in your browser.
       </p>
       <h2>The map</h2>
       <p>
-        The map comes from OpenFreeMap, and only after you tap "Show map". OpenFreeMap then sees which
-        area you look at, which starts around you or the place you typed. It also gets your IP address,
-        as every site you open does. It does not get your exact location or your HMO.
+        The map comes from OpenFreeMap, and only after you tap "Show map" or open a link to results on
+        the map. OpenFreeMap then sees which area you look at, which starts around you or the place of
+        your results. It also gets your IP address, as every site you open does. It does not get your
+        exact location or your HMO.
       </p>
       <h2>What stays on this phone</h2>
       <ul class="points">
         <li>The HMO you pick, so that you do not have to pick it again.</li>
         <li>
           Your last results, for when you have no signal. They come with the time, the HMO, and the name
-          of the place you typed or "my location". For "my location", they show your area to about a
+          of the place or "my location". For "my location", they show your area to about a
           kilometre. The nearest ER in them can narrow that further, in a few places by a lot. Your exact
           location is not in them.
         </li>

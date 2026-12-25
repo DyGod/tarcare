@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import type { MappedPlace } from "../../src/rules/listed.ts";
 import { readableName } from "../../src/rules/names.ts";
 import { areaOf } from "../../src/rules/province.ts";
+import { isSlug, numberIn } from "../../src/rules/address.ts";
 import { spotKeys, TIER, type Spot, type Tier } from "../../src/rules/spots.ts";
-import { words } from "../../src/rules/words.ts";
+import { slugOf, words } from "../../src/rules/words.ts";
 import { CALLED } from "./called.ts";
 import { readData, sql } from "./listed.ts";
 
@@ -16,14 +17,14 @@ type SavedSpot = [
   ...others: string[],
 ];
 
-interface Row extends Spot {
+interface Row extends Omit<Spot, "slug"> {
   // Its row in the database. They are in order of importance.
   id: number;
   place: number | null;
   tier: Tier;
   names: string[];
 }
-type SpotRow = Row & { areas: string[] };
+type SpotRow = Row & { areas: string[]; slug: string };
 
 // Every name a spot goes by. "Las Piñas" is also typed as "laspinas".
 function allNames({ name, area, tier, names }: Row): string[] {
@@ -55,6 +56,44 @@ function areaNames(rows: Row[]): (area: string) => string[] {
     // People add the word to tell "Quezon Province" from Quezon City.
     return area.endsWith("Metro Manila") ? all : [...all, "Province"];
   };
+}
+
+// From the shortest slug that says enough to the one that says all we know. Only a city or a town goes by
+// its name alone, and then without "City", as people say it.
+function waysToCall({ name, area, tier }: Row): string[] {
+  const own = slugOf(name);
+  const [town = "", ...wider] = area.split(", ").map(slugOf);
+  const alone = tier <= TIER.town ? [own.replace(/-city$/, ""), own] : [];
+  return [...new Set([...alone, `${own},${town}`, [own, town, ...wider].join(",")])];
+}
+
+// The slug of each spot by its row. When two could have the same one, neither gets it: a link that was
+// typed with it then asks which one is meant.
+function slugsOf(rows: Row[]): Map<number, string> {
+  const slugs = new Map<number, string>();
+  const isBig = ({ tier }: Row) => tier <= TIER.town;
+  // A barangay never makes the slug of a city longer.
+  for (const some of [rows.filter(isBig), rows.filter((row) => !isBig(row))]) {
+    const taken = new Set(slugs.values());
+    const all = some.map((row) => ({ id: row.id, ways: waysToCall(row) }));
+    const same = Map.groupBy(
+      all.flatMap(({ ways }) => ways),
+      (slug) => slug,
+    );
+    // Digits alone are the number of a hospital, and "here" is the person.
+    const isFree = (slug: string) =>
+      same.get(slug)?.length === 1 && !taken.has(slug) && isSlug(slug) && numberIn(slug) === null;
+    // The map can have the same name twice in one town, as "Banga I" and "Banga Ⅰ".
+    const twins = new Map<string, number>();
+    for (const { id, ways } of all) {
+      const free = ways.find(isFree);
+      const longest = ways.at(-1) ?? "";
+      const count = (twins.get(longest) ?? 0) + 1;
+      if (!free) twins.set(longest, count);
+      slugs.set(id, free ?? `${longest},${count}`);
+    }
+  }
+  return slugs;
 }
 
 // More than any number a place has.
@@ -98,16 +137,22 @@ export function spotRows(places: MappedPlace[]): SpotRow[] {
     .map((row) => ({ ...row, names: allNames(row) }))
     .sort((a, b) => a.id - b.id);
   const areas = areaNames(rows);
-  return rows.map((row) => ({ ...row, areas: areas(row.area) }));
+  const slugs = slugsOf(spots);
+  return rows.map((row) => ({
+    ...row,
+    areas: areas(row.area),
+    slug: slugs.get(row.id) ?? String(row.place),
+  }));
 }
 
-const COLUMNS = "rowid keys area_keys name area tier kind place lat lon".split(" ");
-const cells = ({ id, names, areas, name, area, tier, kind, place, lat, lon }: SpotRow) => [
+const COLUMNS = "rowid keys area_keys name area slug tier kind place lat lon".split(" ");
+const cells = ({ id, names, areas, name, area, slug, tier, kind, place, lat, lon }: SpotRow) => [
   id,
   spotKeys(names),
   spotKeys(areas),
   name,
   area,
+  slug,
   tier,
   kind,
   place,
@@ -138,7 +183,7 @@ export function mapSpots(): { version: string; fill: string } {
   const fill = [
     "DROP TABLE IF EXISTS spots;",
     `CREATE VIRTUAL TABLE spots USING fts5(
-  keys, area_keys, name UNINDEXED, area UNINDEXED, tier UNINDEXED, kind,
+  keys, area_keys, name UNINDEXED, area UNINDEXED, slug UNINDEXED, tier UNINDEXED, kind,
   place UNINDEXED, lat UNINDEXED, lon UNINDEXED,
   detail = column, columnsize = 0
 );`,

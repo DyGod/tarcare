@@ -53,9 +53,17 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 8   | Still get help when the signal drops                                                   | Done  |
 | 9   | Open the map                                                                           | Done  |
 | 10  | Find a hospital's own page from a search engine, with the HMOs it lists                | Done  |
-| 11  | Use the site at its own address                                                        | Owner |
+| 11  | Save or send the address of any results, and open the same again                       | Done  |
+| 12  | Open `/er/`, and see the nearest ER after one tap                                      |       |
+| 13  | Send the page of a hospital, with Directions on top                                    |       |
+| 14  | See on a picture of the map where a hospital is                                        |       |
+| 15  | See our name and a picture with a link, on Google and in a chat                        |       |
+| 16  | Find which hospitals in one town list an HMO, on one page                              |       |
+| 17  | Read the page for the nearest ER in Filipino                                           |       |
+| 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
+| 19  | Use the site at its own address                                                        | Owner |
 
-Update the state in the pull request that changes it. Steps 3 to 10 can be built without the owner. Step 6 comes after 7, because the admin reads reports.
+Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
 ## Before launch
 
@@ -92,9 +100,30 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
 4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env dev`. With the secret and no site key, every report is refused.
 
+## Addresses
+
+| Address                                  | Opens                                                                |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `/#hmo=icare&near=here`                  | Results near the person                                              |
+| `/#hmo=icare&near=pasig`                 | Results near a city or town                                          |
+| `/#hmo=icare&near=san-fernando,pampanga` | The same, for a name that several share                              |
+| `/#hmo=icare&near=cubao,quezon-city`     | Results near a smaller place                                         |
+| `/#hmo=icare&near=652`                   | Results near hospital 652. `&others=1` leaves that one out           |
+| `/#hmo=icare&near=pasig&map=1&at=652`    | The same results on the map, with hospital 652 chosen                |
+| `/#near=here&er=1`                       | Only the nearest ER, until `/er/` is there. Also takes a place       |
+| `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
+| `/report/#at=652`                        | The form, for hospital 652                                           |
+
+- `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
+- A name that several spots share opens the sheet to pick one. An HMO or a place that we do not know stays empty, and the page says so. It is never turned into another one. The start never shows the words of a link as the name of a place.
+- What comes after a `?` does reach the server. Only people type that, and none of our links has it. The page changes it to a `#` at once.
+- The HMO of a link is used, but does not become the one someone picked. Only the last results name it. Someone who picked another one can take that with one tap.
+- A link never makes the browser ask for the location. The start then shows what the link says, and one tap goes on.
+- A link that is opened, or an address that is changed by hand, is a new visit. The start comes before it, so that Back leads there.
+
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`).
+`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
 
 To switch it off for everyone:
 

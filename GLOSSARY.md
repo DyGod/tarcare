@@ -8,6 +8,10 @@ _Avoid_: Facility, provider, clinic
 Somewhere a person can type instead of sharing their location: a city, town, barangay, hospital or landmark. On screen we say "place", as people do.
 _Avoid_: Address, point of interest
 
+**Slug**:
+What an address calls a spot, such as "pasig" or "cubao,quezon-city". No two spots have the same one. That of a hospital is its number.
+_Avoid_: Id, code
+
 **Hospital**:
 A place that PhilHealth lists as Level 1, 2 or 3.
 

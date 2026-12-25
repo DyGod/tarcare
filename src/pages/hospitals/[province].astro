@@ -4,7 +4,8 @@ import Layout from "../../components/Layout.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { aboutProvince, pageOf } from "../../rules/hospital.ts";
 import { kindLabel } from "../../rules/nearby.ts";
-import { AROUND, slugOf } from "../../rules/province.ts";
+import { AROUND } from "../../rules/province.ts";
+import { slugOf } from "../../rules/words.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {

@@ -8,6 +8,7 @@ import {
   startTitle,
   useMyLocation,
   watchAddresses,
+  watchRequests,
 } from "./page.ts";
 
 const box = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
@@ -134,12 +135,16 @@ test("back closes the sheet, and a refresh keeps it", async ({ page }) => {
   await expect(startTitle(page)).toBeFocused();
 });
 
-test("never puts what was typed or chosen in an address", async ({ page }) => {
+test("never puts what was typed or chosen in the address of a request, or a position in any", async ({
+  page,
+}) => {
   const addresses = watchAddresses(page);
+  const requests = watchRequests(page);
   await type(page, "cubao");
   await spots(page).first().click();
   await expect(near(page, "Cubao")).toBeVisible();
-  expect((await addresses()).filter((one) => /cubao|14\.62158|121\.05011/i.test(one))).toEqual([]);
+  expect(requests.filter((one) => /cubao/i.test(one))).toEqual([]);
+  expect((await addresses()).filter((one) => /14\.62158|121\.05011/.test(one))).toEqual([]);
 });
 
 for (const city of ["Iloilo City", "Dumaguete"])

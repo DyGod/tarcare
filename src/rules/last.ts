@@ -11,8 +11,9 @@ import {
 import type { Spot } from "./spots.ts";
 import { words } from "./words.ts";
 
-// A place someone typed, by name, or "here" for the position of their phone.
-export type Named = Pick<Spot, "name" | "area" | "others"> | "here";
+// A place someone typed, by name, or "here" for the position of their phone. With `others`, they came
+// from the page of this hospital, so they want others and not this one again.
+export type Named = (Pick<Spot, "name" | "area" | "slug"> & { others?: true }) | "here";
 
 // The last answer, kept on the phone for when there is no signal.
 export interface Last {
@@ -61,7 +62,12 @@ export function toLast(
     hmo,
     spot: isHere
       ? spot
-      : { name: spot.name, area: spot.area, ...(spot.others && { others: true }) },
+      : {
+          name: spot.name,
+          area: spot.area,
+          slug: spot.slug,
+          ...(spot.others && { others: true }),
+        },
     answer: {
       covered: true,
       places: !hmo ? [] : isHere ? again() : places,
@@ -71,9 +77,12 @@ export function toLast(
   };
 }
 
-const isNamed = (value: unknown): value is Named =>
+export const isNamed = (value: unknown): value is Named =>
   value === "here" ||
-  (isObject(value) && typeof value.name === "string" && typeof value.area === "string");
+  (isObject(value) &&
+    typeof value.name === "string" &&
+    typeof value.area === "string" &&
+    typeof value.slug === "string");
 
 const isDated = ({ checked }: NearbyPlace) => checked === null || isDay(checked);
 
@@ -93,17 +102,18 @@ export function readLast(value: unknown): Last | null {
   return { at, hmo, spot, answer };
 }
 
-// What someone asked for. Without a signal we only know what they typed, and not which place.
-export type AskedSpot = Named | { typed: string };
+// What someone asked for. Without a signal we only know what they typed, or what a link says, and not
+// which place that is.
+export type AskedSpot = Named | { typed: string; slug?: string; others?: true | undefined };
 
 export function isAnswerTo(last: Last, hmo: string | null, spot: AskedSpot): boolean {
   // Whatever the HMO, each answer has the nearest ER.
   if (hmo !== null && hmo !== last.hmo) return false;
   if (spot === "here" || last.spot === "here") return spot === last.spot;
   // The hospital itself is missing from the answer that was for others.
-  if (last.spot.others !== ("others" in spot ? spot.others : undefined)) return false;
-  if ("typed" in spot) return words(spot.typed).join() === words(last.spot.name).join();
-  return spot.name === last.spot.name && spot.area === last.spot.area;
+  if (last.spot.others !== spot.others) return false;
+  if (spot.slug !== undefined) return spot.slug === last.spot.slug;
+  return "typed" in spot && words(spot.typed).join() === words(last.spot.name).join();
 }
 
 export function formatSaved(at: string, now: Date): string {

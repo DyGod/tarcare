@@ -5,8 +5,6 @@ import {
   descriptionOf,
   hospitalFrom,
   labelsOf,
-  linkedIn,
-  linkTo,
   pageOf,
   sourceOf,
   titleOf,
@@ -69,19 +67,6 @@ test("has a point only when there is one, and says when nobody checked it", () =
   expect(from(missing)).toMatchObject({ at: null, isSure: false });
   // A place that is not on the map must never get directions to an old point.
   expect(from({ position: "missing" }).at).toBeNull();
-});
-
-test("a link names a hospital by number, and nothing else gets through", () => {
-  expect(linkedIn(linkTo(652))).toBe(652);
-  for (const odd of [
-    "",
-    "#hospital-",
-    "#hospital-0",
-    "#hospital-../terms",
-    "#hospital-1e9",
-    "#from-card",
-  ])
-    expect(linkedIn(odd)).toBeNull();
 });
 
 test("says where each kind of listing came from", () => {
