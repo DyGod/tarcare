@@ -6,14 +6,15 @@ import { DatabaseSync } from "node:sqlite";
 import { expect, test, vi } from "vitest";
 import { listings } from "../../src/data/hospitals.ts";
 import { everyPlace } from "../../src/data/places.ts";
+import { TOWN_LIST, withPlaces } from "../../src/data/towns.ts";
 import { sql } from "../database/listed.ts";
 import { markOf } from "../database/tables.ts";
-import { builtFrom, codeIn, markOfPages, tablesWith, whyNot } from "./data.ts";
+import { builtFrom, codeIn, isMadeUp, markOfPages, tablesWith, whyNot } from "./data.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 
 const pictures = { madeUp: false, missing: [] };
-const built = { ...builtFrom(listings), sample: false, pictures };
+const built = { ...builtFrom(listings, TOWN_LIST), sample: false, pictures, townList: TOWN_LIST };
 const same = () => built;
 
 test("the made-up listings are refused before anyone looks at anything else", () => {
@@ -35,6 +36,14 @@ test("a checked place without its picture of now, or with a made-up one, is refu
     /2 checked places .*\/hospitals\/607\/.*`pnpm pictures`/,
   );
   expect(why({ madeUp: true })).toContain("made-up pictures");
+  expect(look).not.toHaveBeenCalled();
+});
+
+test("pages with another list of town pages than the one in this repo are refused", () => {
+  const look = vi.fn(() => built.mark);
+  expect(whyNot({ ...built, townList: ".cache/made-up-towns.json" }, same, look)).toContain(
+    "made-up list of town pages",
+  );
   expect(look).not.toHaveBeenCalled();
 });
 
@@ -95,19 +104,27 @@ test("the mark of the pages changes with all they show, also what is not in the 
     places.map((place) => (place.number === number ? { ...place, ...how } : place));
   const unmapped = places.find(({ lat }) => lat === null)?.number ?? 0;
   const likely = places.find(({ position }) => position === "check")?.number ?? 0;
+  const town = withPlaces({ province: "Metro Manila", town: "Quezon City" });
+  const moved = { ...town, center: { lat: 14.6, lon: 121 } };
   const marks = [
-    markOfPages(places, listings),
-    markOfPages(change(1, { street: "ANOTHER STREET" }), listings),
-    markOfPages(change(likely, { position: "sure" }), listings),
-    markOfPages(change(unmapped, { name: "ANOTHER NAME" }), listings),
-    markOfPages(change(unmapped, { phone: "0917 000 0000" }), listings),
-    markOfPages(places, [
-      ...listings,
-      { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
-    ]),
+    markOfPages(places, listings, []),
+    markOfPages(places, listings, [town]),
+    markOfPages(places, listings, [moved]),
+    markOfPages(change(1, { street: "ANOTHER STREET" }), listings, []),
+    markOfPages(change(likely, { position: "sure" }), listings, []),
+    markOfPages(change(unmapped, { name: "ANOTHER NAME" }), listings, []),
+    markOfPages(change(unmapped, { phone: "0917 000 0000" }), listings, []),
+    markOfPages(
+      places,
+      [
+        ...listings,
+        { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
+      ],
+      [],
+    ),
   ];
   expect(new Set(marks).size).toBe(marks.length);
-  expect(markOfPages(everyPlace(), listings)).toBe(marks[0]);
+  expect(markOfPages(everyPlace(), listings, [])).toBe(marks[0]);
 });
 
 test("a database that was filled from the same files has the same mark, until a row changes", () => {
@@ -135,7 +152,7 @@ test("a database that was filled from the same files has the same mark, until a 
 });
 
 // With real pages it would go on to read the database.
-test.skipIf(!builtFrom(listings).sample)(
+test.skipIf(!isMadeUp(listings))(
   "wrangler refuses to deploy the sample to dev or live",
   () => {
     for (const site of [["--env", "dev"], []]) {

@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { listingsIn } from "../../src/data/hospitals.ts";
+import { TOWN_LIST } from "../../src/data/towns.ts";
 import { markOf } from "../database/tables.ts";
 import { BUILT_FROM, builtFrom, tablesWith, whyNot, type BuiltFrom } from "./data.ts";
 
@@ -36,7 +37,7 @@ if (!["dev", "types"].includes(process.env.WRANGLER_COMMAND ?? "")) {
   const problem = existsSync(file)
     ? whyNot(
         JSON.parse(readFileSync(file, "utf8")) as BuiltFrom,
-        () => builtFrom(realListings()),
+        () => builtFrom(realListings(), TOWN_LIST),
         markInDatabase,
       )
     : "Nothing is built. Run `pnpm deploy:dev`.";
