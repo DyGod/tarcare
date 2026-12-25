@@ -172,6 +172,17 @@ test("the sitemap has every public page, and search engines are told where it is
   expect(read("_headers")).toContain("https://dev.tarcare.com/*\n  X-Robots-Tag: noindex\n");
 });
 
+test("each short link leads to a page that is there", () => {
+  const rules = read("_redirects")
+    .trim()
+    .split("\n")
+    .filter((line) => !line.startsWith("#"))
+    .map((line) => line.split(" "));
+  expect(rules.map(([from]) => from)).toEqual(["/map", "/map/", "/h/:place", "/h/:place/"]);
+  for (const [, to = ""] of rules)
+    for (const { id } of hospitals) open(new URL(to.replace(":place", String(id)), SITE).pathname);
+});
+
 test("the data for search engines says only what the page shows", () => {
   for (const place of hospitals) {
     const { data, text } = open(pageOf(place.id));
