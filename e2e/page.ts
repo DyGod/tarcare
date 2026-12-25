@@ -69,8 +69,41 @@ export const near = (page: Page, place: string) =>
 export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
 
-export const erTitle = (page: Page) =>
-  page.getByRole("heading", { name: "Find the nearest ER", exact: true });
+// The page for the nearest ER in each language, with the words that the tests look for.
+export const ER_PAGES = {
+  en: {
+    path: "/er/",
+    heading: "Find the nearest ER",
+    locate: "Use my location",
+    type: "Type a place",
+    says: [
+      "If a life is at risk, go to the nearest ER first. Do not wait for this site.",
+      "Level 3 hospitals can treat the most, and Level 1 the least.",
+      "An infirmary is smaller and may not have an ER",
+    ],
+    needs: "TarCare needs JavaScript to find hospitals near you.",
+    maps: "Search Google Maps",
+    all: "See all hospitals and the HMOs they list",
+  },
+  fil: {
+    path: "/pinakamalapit-na-er/",
+    heading: "Hanapin ang pinakamalapit na ER",
+    locate: "Gamitin ang lokasyon ko",
+    type: "Mag-type ng lugar",
+    says: [
+      "Kung nasa panganib ang buhay, pumunta agad sa pinakamalapit na ER. Huwag nang hintayin ang site na ito.",
+      "Pinakamarami ang kayang gamutin sa Level 3, at pinakakaunti sa Level 1.",
+      "Mas maliit ang infirmary at baka wala itong ER",
+    ],
+    needs:
+      "Kailangan ng TarCare ng JavaScript para mahanap ang mga ospital na malapit sa inyo. Nasa English ang iba pang bahagi ng TarCare.",
+    maps: "Maghanap sa Google Maps",
+    all: "Tingnan ang lahat ng ospital at ang mga HMO na nasa listahan nila",
+  },
+};
+
+export const erTitle = (page: Page, { heading } = ER_PAGES.en) =>
+  page.getByRole("heading", { name: heading, exact: true });
 
 // Counts how often the page asks where the phone is, for someone who has not said yes or no before.
 export async function countLocating(page: Page) {

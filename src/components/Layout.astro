@@ -14,8 +14,18 @@ interface Props {
   wide?: boolean;
   // For a page that nobody sends to someone.
   noPreview?: boolean;
+  lang?: "en" | "fil";
+  // The path of this page in each language it is there in, for search engines.
+  versions?: Record<string, string>;
 }
-const { title, description, wide = false, noPreview = false } = Astro.props;
+const {
+  title,
+  description,
+  wide = false,
+  noPreview = false,
+  lang = "en",
+  versions = {},
+} = Astro.props;
 const address = new URL(Astro.url.pathname, Astro.site).href;
 // What a chat app shows with a link. tools/looks/draw.ts draws the picture.
 const shown = {
@@ -24,6 +34,8 @@ const shown = {
   "og:url": address,
   "og:type": "website",
   "og:site_name": "TarCare",
+  // Without it, a chat app takes the words for English.
+  ...(lang === "fil" && { "og:locale": "tl_PH" }),
   "og:image": new URL(preview.src, Astro.site).href,
   "og:image:type": "image/png",
   "og:image:width": preview.width,
@@ -33,13 +45,18 @@ const shown = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html {lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={address} />
+    {
+      Object.entries(versions).map(([hreflang, path]) => (
+        <link rel="alternate" {hreflang} href={new URL(path, Astro.site).href} />
+      ))
+    }
     {
       !noPreview && (
         <Fragment>
@@ -57,7 +74,7 @@ const shown = {
     <div class="scene" aria-hidden="true"><Scene /></div>
     <div class:list={["page", { wide }]}>
       <slot />
-      <footer class="small">
+      <footer class="small" lang="en">
         <p>TarCare is not an HMO, a hospital or a government service.</p>
         <p>
           <a class="tap" href="/er/">Nearest ER</a>{" "}

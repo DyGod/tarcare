@@ -4,6 +4,7 @@ import {
   chooseHmo,
   comeBack,
   countLocating,
+  ER_PAGES,
   erTitle,
   expectNothingCutOff,
   expectSound,
@@ -115,6 +116,26 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: s
       await asked(page, "Nearest ER near Pasig");
     },
   ],
+  [
+    "/pinakamalapit-na-er/",
+    (page) => expect(names(page)).toHaveText([PASIG_ER]),
+    "/pinakamalapit-na-er/#near=here",
+  ],
+  ["/pinakamalapit-na-er/#near=here", (page) => asked(page, "Nearest ER near my location")],
+  [
+    "/pinakamalapit-na-er/#near=pasig",
+    async (page) => {
+      await expect(names(page)).toHaveText([PASIG_ER]);
+      await asked(page, "Nearest ER near Pasig");
+    },
+  ],
+  [
+    "/pinakamalapit-na-er/#near=pasig&map=1",
+    async (page) => {
+      await expect(page.locator("#map")).toBeVisible();
+      await asked(page, "Nearest ER near Pasig");
+    },
+  ],
   ...["/map", "/map/"].map((address): (typeof KINDS)[number] => [
     address,
     (page) => expect(page.getByRole("dialog", { name: "Which HMO?" })).toBeVisible(),
@@ -158,7 +179,7 @@ for (const [address, opens, becomes = address] of KINDS)
     await opens(page);
     await expect(page).toHaveURL(becomes);
 
-    if (/^\/(er\/)?#/.test(address))
+    if (/^\/([a-z-]*er\/)?#/.test(address))
       expect(requests.filter((one) => /icare|pasig|san-fernando|cubao|611|560/i.test(one))).toEqual(
         [],
       );
@@ -677,6 +698,105 @@ test("Nearest ER now goes to /er/ without loading a page, and Back leads home", 
   await isEr();
   await page.reload();
   await isEr();
+});
+
+test("the page in Filipino keeps its own path, title and canonical, through Back and refresh", async ({
+  page,
+}) => {
+  await countLocating(page);
+  const { path, locate } = ER_PAGES.fil;
+  await page.goto(path);
+  const isItself = async (hash = "") => {
+    await expect(page).toHaveURL(path + hash);
+    await expect(page).toHaveTitle("Hanapin ang pinakamalapit na ER o ospital: TarCare");
+    await expect(shared(page)).toHaveAttribute("href", `https://tarcare.com${path}`);
+  };
+  const isStart = async () => {
+    await expect(erTitle(page, ER_PAGES.fil)).toBeVisible();
+    await isItself();
+  };
+  const isEr = async (hash = "#near=here") => {
+    await expect(names(page)).toHaveText([PASIG_ER]);
+    await isItself(hash);
+  };
+  await isStart();
+  await page.getByRole("button", { name: locate }).click();
+  await isEr();
+  await page.reload();
+  await isEr();
+  await page.goBack();
+  await isStart();
+  await page.goForward();
+  await isEr();
+  await page.getByRole("button", { name: "Show map" }).click();
+  await isEr("#near=here&map=1");
+  await page.goBack();
+  await isEr();
+  await page.evaluate(() => (location.hash = "#near=baguio"));
+  await asked(page, "Nearest ER near Baguio");
+  await isItself("#near=baguio");
+  await page.goBack();
+  await isStart();
+  await page.reload();
+  await isStart();
+  await page.goBack();
+  await isEr();
+});
+
+test("the ER page leads to itself in the other language, and Back returns", async ({ page }) => {
+  await page.goto("/er/");
+  const toFilipino = page.getByRole("link", { name: "Basahin sa Filipino" });
+  await expect(toFilipino).toHaveAttribute("lang", "fil");
+  await expect(toFilipino).toHaveAttribute("hreflang", "fil");
+  await toFilipino.click();
+  await expect(erTitle(page, ER_PAGES.fil)).toBeVisible();
+  const toEnglish = page.getByRole("link", { name: "Read in English" });
+  await expect(toEnglish).toHaveAttribute("lang", "en");
+  await expect(toEnglish).toHaveAttribute("hreflang", "en");
+  await toEnglish.click();
+  await expect(erTitle(page)).toBeVisible();
+  await page.goBack();
+  await expect(erTitle(page, ER_PAGES.fil)).toBeVisible();
+  await expect(page).toHaveURL(ER_PAGES.fil.path);
+});
+
+// All words on the page, also in a part that shows later, with the language they are said to be in.
+const saidIn = (page: Page, lang: string) =>
+  page.evaluate((wanted) => {
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const found = new Set<string>();
+    while (words.nextNode()) {
+      const { parentElement: around, textContent } = words.currentNode;
+      if (around?.closest("[aria-hidden]")) continue;
+      const text = (textContent ?? "").replace(/\s+/g, " ").trim();
+      if (/\p{L}{2}/u.test(text) && around?.closest<HTMLElement>("[lang]")?.lang === wanted)
+        found.add(text);
+    }
+    return [...found];
+  }, lang);
+
+test("on the page in Filipino, all that is in English says so to a screen reader", async ({
+  page,
+}) => {
+  await countLocating(page);
+  await page.goto("/er/");
+  const english = new Set(await saidIn(page, "en"));
+  await page.goto(ER_PAGES.fil.path);
+  await expect(page.locator("html")).toHaveAttribute("lang", "fil");
+  await expect(page.getByText("Nasa English ang mga resulta")).toBeVisible();
+  const filipino = await saidIn(page, "fil");
+  const same = filipino.filter((text) => english.has(text));
+  expect(same.filter((text) => !/^(TarCare|.* City|Manila|Caloocan|Baguio)$/.test(text))).toEqual(
+    [],
+  );
+  await page.getByRole("button", { name: ER_PAGES.fil.type }).click();
+  await expect(input(page)).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveAttribute("lang", "en");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: ER_PAGES.fil.locate }).click();
+  await expect(near(page, "you")).toBeFocused();
+  // Nothing that the script says stands there as Filipino.
+  expect(await saidIn(page, "fil")).toEqual(filipino);
 });
 
 test("Back from a new visit to /er/ leads to the ER that was found before", async ({ page }) => {

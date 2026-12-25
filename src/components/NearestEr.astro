@@ -1,0 +1,86 @@
+---
+import { ER, ER_VERSIONS, hashOf } from "../rules/address.ts";
+import Finder from "./Finder.astro";
+import Icon from "./Icon.astro";
+
+// The page for the nearest ER, in the language of its words.
+interface Props {
+  lang: "en" | "fil";
+  title: string;
+  description: string;
+  heading: string;
+  risk: string;
+  locate: string;
+  type: string;
+  // What on this page and after it is in another language.
+  mixed?: string;
+  privacy: string;
+  near: string;
+  allPlaces: string;
+  levels: { title: string; about: string; infirmaries: string; limits: string };
+  forHmo: string;
+  withoutScript?: { why: string; maps: string; all: string };
+}
+const { lang, title, description, withoutScript, levels, ...words } = Astro.props;
+const path = Astro.url.pathname;
+
+// In its own words, for whoever cannot read this page.
+const OTHER = {
+  en: { lang: "fil", path: ER_VERSIONS.tl, words: "Basahin sa Filipino" },
+  fil: { lang: "en", path: ER.path, words: "Read in English" },
+};
+const other = OTHER[lang];
+
+// By the slug that an address calls each one.
+const CITIES = [
+  ["quezon-city", "Quezon City"],
+  ["manila", "Manila"],
+  ["caloocan", "Caloocan"],
+  ["cebu", "Cebu City"],
+  ["davao", "Davao City"],
+  ["baguio", "Baguio"],
+] as const;
+---
+
+<Finder {lang} {title} {description} versions={ER_VERSIONS} {withoutScript}>
+  <Fragment slot="header">
+    <h1><a class="brand" href="/">TarCare</a></h1>
+    <a class="tap" href={other.path} lang={other.lang} hreflang={other.lang}>{other.words}</a>
+  </Fragment>
+  <Fragment slot="intro">
+    <h2 id="start-title" tabindex="-1">{words.heading}</h2>
+    <p>{words.risk}</p>
+  </Fragment>
+  <Fragment slot="form">
+    <button type="button" class="act solid er" id="er-now">
+      <Icon name="here" size={34} />{words.locate}
+    </button>
+    <button type="button" class="act" id="my-place" aria-haspopup="dialog">
+      <Icon name="search" size={28} />{words.type}
+    </button>
+    <div class="card">
+      {words.mixed && <p class="small">{words.mixed}</p>}
+      <p class="small">{words.privacy}</p>
+      <div>
+        <p id="cities-near">{words.near}</p>
+        <ul class="cities" aria-labelledby="cities-near">
+          {
+            CITIES.map(([slug, name]) => (
+              <li>
+                <a href={path + hashOf({ near: slug })}>{name}</a>
+              </li>
+            ))
+          }
+          <li><a href="/hospitals/">{words.allPlaces}</a></li>
+        </ul>
+      </div>
+    </div>
+  </Fragment>
+  <div class="card about" slot="more">
+    <h2>{levels.title}</h2>
+    <p>{levels.about}</p>
+    <p>{levels.infirmaries}</p>
+    <p>{levels.limits}</p>
+    <p><a href="/">{words.forHmo}</a></p>
+  </div>
+</Finder>

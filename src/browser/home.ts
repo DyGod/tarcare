@@ -67,6 +67,8 @@ interface Step {
 // The page that this script runs in. Each has its own first screen, and shows the results of both.
 const canonical = find("link[rel=canonical]", HTMLLinkElement);
 const own = new URL(canonical.href).pathname;
+// Where the nearest ER shows. The page for it is there in two languages, and each keeps its own title.
+const erPage = own === HOME.path ? ER : { path: own, title: document.title };
 const isElsewhere = () => location.pathname !== own;
 
 let now: Step = {
@@ -74,7 +76,7 @@ let now: Step = {
   hmo: null,
   linked: false,
   spot: null,
-  er: own === ER.path,
+  er: own !== HOME.path,
   why: "",
   chosen: 0,
   map: false,
@@ -87,7 +89,7 @@ const statusOf = (spot: Step["spot"]) => (isUnnamed(spot) ? spot.status : undefi
 const UNKNOWN_PLACE = "We do not know the place in this link.";
 
 const addressOf = ({ step, hmo, spot, er, map, choice }: Step) => {
-  const { path } = er ? ER : HOME;
+  const { path } = er ? erPage : HOME;
   if (step !== "near" || !spot) return path;
   const near = spot === "here" ? spot : spot.slug;
   const others = spot !== "here" && spot.others === true;
@@ -604,7 +606,7 @@ let typed = "";
 // The results of one page can show in the other. A bookmark takes this title, and the share menu of some
 // phones this address in place of the real one.
 function namePage() {
-  const { path, title } = now.er ? ER : HOME;
+  const { path, title } = now.er ? erPage : HOME;
   document.title = title;
   canonical.href = new URL(path, canonical.href).href;
 }
@@ -822,7 +824,7 @@ addEventListener("popstate", () => {
       {
         step: "start",
         spot: typed ?? now.spot,
-        er: location.pathname === ER.path,
+        er: location.pathname !== HOME.path,
         why: "",
         map: false,
         choice: null,
@@ -864,7 +866,7 @@ function spotIn(near: string | null, others: boolean): Step["spot"] {
 // leads there. When it is what they come from, it is there already.
 async function visit(how: "pushState" | "replaceState") {
   const link = readAddress(location.hash || location.search);
-  const er = own === ER.path;
+  const er = own !== HOME.path;
   const linked = link.hmo !== null && !er;
   const hmo = linked ? (hmoOf(link.hmo)?.id ?? null) : savedHmo();
   const spot = spotIn(link.near, link.others);

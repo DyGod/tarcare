@@ -3,6 +3,18 @@ main {
   flex-direction: column;
 }
 
+/* The name of the site, and the way to the page in another language. */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+header .tap {
+  padding: var(--gap-small);
+}
+
 .perch {
   width: min(12rem, 100%);
   margin: auto auto -2px;
