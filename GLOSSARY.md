@@ -52,5 +52,9 @@ _Avoid_: History, cache
 What a visitor sends to say a listing is new, wrong or out of date.
 _Avoid_: Vote, review
 
+**Total**:
+How many searches or taps there were on one day. It says nothing about a person.
+_Avoid_: Analytics, statistics, event
+
 **Admin**:
 Where reports are approved and listings are published.

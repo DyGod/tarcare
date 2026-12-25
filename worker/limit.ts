@@ -11,7 +11,8 @@ export function networkOf(address: string): string {
 // Cloudflare's memory for a minute. We never store or log it.
 export const limited: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const { path } = c.req;
-  const counter = path === "/api/report" ? c.env.REPORTS : c.env.LOOKS;
+  const { LOOKS, REPORTS, TOTALS } = c.env;
+  const counter = path === "/api/report" ? REPORTS : path === "/api/tap" ? TOTALS : LOOKS;
   const network = networkOf(c.req.header("CF-Connecting-IP") ?? "");
   // Each address has its own count, so typing a place never uses up the nearest ER. When counting
   // fails, people still get their answer.

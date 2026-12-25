@@ -37,7 +37,7 @@ import Layout from "../components/Layout.astro";
       <h2>Your location</h2>
       <p>
         We use your location once to find hospitals. We do not store it. The same goes for a place
-        you type.
+        you type. We only add 1 to <a href="#totals">a total</a> for the town of the nearest ER.
       </p>
       <p>
         If your browser already lets us use your location, the page of a hospital shows how far away it
@@ -75,9 +75,9 @@ import Layout from "../components/Layout.astro";
         </li>
       </ul>
       <p>
-        We use your HMO to find hospitals and keep no copy ourselves. If other people use this phone,
-        you can clear your HMO and your last results. Only the time you cleared them then stays, so that
-        going back does not save them again.
+        We use your HMO to find hospitals and add 1 to <a href="#totals">its total</a>. We do not
+        keep that it was yours. If other people use this phone, you can clear your HMO and your last
+        results. Only the time you cleared them then stays, so that going back does not save them again.
       </p>
       <button type="button" class="act" id="clear" hidden>Clear my HMO and last results</button>
       <p id="cleared" role="status"></p>
@@ -99,6 +99,30 @@ import Layout from "../components/Layout.astro";
       <p>
         Reports are part of TarCare's own data. We keep them for as long as TarCare runs, because they
         show why the list changed.
+      </p>
+      <h2 id="totals">What we count</h2>
+      <p>
+        We count searches and taps, to know which HMOs and towns to check first and if this site
+        helps. We keep only totals for each day:
+      </p>
+      <ul class="points">
+        <li>
+          Searches: the day, the HMO or that none was picked, and the town of the nearest ER. That is
+          the town of the hospital. You may be in the same town, but we do not keep where you are.
+        </li>
+        <li>
+          Taps on Directions, Call and Share: the day and which of the three. We do not keep for which
+          hospital.
+        </li>
+      </ul>
+      <p>
+        We do not keep the time, your IP address, your browser, your location or what you typed.
+        Nothing ties one search to another, or to a tap. We cannot tell who searched.
+      </p>
+      <p>
+        A small total can still be the search of one person. Cloudflare keeps earlier copies of our
+        database for up to 30 days, and from those we could see about when a total grew.
+        We keep the totals for as long as TarCare runs.
       </p>
       <h2>Too many requests</h2>
       <p>

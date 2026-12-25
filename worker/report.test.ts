@@ -1,34 +1,20 @@
-/// <reference types="node" />
-import { globSync, readFileSync } from "node:fs";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { manilaDay } from "../src/rules/report.ts";
 import app from "./index.ts";
 import { networkOf } from "./limit.ts";
+import { allow, asD1, migrated } from "./made-up.ts";
 
-const migrations = `${import.meta.dirname}/../migrations`;
 let database: DatabaseSync;
-
-// The part of D1 that a report uses, on a real database made by our migrations.
-const d1 = () => ({
-  prepare: (text: string) => ({
-    bind: (...values: SQLInputValue[]) => ({
-      run: () => Promise.resolve(database.prepare(text).run(...values)),
-    }),
-  }),
-});
 const kept = () => database.prepare("SELECT * FROM reports").all();
 
 beforeEach(() => {
-  database = new DatabaseSync(":memory:");
-  for (const name of globSync("*.sql", { cwd: migrations }).sort())
-    database.exec(readFileSync(`${migrations}/${name}`, "utf8"));
+  database = migrated();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const allow = { limit: () => Promise.resolve({ success: true }) };
 // The built site, where only one place has a page.
 const ASSETS = {
   fetch: ({ url }: Request) =>
@@ -47,7 +33,7 @@ const good = {
 };
 
 function send(body: unknown, change: object = {}, headers: Record<string, string> = {}) {
-  const env: object = { DB: d1(), ASSETS, LOOKS: allow, REPORTS: allow, ...change };
+  const env: object = { DB: asD1(database), ASSETS, LOOKS: allow, REPORTS: allow, ...change };
   return app.request(
     "/api/report",
     {
@@ -212,7 +198,7 @@ test("every address of the API is limited, by network, with its own count", asyn
     const response = await app.request(
       path,
       { method: "POST", headers: { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" } },
-      { LOOKS: refuse, REPORTS: refuse },
+      { LOOKS: refuse, REPORTS: refuse, TOTALS: refuse },
     );
     expect([response.status, response.headers.get("Retry-After")]).toEqual([429, "60"]);
   }

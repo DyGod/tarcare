@@ -21,7 +21,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 
 - The terms page says that a missing HMO means we do not know. No page ever says a hospital refuses an HMO.
 - The nearest ER is always a Level 1 to 3 hospital, however far it is.
-- The server uses a location to answer one request. It does not store or log it.
+- The server uses a location to answer one request. It does not store or log it. We keep only [totals](#totals), which say nothing about a person.
 - Nobody can pay for a higher position.
 - There is one page for each hospital, and one for each town where we know enough. See [Town pages](#town-pages). There is none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
 
@@ -30,7 +30,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 | Part            | Choice                                                                                                                                |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Page            | Astro, static, with plain TypeScript                                                                                                  |
-| API             | One Cloudflare Worker with Hono: nearby, place search, report                                                                         |
+| API             | One Cloudflare Worker with Hono: nearby, place search, report, tap                                                                    |
 | Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory                 |
 | Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                                 |
 | Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap. The page of a hospital has a picture of it, which we draw ourselves |
@@ -61,10 +61,12 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
 | 16  | Find which hospitals in one town list an HMO, on one page                              | Done  |
 | 17  | Read the page for the nearest ER in Filipino                                           | Owner |
-| 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
+| 18  | Know which HMOs and towns people look for, from totals that say nothing about a person | Owner |
 | 19  | Use the site at its own address                                                        | Owner |
 
 Step 17 is built. The owner checks the words in `src/pages/pinakamalapit-na-er.astro` before it goes live.
+
+Step 18 is built. The owner agrees to [what we count](#totals), and to those words on the terms page, before it goes to tarcare.com.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
@@ -73,7 +75,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 - Check the map positions marked `check`, or leave them out. Place the hospitals that have none. The admin lists and counts both.
 - When unchecked positions are left out of the live database, leave them out of the pages too, in `src/rules/hospital.ts` and `tools/built/data.ts`. The deploy stops until both agree.
 - Decide about [Turnstile](#turnstile).
-- Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day.
+- Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day. It also allows 100,000 row writes a day for the whole account, and when either is used up, no search works until 8 in the morning. See [Totals](#totals) for what a flood can write.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
@@ -132,6 +134,31 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - The results, the sheets and the messages stay in English, and the page says so. In the HTML they have `lang="en"`, so that a screen reader does not read them as Filipino.
 - Each page is its own canonical, keeps its own path and title through Back and refresh, and links to the other one. "Nearest ER now" on the start goes to `/er/`.
 - `ER_VERSIONS` in `src/rules/address.ts` tells search engines about both pages, on each of them. [Google](https://developers.google.com/search/docs/specialty/international/localized-versions) reads only codes of two letters there, so Filipino is `tl` for it, and `fil` everywhere else. `x-default` gives people with any other language the page in English.
+
+## Totals
+
+We count what people look for, so that we know which HMOs and towns to collect first, and whether they get help. This is all of it, in two tables:
+
+| Table      | One row is                                                              | Adds 1 for                                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `searches` | A day, an HMO or `none`, the town of the nearest ER or `none`, a number | Each search that we answer                                                                                                                                         |
+| `taps`     | A day, a kind, a number                                                 | Each tap on Directions, Call or Share, in the results, on the map or on the page of a hospital. The picture of the map there leads to directions, so it counts too |
+
+- One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot, because to tell these apart we would have to know who asked. The last results on the phone count for nothing.
+- The day is the one in Manila. The town is that of a hospital, with its province, and never that of the person or what they typed. Outside our area it is `none`.
+- Nothing ties two searches together, or a tap to a search. We keep no time, IP address, browser, position, typed words or name of a hospital. The body of a tap is only its kind, and it is sent without cookies and without the address of the page.
+- Counting comes after the answer. When it fails, that 1 is lost, the log says only the kind of error, and nobody notices.
+- Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, which leaves room for a deploy on the free plan. The limit is not exact, and a flood through two locations can write 115,200 a day, more than the free plan allows. Reports have no limit for everyone together, only one for each network, and a flood of them can use up the writes too. In a busier minute the totals are too low. Raise the limit once the plan allows more.
+- Anyone can send searches, so the totals are a hint and no proof.
+- A page of a town has no script, so a tap on a phone number there is not counted. Nor is a link that someone opens with the middle button of a mouse, or from the menu of the browser.
+- A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as these do. The admin does the same.
+
+```sh
+pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT hmo, town, sum(number) AS total FROM searches WHERE day >= date('now', '-30 days') GROUP BY hmo, town HAVING total >= 5 ORDER BY total DESC LIMIT 50"
+pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT kind, sum(number) AS total FROM taps WHERE day >= date('now', '-30 days') GROUP BY kind HAVING total >= 5"
+```
+
+`pnpm town` takes a town as it is written there.
 
 ## Turnstile
 

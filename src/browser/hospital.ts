@@ -1,5 +1,6 @@
 import { distanceKm, formatKm, type Point } from "../rules/distance.ts";
 import { isLocationAllowed, locate } from "./here.ts";
+import "./taps.ts";
 
 // Someone with a link may wait for this page on a bad signal, so it takes nothing from page.ts.
 const main = document.querySelector("main");
