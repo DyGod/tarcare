@@ -35,6 +35,7 @@ One package. No monorepo until there is a second app to share with.
 | `src/pages/`      | One file per address                                     | Components, browser, styles, rules |
 | `src/components/` | Astro components                                         | Styles, rules                      |
 | `src/browser/`    | The TypeScript that runs on the phone                    | Rules                              |
+| `src/offline/`    | The service worker, which runs outside any page          | Nothing                            |
 | `src/styles/`     | Tokens, base styles                                      | Nothing                            |
 | `worker/`         | The API and its tests                                    | Rules                              |
 | `e2e/`            | Browser tests                                            | Nothing from the app               |
@@ -78,12 +79,14 @@ The website reaches data through the API, or at build time through one module. A
 - Build elements or set `textContent`. Never pass outside text to `innerHTML`.
 - The list never waits for the map, and the map library loads only when the map is wanted.
 - Saved data can be missing or old. The page still works without it.
+- When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 
 **Speed**
 
 - Fonts, scripts and styles come from our own address. Preload only the one font the first screen needs, and give it a fallback of the same size.
 - Every image, map and late piece has its space reserved, so nothing jumps.
-- Built files with a hash in their name are cached for a year. HTML is checked each time.
+- Built files with a hash in their name are cached for a year. HTML is checked each time. A missing file is never cached.
+- The service worker never mixes two versions, and never keeps an answer of the API. [plan.md](plan.md#offline) says how to switch it off.
 
 **Safety and privacy**
 
@@ -92,6 +95,7 @@ The website reaches data through the API, or at build time through one module. A
 - A report holds only the fields of its form and the time it came. Until it is sent, it stays in that tab's history. An IP address is used only to count requests, and is never stored or logged.
 - Every address of the API has a limit, set in `wrangler.jsonc`. The nearest ER has its own count.
 - The HMO someone picked is kept on the phone, and goes only in the body of a request.
+- The last results are kept on the phone too, with the name of the place but not its position. For a position from the phone, the distances and the order are worked out from a point on a grid of about 1 km, because exact distances to a few hospitals give the position away. The nearest ER is still the true one. The terms page lists what is kept and clears it.
 - The place someone chose stays in that tab's history, so that Back and refresh work. A position from the phone does not.
 - Cloudflare Web Analytics is the only tracker. It counts visits and page speed. It never gets a location, an HMO choice or what someone typed.
 
@@ -122,5 +126,7 @@ It sends anonymous usage data unless told not to. `.mwgrc` turns that off here.
 | Slow taps                | `identify-inp-causes`, `break-up-long-tasks`                           |
 | Moving between pages     | `improve-next-page-load-performance`                                   |
 | Headers and location     | `security`, `privacy`                                                  |
+
+It had no guide on service workers in December 2026.
 
 When a guide and this file disagree, this file wins. If the guide is right, change this file.

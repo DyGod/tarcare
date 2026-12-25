@@ -1,4 +1,5 @@
 import { hmoOf } from "../rules/hmos.ts";
+import { readLast, type Last } from "../rules/last.ts";
 import { isObject } from "../rules/nearby.ts";
 
 const HMO = "hmo";
@@ -17,6 +18,43 @@ export function saveHmo(id: string) {
     localStorage.setItem(HMO, id);
   } catch {
     // Storage can be blocked or full. The choice then lasts until the tab is closed.
+  }
+}
+
+const LAST = "last";
+const CLEARED = "cleared";
+
+export function savedLast(): Last | null {
+  try {
+    return readLast(JSON.parse(localStorage.getItem(LAST) ?? "null"));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `chosen` is when the person asked for it, as milliseconds. Going back to a search from before they
+ * cleared everything does not bring it back.
+ */
+export function saveLast(last: Last, chosen: number) {
+  try {
+    const cleared = Number(localStorage.getItem(CLEARED));
+    const now = Date.now();
+    // The clock may have been ahead when they cleared. That must not stop every choice after it.
+    const isFromBefore = chosen <= cleared && (cleared <= now || chosen > now);
+    if (!isFromBefore) localStorage.setItem(LAST, JSON.stringify(last));
+  } catch {
+    // An older answer may stay. It says itself when it came and what it was for.
+  }
+}
+
+/** Forgets everything about the person that outlives the tab. */
+export function forget() {
+  try {
+    for (const key of [HMO, LAST]) localStorage.removeItem(key);
+    localStorage.setItem(CLEARED, String(Date.now()));
+  } catch {
+    // Storage is blocked, so there was nothing.
   }
 }
 

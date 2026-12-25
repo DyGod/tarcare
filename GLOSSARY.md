@@ -32,6 +32,10 @@ A place with a listing for the HMO the person picked.
 **Nearest ER**:
 The closest hospital to the person, whatever their HMO.
 
+**Last results**:
+The newest answer someone got, saved on their phone for when there is no signal. They always show when they were saved and which HMO and spot they are for.
+_Avoid_: History, cache
+
 **Report**:
 What a visitor sends to say a listing is new, wrong or out of date.
 _Avoid_: Vote, review

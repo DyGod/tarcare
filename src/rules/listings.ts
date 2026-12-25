@@ -47,7 +47,7 @@ export function readListings(file: unknown, now = new Date()): Listing[] {
 }
 
 /** "22 Dec", with the year when it is not this one. */
-export function formatChecked(day: string, now: Date): string {
+export function formatDay(day: string, now: Date): string {
   const year = (date: Date) =>
     date.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Asia/Manila" });
   const date = new Date(day);

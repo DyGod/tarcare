@@ -37,6 +37,22 @@ export function find<T extends Element>(
   return found;
 }
 
+/**
+ * Call it when every button works. Until then the page itself says that it has not started, because
+ * a script that never came cannot say so. See Unstarted.astro.
+ */
+export function started() {
+  find("#unstarted", HTMLElement).hidden = true;
+}
+
+// It opens the site without a signal next time. The page's own files go first.
+addEventListener("load", () => {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("/sw.js").catch(() => {
+    // The browser may not allow it, as in a private window. The site then needs a signal.
+  });
+});
+
 /** We were reached but could not answer, so the person's signal is not the problem. */
 class ServerFault extends Error {}
 
@@ -55,6 +71,23 @@ export function faultOf(error: unknown, elsewhere = "search Google Maps") {
       text: `The problem is ours. Try again, or ${elsewhere}.`,
     };
   return { title: "No connection", text: "Check your signal, then try again." };
+}
+
+const PROBE_MS = 3_000;
+
+/** Returns what stops us from reaching the site, if anything. Only a request can tell. */
+export async function cutOff(): Promise<unknown> {
+  try {
+    await fetch("/", {
+      method: "HEAD",
+      cache: "no-store",
+      signal: AbortSignal.timeout(PROBE_MS),
+    });
+  } catch (error) {
+    // A slow answer may still come, so it does not count.
+    if (error instanceof TypeError) return error;
+  }
+  return null;
 }
 
 /** Asks the API. What is sent goes in the body, because addresses end up in logs. */

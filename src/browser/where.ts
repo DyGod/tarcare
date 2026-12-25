@@ -15,6 +15,7 @@ const input = find("#where-input", HTMLInputElement);
 const status = find("#where-status", HTMLElement);
 const list = find("#spots", HTMLElement);
 const again = find("#where-again", HTMLButtonElement);
+const lastWay = find("#where-last", HTMLButtonElement);
 const somewhereElse = find("#where-else", HTMLElement);
 const spotTemplate = find("#spot", HTMLTemplateElement);
 
@@ -32,14 +33,19 @@ interface Use {
   leave: () => void;
   /** Finds only our own places. */
   hospitals?: { otherwise: string };
+  /** The last results, for when no place can be found without a signal. */
+  last?: { isThere: () => boolean; show: (fault: unknown, typed: string) => void };
 }
 let use: Use;
+/** Why the last answer did not come. */
+let fault: unknown;
 
 /** Says what happened. A count is only for screen readers, because the list shows it. */
 function say(text: string, { count = false, retry = false, elsewhere = false } = {}) {
   status.textContent = text;
   status.classList.toggle("unseen", count);
   again.hidden = !retry;
+  lastWay.hidden = !retry || !use.last?.isThere();
   somewhereElse.hidden = !elsewhere;
   // On a very small screen the title scrolls away, so that the answer shows below the text box.
   if (text) sheet.scrollTop = field.offsetTop - ROOM_PX;
@@ -95,6 +101,7 @@ async function look(text: string) {
       );
   } catch (error) {
     if (stale()) return;
+    fault = error;
     const { title, text: how } = faultOf(error, use.hospitals?.otherwise);
     say(`${title}. ${how}`, { retry: true, elsewhere: true });
   } finally {
@@ -131,15 +138,17 @@ function onType() {
   }
 }
 
-export function openPlaces(why: string) {
+/** `text` is what they typed before, to look for again. */
+export function openPlaces(why: string, text = "") {
   note.textContent = why;
   note.hidden = !why;
-  input.value = "";
+  input.value = text;
   sheet.classList.remove("typing");
   forget();
   openSheet(sheet);
+  if (text) onType();
   // The reason says to type.
-  if (why) input.focus();
+  if (why || text) input.focus();
 }
 
 export function closePlaces() {
@@ -163,6 +172,10 @@ export function preparePlaces(on: Use) {
   again.addEventListener("click", () => {
     input.focus();
     void look(input.value.trim());
+  });
+
+  lastWay.addEventListener("click", () => {
+    use.last?.show(fault, asked);
   });
 
   // The phone's keyboard covers part of the screen, and the sheet stays above it.

@@ -1,6 +1,8 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
+import { filesOf } from "./tools/built/files.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
@@ -21,10 +23,73 @@ const turnstilePolicy: AstroIntegration = {
   },
 };
 
+/** The pages that open without a signal. Each one adds to what every visitor downloads. */
+const KEPT = ["/", "/report/", "/terms/"];
+
+/** Builds the service worker, and tells it which files to keep. */
+const offline: AstroIntegration = {
+  name: "offline",
+  hooks: {
+    "astro:config:setup": ({ updateConfig }) => {
+      const id = `src/offline/${process.env.OFFLINE === "off" ? "off" : "on"}.ts`;
+      updateConfig({
+        vite: {
+          plugins: [
+            {
+              name: "offline",
+              apply: "build",
+              applyToEnvironment: ({ name }) => name === "client",
+              buildStart() {
+                this.emitFile({ type: "chunk", id, fileName: "sw.js" });
+              },
+            },
+          ],
+        },
+      });
+    },
+    "astro:build:done": ({ dir }) => {
+      const hash = (...parts: (string | Buffer)[]) =>
+        parts
+          .reduce((sum, part) => sum.update(part), createHash("sha256"))
+          .digest("hex")
+          .slice(0, 16);
+      const files = new Set<string>();
+      // A mark in the page, because Cloudflare may add its own script and change the bytes.
+      const pages = KEPT.map((page) => {
+        const name = `${page.slice(1)}index.html`;
+        const file = new URL(name, dir);
+        const html = readFileSync(file, "utf8");
+        const mark = hash(html);
+        writeFileSync(file, html.replace("</head>", `<meta name="version" content="${mark}">$&`));
+        for (const one of filesOf(name, dir)) files.add(one);
+        return [page, mark] as const;
+      });
+      const script = new URL("sw.js", dir);
+      const code = readFileSync(script, "utf8");
+      const names = [...files];
+      const top = {
+        VERSION: hash(
+          code,
+          JSON.stringify(pages),
+          // A saved page also keeps the headers it came with, such as the security policy.
+          readFileSync(new URL("_headers", dir)),
+          ...names.map((name) => readFileSync(new URL(name, dir))),
+        ),
+        PAGES: Object.fromEntries(pages),
+        FILES: names.map((name) => `/${name}`),
+      };
+      const lines = Object.entries(top).map(
+        ([key, value]) => `const ${key} = ${JSON.stringify(value)};\n`,
+      );
+      writeFileSync(script, lines.join("") + code);
+    },
+  },
+};
+
 export default defineConfig({
   site: "https://tarcare.com",
   // The content security policy allows no inline script or style.
   build: { inlineStylesheets: "never" },
   vite: { build: { assetsInlineLimit: 0 } },
-  integrations: [turnstilePolicy],
+  integrations: [turnstilePolicy, offline],
 });

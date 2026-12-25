@@ -34,6 +34,7 @@ const { title, label, hint } = Astro.props;
   <p id="where-status" role="status"></p>
   <ol id="spots"></ol>
   <button type="button" class="act solid" id="where-again" hidden>Try again</button>
+  <button type="button" class="act" id="where-last" hidden>Show the last results</button>
   <slot />
 </Sheet>
 <template id="spot">

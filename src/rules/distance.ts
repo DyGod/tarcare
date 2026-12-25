@@ -16,6 +16,9 @@ export function distanceKm(a: Point, b: Point): number {
   return 2 * EARTH_KM * Math.asin(Math.sqrt(h));
 }
 
+/** For a distance that was measured from roughly where someone was. */
+export const formatAbout = (km: number) => `about ${km}\u00a0km`;
+
 /** The space in it never breaks, so a number is not cut off from its unit. */
 export function formatKm(km: number): string {
   return km < 0.975

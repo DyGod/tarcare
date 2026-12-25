@@ -73,6 +73,7 @@ export default defineConfig(
     },
   },
   keepOut(["src/rules/**"], "../*"),
+  keepOut(["src/offline/**"], "../*"),
   keepOut(["src/pages/**"], ...folders("worker", "tools", "e2e")),
   keepOut(["src/components/**"], ...folders("pages", "browser", "worker", "tools", "e2e")),
   keepOut(["src/browser/**"], ...folders("pages", "components", "worker", "tools", "e2e")),

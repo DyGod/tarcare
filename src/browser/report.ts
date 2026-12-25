@@ -9,7 +9,7 @@ import {
   yearBefore,
   type Problems,
 } from "../rules/report.ts";
-import { ask, faultOf, find, isNewVisit, settle, SLOW_MS } from "./page.ts";
+import { ask, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 
@@ -232,3 +232,4 @@ const draft = !isNewVisit()
 if (draft) fill(draft);
 save(!isNewVisit() && isSheet(history.state));
 if (isSheet(history.state)) openPlaces("");
+started();

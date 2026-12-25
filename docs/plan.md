@@ -14,7 +14,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 6. A map, loaded only when tapped.
 7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.
 
-When a request fails, the page shows the last results saved on the phone and a link that searches Google Maps for hospitals nearby.
+When a request fails, the page shows the last results saved on the phone, with when they were saved and what they are for, and a link that searches Google Maps for hospitals nearby. The site itself opens without a signal after a first visit.
 
 ## Rules
 
@@ -32,6 +32,7 @@ When a request fails, the page shows the last results saved on the phone and a l
 | API             | One Cloudflare Worker with Hono: nearby, place search, report                                                         |
 | Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory |
 | Map             | MapLibre with OpenFreeMap                                                                                             |
+| Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                               |
 | Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                             |
 
 First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
@@ -48,7 +49,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 5   | See the nearest ER whatever the HMO                                                    | Done  |
 | 6   | Edit and publish listings from the admin                                               | Done  |
 | 7   | Report a change                                                                        | Done  |
-| 8   | Still get help when the signal drops                                                   |       |
+| 8   | Still get help when the signal drops                                                   | Done  |
 | 9   | Open the map                                                                           |       |
 | 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |       |
 | 11  | Use the site at its own address                                                        | Owner |
@@ -72,6 +73,19 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 2. The owner makes a widget for the site in Cloudflare, which gives a site key and a secret.
 3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
 4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env dev`. With the secret and no site key, every report is refused.
+
+## Offline
+
+`src/offline/on.ts` is the service worker. It keeps the start, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network. The page itself keeps the last results (`src/rules/last.ts`).
+
+To switch it off for everyone:
+
+1. Deploy with `OFFLINE=off pnpm deploy:dev`. Then `/sw.js` is `src/offline/off.ts`, which deletes the saved files and removes itself the next time someone opens the site with a signal.
+2. Every later deploy needs `OFFLINE=off` too, or it is on again.
+
+Never remove `/sw.js` from the site. Phones that have it would then keep the old one.
+
+Safari deletes all of this when someone uses it for 7 days without opening the site.
 
 ## Not in the first version
 
