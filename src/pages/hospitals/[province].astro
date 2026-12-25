@@ -2,20 +2,30 @@
 import Crumbs from "../../components/Crumbs.astro";
 import Layout from "../../components/Layout.astro";
 import { hospitals } from "../../data/hospitals.ts";
+import { towns as townPages } from "../../data/towns.ts";
 import { aboutProvince, pageOf } from "../../rules/hospital.ts";
 import { kindLabel } from "../../rules/nearby.ts";
-import { AROUND } from "../../rules/province.ts";
+import { AROUND, pageOfProvince } from "../../rules/province.ts";
+import { pageOfTown } from "../../rules/town.ts";
 import { slugOf } from "../../rules/words.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {
-  return [...Map.groupBy(hospitals, ({ province }) => province)].map(([province, places]) => ({
-    params: { province: slugOf(province) },
-    props: { province, places },
-  }));
+  return [...Map.groupBy(hospitals, ({ province }) => province)]
+    .map(([province, places]) => ({
+      params: { province: slugOf(province) },
+      props: {
+        ...{ province, places },
+        withPage: townPages
+          .filter((one) => one.province === province)
+          .sort((a, b) => a.town.localeCompare(b.town)),
+      },
+    }))
+    // Those have [city].astro at the same address.
+    .filter(({ props }) => !props.withPage.some(({ town }) => town === props.province));
 }
 
-const { province, places } = Astro.props;
+const { province, places, withPage } = Astro.props;
 const towns = [...Map.groupBy(places, ({ town }) => town)].sort(([a], [b]) => a.localeCompare(b));
 const about = aboutProvince(province, places);
 const around = AROUND[province];
@@ -43,7 +53,20 @@ const MANY_TOWNS = 6;
             {beside.map((name, i) => (
               <Fragment>
                 {i > 0 && ", "}
-                <a href={`/hospitals/${slugOf(name)}/`}>{name}</a>
+                <a href={pageOfProvince(name)}>{name}</a>
+              </Fragment>
+            ))}
+          </p>
+        )
+      }
+      {
+        withPage.length > 0 && (
+          <p>
+            See which hospitals list your HMO in{" "}
+            {withPage.map((town, i) => (
+              <Fragment>
+                {i > 0 && ", "}
+                <a href={pageOfTown(town)}>{town.town}</a>
               </Fragment>
             ))}
           </p>

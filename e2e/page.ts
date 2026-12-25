@@ -135,3 +135,16 @@ export async function expectNothingCutOff(page: Page) {
     );
   expect(cutOff).toEqual([]);
 }
+
+// As it is, and with large text on the smallest screen.
+export async function expectSoundAtAnySize(page: Page) {
+  await expectSound(page);
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await expectSound(page);
+  await expectNothingCutOff(page);
+  if (size) await page.setViewportSize(size);
+}

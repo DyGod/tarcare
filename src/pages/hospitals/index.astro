@@ -3,8 +3,7 @@ import Icon from "../../components/Icon.astro";
 import Layout from "../../components/Layout.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { count } from "../../rules/hospital.ts";
-import { PARTS } from "../../rules/province.ts";
-import { slugOf } from "../../rules/words.ts";
+import { pageOfProvince, PARTS } from "../../rules/province.ts";
 import "../../styles/hospitals.css";
 
 const parts = PARTS.map((part) => ({
@@ -41,7 +40,7 @@ const infirmaries = hospitals.filter(({ kind }) => kind === "infirmary").length;
             <ul class="provinces">
               {provinces.map(([province, all]) => (
                 <li>
-                  <a class="tap" href={`/hospitals/${slugOf(province)}/`}>{province}</a>{" "}
+                  <a class="tap" href={pageOfProvince(province)}>{province}</a>{" "}
                   <span class="small">{all.length}</span>
                 </li>
               ))}

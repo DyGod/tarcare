@@ -79,7 +79,8 @@ h3 {
   gap: 0 var(--gap-big);
 }
 
-.hospital {
+.hospital,
+.town {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
@@ -134,7 +135,60 @@ h3 {
 .towns p {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 var(--gap);
+}
+
+.town section {
+  scroll-margin-top: var(--gap);
+}
+
+.by-hmo section {
+  break-inside: avoid;
+}
+
+/* So that the eye finds it among the columns. */
+.by-hmo section:target h3 {
+  background: var(--mint);
+}
+
+.by-hmo li {
+  padding-block: 0;
+  border-top: 0;
+}
+
+.by-hmo li a {
+  font-weight: 500;
+}
+
+.by-hmo li span {
+  display: inline-block;
+}
+
+/* Leaves the page, so it must not look like one more hospital. */
+.near {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.25rem var(--gap);
+  border: 2px solid var(--plum);
+  border-radius: var(--round-small);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25em;
+}
+
+.names li {
+  padding: 0;
+  border: 0;
+}
+
+.names li:not(:last-child)::after {
+  content: ",";
 }
 
 .jump {
