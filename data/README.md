@@ -38,7 +38,7 @@
 
 - Everything in it comes from the same OpenStreetMap extract, under the same licence.
 - Each row is the name, the area, the tier, the latitude and longitude, then any other names. The most important come first.
-- The tier is 1 for a city, 2 for a town, 3 for a well-known landmark or district, 4 for a barangay and 5 for the rest. [`src/rules/spots.ts`](../src/rules/spots.ts) says how it is used.
+- The tier is 1 for a city, 2 for a town, 3 for a well-known landmark or district, 4 for a barangay and 5 for the rest. [`src/rules/find-spots.ts`](../src/rules/find-spots.ts) says how it is used.
 - [`tools/database/spots.ts`](../tools/database/spots.ts) gives each row its slug, which is what an address calls it. When the names change here, some slugs can change too, and an old link then asks which place is meant.
 - About a third of towns have no border on the map. There the town comes from the map's own labels or the nearest barangays. When those do not agree, the area is only the province.
 

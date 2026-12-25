@@ -2,22 +2,11 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { isSlug, numberIn } from "../src/rules/address.ts";
+import { findSlug, findTyped, type RunQuery } from "../src/rules/find-spots.ts";
 import { hmoOf } from "../src/rules/hmos.ts";
 import { findNearby, isObject, isPoint } from "../src/rules/nearby.ts";
 import type { ReportAnswer } from "../src/rules/report.ts";
-import {
-  FIND_SPOTS,
-  isEnough,
-  matchingSlug,
-  MOST_SHOWN,
-  MOST_TYPED,
-  pickSlug,
-  rankSpots,
-  readTyped,
-  type FoundSpot,
-  type SpotsAnswer,
-  type Typed,
-} from "../src/rules/spots.ts";
+import { isEnough, MOST_TYPED, type SpotsAnswer } from "../src/rules/spots.ts";
 import { isTap } from "../src/rules/taps.ts";
 import { remembered } from "./known.ts";
 import { limited } from "./limit.ts";
@@ -67,14 +56,10 @@ app.post("/api/tap", bodyLimit({ maxSize: 64 }), onlyJson, async (c) => {
   return c.body(null, 204);
 });
 
-// Every word must be there, in any order. Words hold only letters and digits, so quotes are safe.
-const matching = ({ whole, last }: Typed) =>
-  [
-    ...whole.map((word) => `"${word}"`),
-    `(${last.map((start) => `"${start}" *`).join(" OR ")})`,
-  ].join(" AND ");
-const findSpots = async (db: D1Database, match: string) =>
-  (await db.prepare(FIND_SPOTS).bind(match).all<FoundSpot>()).results;
+const queryOn =
+  (db: D1Database): RunQuery =>
+  async (query, value) =>
+    (await db.prepare(query).bind(value).all()).results;
 
 // Like a location, what someone types is used once and never logged.
 app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
@@ -84,8 +69,7 @@ app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
     if (typeof slug !== "string" || !isSlug(slug))
       return c.json({ error: "Send what an address calls a place as slug." }, 400);
     const place = numberIn(slug);
-    if (place === null)
-      return c.json(pickSlug(slug, await findSpots(c.env.DB, matchingSlug(slug))));
+    if (place === null) return c.json(await findSlug(queryOn(c.env.DB), slug));
     // One that has two buildings is only once among the spots, and each building has its own number.
     const { places } = await known(c.env.DB, c.executionCtx);
     const spots = places
@@ -97,15 +81,7 @@ app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
   }
   if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
     return c.json({ error: "Send at least 2 letters as text." }, 400);
-  const typed = readTyped(text);
-  const kind = only === "hospitals" ? "kind : hospital AND " : "";
-  const find = (match: string) => findSpots(c.env.DB, kind + match);
-  const words = matching(typed);
-  // Names come first, or every barangay in Rizal would push out the towns called Rizal.
-  const named = await find(`keys : (${words})`);
-  const around = named.length < MOST_SHOWN ? await find(`{keys area_keys} : (${words})`) : [];
-  const found = new Map([...named, ...around].map((spot) => [spot.slug, spot]));
-  return c.json({ spots: rankSpots(typed, [...found.values()]) } satisfies SpotsAnswer);
+  return c.json(await findTyped(queryOn(c.env.DB), text, only === "hospitals"));
 });
 
 app.post(
