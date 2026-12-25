@@ -60,7 +60,7 @@ test("opened over plain HTTP, the site moves to HTTPS, where it can find them", 
     await route.fulfill({ response: await route.fetch({ url: `${baseURL ?? ""}${pathname}` }) });
   });
   await allowLocation(page, PASIG);
-  for (const address of ["/report/", "/terms/", "/"]) {
+  for (const address of ["/report/", "/terms/", "/hospitals/652/", "/"]) {
     await page.goto(`http://tarcare.test${address}`);
     await expect(page).toHaveURL(`https://tarcare.test${address}`);
   }
