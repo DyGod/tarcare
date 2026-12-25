@@ -5,6 +5,7 @@ import {
   descriptionOf,
   hospitalFrom,
   labelsOf,
+  newestDay,
   pageOf,
   shortLinkOf,
   sourceOf,
@@ -143,6 +144,28 @@ test("the data for search engines never calls an infirmary a hospital", () => {
   expect({ telephone, address }).toEqual({
     address: { "@type": "PostalAddress", addressLocality: "Cebu City", addressCountry: "PH" },
   });
+});
+
+test("the data has the map point only of a place with a picture of the map", () => {
+  const site = new URL("https://tarcare.com");
+  const geo = { "@type": "GeoCoordinates", latitude: 14.5, longitude: 121 };
+  expect(dataOf(from(), site, true)).toEqual({ ...dataOf(from(), site), geo });
+  expect(JSON.stringify(dataOf(from(), site))).not.toContain("geo");
+  expect(JSON.stringify(dataOf(from(missing), site, true))).not.toContain("geo");
+  // Schema.org gives a point to a place, and an infirmary is there only an organization.
+  const infirmary = from({ kind: "infirmary", level: null });
+  expect(dataOf(infirmary, site, true)).toEqual({
+    ...dataOf(infirmary, site),
+    location: { "@type": "Place", geo },
+  });
+});
+
+test("the newest day is the last one that anything was checked", () => {
+  const [one, two, three] = [listing("avega"), listing("etiqa"), listing("maxicare")];
+  expect(
+    newestDay([{ ...one, checked: "2026-09-30" }, two, { ...three, checked: "2025-12-31" }]),
+  ).toBe("2026-12-22");
+  expect(newestDay([])).toBeNull();
 });
 
 test("tells how much there is in a province, and its highest level", () => {

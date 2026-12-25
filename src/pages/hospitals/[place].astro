@@ -51,7 +51,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       ]}
       here={name}
     />
-    <Data data={dataOf(hospital, Astro.site ?? Astro.url)} />
+    <Data data={dataOf(hospital, Astro.site ?? Astro.url, picture !== null)} />
     <div class="card">
       <h1>{name}</h1>
       <p class="kind"><Icon name="level" size={22} />{kindOf(hospital)}</p>

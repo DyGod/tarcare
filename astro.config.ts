@@ -5,6 +5,7 @@ import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 import { hospitals, listings } from "./src/data/hospitals.ts";
 import { pictureOf, PICTURES } from "./src/data/pictures.ts";
+import { newestDay, pageOf } from "./src/rules/hospital.ts";
 import { builtFrom, BUILT_FROM, picturesNow, type BuiltFrom } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 
@@ -96,9 +97,14 @@ const forSearch: AstroIntegration = {
   name: "for-search",
   hooks: {
     "astro:build:done": ({ dir, pages }) => {
+      // Only where we know a day. Google trusts none of them once some are wrong.
+      const days = new Map(hospitals.map(({ id, listings }) => [pageOf(id), newestDay(listings)]));
       const addresses = pages
         .filter(({ pathname }) => !pathname.startsWith("404"))
-        .map(({ pathname }) => `<url><loc>${new URL(pathname, SITE).href}</loc></url>\n`);
+        .map(({ pathname }) => {
+          const day = days.get(`/${pathname}`);
+          return `<url><loc>${new URL(pathname, SITE).href}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>\n`;
+        });
       writeFileSync(
         new URL("sitemap.xml", dir),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.join("")}</urlset>\n`,

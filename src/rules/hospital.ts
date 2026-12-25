@@ -112,8 +112,22 @@ export function descriptionOf(hospital: Hospital): string {
   return `${name} in ${area} lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. See where each one comes from and the day we checked.`;
 }
 
-// For search engines. It says only what the page shows, so no map point and no HMO.
-export function dataOf({ id, name, kind, phone, street, town, province }: Hospital, site: URL) {
+// Null when nothing was checked.
+export const newestDay = (listings: Listing[]): string | null =>
+  listings
+    .map(({ checked }) => checked)
+    .sort()
+    .at(-1) ?? null;
+
+// For search engines. It says only what the page shows, so no HMO, and the map point only of a place with
+// a picture of the map.
+export function dataOf(
+  { id, name, kind, phone, street, town, province, at }: Hospital,
+  site: URL,
+  hasPicture = false,
+) {
+  const geo = hasPicture &&
+    at && { geo: { "@type": "GeoCoordinates", latitude: at.lat, longitude: at.lon } };
   return {
     "@context": "https://schema.org",
     // There is no word for an infirmary, and it is not a hospital.
@@ -128,6 +142,8 @@ export function dataOf({ id, name, kind, phone, street, town, province }: Hospit
       ...(!province.endsWith("City") && { addressRegion: province }),
       addressCountry: "PH",
     },
+    // Only a place has a point there, and an infirmary is an organization.
+    ...(geo && (kind === "hospital" ? geo : { location: { "@type": "Place", ...geo } })),
   };
 }
 
