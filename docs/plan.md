@@ -131,7 +131,7 @@ pnpm town "Quezon City" "San Jose, Batangas"
 
 ## In Filipino
 
-- Only the page for the nearest ER is there in Filipino. `/er/` and `/pinakamalapit-na-er/` are one component, `src/components/NearestEr.astro`, and each page holds only its words. So neither can have a part that the other lacks. A change to the words of one also belongs in the other, and the project owner checks each Filipino sentence.
+- Only the page for the nearest ER is there in Filipino. `/er/` and `/pinakamalapit-na-er/` are one component, `src/components/NearestEr.astro`, and each page holds only its words. So both have the same parts, except the line in Filipino that says what is in English. A change to the words of one also belongs in the other, and the project owner checks each Filipino sentence.
 - The words are those of everyday talk in Metro Manila, also when they are English: ER, HMO, directions. They say "kayo" and "ninyo", without "po", as the English page is polite but short.
 - The results, the sheets and the messages stay in English, and the page says so. In the HTML they have `lang="en"`, so that a screen reader does not read them as Filipino.
 - Each page is its own canonical, keeps its own path and title through Back and refresh, and links to the other one. "Nearest ER now" on the start goes to `/er/`.
