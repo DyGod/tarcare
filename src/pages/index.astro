@@ -22,11 +22,26 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
   <header><h1 class="brand">TarCare</h1></header>
   <main>
     <div class="side" id="side" hidden>
-      <button type="button" class="asked" id="asked">
-        <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
-        <span><b id="asked-hmo"></b> <span id="asked-near"></span></span>
-        <span class="change">Change<span class="unseen">&nbsp;HMO or place</span><Icon name="change" size={24} /></span>
-      </button>
+      <div class="stay" id="stay">
+        <button type="button" class="asked" id="asked">
+          <svg class="hmo-card" aria-hidden="true"><use href="#card-other"></use></svg>
+          <span><b id="asked-hmo"></b> <span id="asked-near"></span></span>
+          <span class="change">Change<span class="unseen">&nbsp;HMO or place</span><Icon name="change" size={24} /></span>
+        </button>
+        <div class="notice risk" id="risk">
+          <Icon name="er" size={36} />
+          <p id="risk-text">
+            <strong>If a life is at risk, go to the nearest ER first.</strong>{" "}
+            <span data-near></span> <span data-phone></span>
+          </p>
+          <div class="small-ways">
+            <a class="act solid" data-directions href="https://www.google.com/maps/dir/" target="_blank" rel="noopener">
+              <Icon name="route" size={26} />
+            </a>
+            <a class="act" data-call href="tel:"><Icon name="phone" size={26} /></a>
+          </div>
+        </div>
+      </div>
       <div class="notice saved" id="saved">
         <div id="saved-text">
           <p>
@@ -37,14 +52,6 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         </div>
         <button type="button" class="act" id="saved-again">Try again</button>
         <a class="tap" href={googleMaps} target="_blank" rel="noopener">Search Google Maps</a>
-      </div>
-      <div class="notice risk" id="risk">
-        <Icon name="er" size={40} />
-        <p id="risk-text">
-          <strong>If a life is at risk, go to the nearest ER first.</strong>{" "}
-          <span data-near></span> <span data-phone></span>
-        </p>
-        <Ways />
       </div>
       <div class="notice" id="closer">
         <Icon name="level" size={36} />
@@ -57,6 +64,9 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <div id="map-box"></div>
         <button type="button" class="close" id="map-close" aria-label="Close map">
           <Icon name="close" size={24} />
+        </button>
+        <button type="button" class="close" id="map-me" aria-label="Show me on the map">
+          <Icon name="here" size={26} />
         </button>
         <div class="map-says">
           <p id="map-text" role="status"></p>

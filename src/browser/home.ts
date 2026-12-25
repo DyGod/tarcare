@@ -24,7 +24,7 @@ import {
 import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
 import { CAME_FROM, linkedHospital } from "./linked.ts";
-import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
+import { closeMap, openMap, prepareMap, type Choice, type Wanted } from "./map.ts";
 import {
   ask,
   cutOff,
@@ -32,6 +32,7 @@ import {
   find,
   GIVE_UP_MS,
   isNewVisit,
+  keepClear,
   settle,
   SLOW_MS,
   started,
@@ -58,6 +59,8 @@ interface Step {
   /** When they chose it. See saveLast(). The map over the same results keeps it. */
   chosen: number;
   map: boolean;
+  /** The hospital they chose on the map. */
+  choice: Choice | null;
 }
 let now: Step = {
   step: "start",
@@ -67,7 +70,13 @@ let now: Step = {
   why: "",
   chosen: 0,
   map: false,
+  choice: null,
 };
+
+function readChoice(choice: unknown): Choice | null {
+  if (!isObject(choice) || typeof choice.place !== "number") return null;
+  return { place: choice.place, top: typeof choice.top === "number" ? choice.top : null };
+}
 
 function readStep(state: unknown): Step | null {
   if (!isObject(state)) return null;
@@ -87,6 +96,7 @@ function readStep(state: unknown): Step | null {
     why: typeof why === "string" ? why : "",
     chosen: typeof chosen === "number" ? chosen : 0,
     map: state.map === true,
+    choice: readChoice(state.choice),
   };
 }
 
@@ -98,6 +108,7 @@ const screens = {
 };
 const side = find("#side", HTMLElement);
 const asked = find("#asked", HTMLButtonElement);
+keepClear(find("#stay", HTMLElement), "--stay");
 const waitTitle = find("#wait-title", HTMLElement);
 const waitMaps = find("#wait-maps", HTMLElement);
 const waitLast = find("#wait-last", HTMLButtonElement);
@@ -130,7 +141,10 @@ function show(name: keyof typeof screens, shown: Shown | null = null) {
   // These stand before the title, where a screen reader starts.
   const notices = [savedBox, riskBox, closerBox].filter((box) => !box.hidden);
   titleOf(name).setAttribute("aria-describedby", notices.map(({ id }) => `${id}-text`).join(" "));
-  find("#perch", HTMLElement).hidden = name === "results";
+  // The tarsier explains that nothing matched.
+  const isNoMatch = Boolean(shown?.hmo) && !shown?.answer.places.every(isMatch);
+  find("main", HTMLElement).classList.toggle("no-match", name === "results" && isNoMatch);
+  find("#perch", HTMLElement).hidden = name === "results" && !isNoMatch;
   document.body.classList.toggle("looking", name === "wait");
   scrollTo(0, 0);
   settle();
@@ -187,9 +201,6 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
   directions.href = directionsTo(place);
   directions.ariaLabel = `Directions to ${place.name}`;
   const call = find("[data-call]", HTMLAnchorElement, within);
-  const phone = find("[data-phone]", HTMLElement, within);
-  phone.textContent = place.phone?.show ?? "";
-  find("[data-no-phone]", HTMLElement, within).hidden = Boolean(place.phone);
   call.hidden = !place.phone;
   if (!place.phone) return;
   call.href = `tel:${place.phone.dial}`;
@@ -199,6 +210,13 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
 /** The saved distances are from roughly where they were, so they are not shown as exact. */
 const isRough = ({ spot, last }: Shown) => last !== null && spot === "here";
 const kmOf = (km: number, shown: Shown) => (isRough(shown) ? formatAbout(km) : formatKm(km));
+
+/** The same, where the number is also in the text. */
+function fillAllWays(within: ParentNode, place: NearbyPlace) {
+  fillWays(within, place);
+  find("[data-phone]", HTMLElement, within).textContent = place.phone?.show ?? "";
+  find("[data-no-phone]", HTMLElement, within).hidden = Boolean(place.phone);
+}
 
 function rowFor(place: NearbyPlace, shown: Shown) {
   const { hmo, answer } = shown;
@@ -222,7 +240,7 @@ function rowFor(place: NearbyPlace, shown: Shown) {
     const { id, name, town: area } = place;
     passDraft({ hospital: { place: id, name, area }, fields: hmo ? { hmo: hmo.id } : {} });
   });
-  fillWays(row, place);
+  fillAllWays(row, place);
   return row;
 }
 
@@ -254,16 +272,16 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
   const { er, infirmary } = shown.answer;
   const pinned = isPinned(er, places);
   fillWays(riskBox, er);
-  find(".ways", HTMLElement, riskBox).hidden = !pinned;
-  find("[data-phone]", HTMLElement, riskBox).hidden = !pinned;
+  find(".small-ways", HTMLElement, riskBox).hidden = !pinned;
+  find("[data-phone]", HTMLElement, riskBox).textContent = (pinned && er.phone?.show) || "";
   // On its own, the ER comes straight after the advice, so its name is not said twice.
   find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
     ? `${nameAndKm(er, shown)}${pinned ? "" : ", marked ER in the list"}.`
     : "";
-  if (shown.hmo) riskBox.after(closerBox);
+  if (shown.hmo) savedBox.after(closerBox);
   else list.after(closerBox);
   if (!infirmary) return;
-  fillWays(closerBox, infirmary);
+  fillAllWays(closerBox, infirmary);
   find("[data-near]", HTMLElement, closerBox).textContent = nameAndKm(infirmary, shown);
 }
 
@@ -317,7 +335,7 @@ function showAnswer(shown: Shown) {
   if (hmo) resultsTop.append(toMap);
   else list.after(toMap);
   show("results", shown);
-  if (now.map && mapped) openMap(mapped);
+  if (now.map && mapped) openMap(mapped, now.choice);
 }
 
 /** Trying again only helps when the answer could change. Otherwise another place might. */
@@ -499,7 +517,7 @@ function follow() {
 }
 
 function go(change: Partial<Step>, how: "pushState" | "replaceState") {
-  now = { ...now, why: "", map: false, chosen: Date.now(), ...change };
+  now = { ...now, why: "", map: false, choice: null, chosen: Date.now(), ...change };
   history[how](now, "");
   follow();
 }
@@ -558,9 +576,13 @@ prepareMap({
     history.scrollRestoration = "manual";
     now = { ...now, map: true };
     history.pushState(now, "");
-    openMap(mapped);
+    openMap(mapped, null);
   },
   close: back,
+  keep: (choice) => {
+    now = { ...now, choice };
+    history.replaceState(now, "");
+  },
 });
 onClick("#wait-type", () => {
   typeInstead("We have not found you yet. Type a place instead.");
@@ -619,7 +641,7 @@ addEventListener("popstate", ({ state }) => {
   // Only the map opens or closes over the same results, so nothing is asked again.
   if (step?.step === "near" && step.chosen === now.chosen && mapped && !screens.results.hidden) {
     now = step;
-    if (now.map) openMap(mapped);
+    if (now.map) openMap(mapped, now.choice);
     else closeMap();
     return;
   }
@@ -628,7 +650,15 @@ addEventListener("popstate", ({ state }) => {
     // The start shows the newest answers, not the ones it was left with. Only looking for an ER
     // from here does not replace a place that was typed before.
     const typed = now.er && (now.spot === null || now.spot === "here") ? step?.spot : null;
-    now = { ...now, step: "start", spot: typed ?? now.spot, er: false, why: "", map: false };
+    now = {
+      ...now,
+      step: "start",
+      spot: typed ?? now.spot,
+      er: false,
+      why: "",
+      map: false,
+      choice: null,
+    };
     history.replaceState(now, "");
   }
   follow();

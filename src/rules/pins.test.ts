@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { NearbyPlace } from "./nearby.ts";
-import { firstView, pinsFor, pinText } from "./pins.ts";
+import { firstPins, pinsFor, pinText } from "./pins.ts";
 
 const place = (id: number, km: number, level: number | null = 2): NearbyPlace => ({
   id,
@@ -14,7 +14,6 @@ const place = (id: number, km: number, level: number | null = 2): NearbyPlace =>
   checked: null,
   km,
 });
-const at = { lat: 14, lon: 121 };
 const texts = (...args: Parameters<typeof pinsFor>) =>
   pinsFor(...args).map((pin) => [pin.place.id, pinText(pin)]);
 
@@ -55,12 +54,17 @@ test("places at the same position stand on top of each other, and the rest on th
   expect(pins.map(({ floor }) => floor)).toEqual([0, 1, 0, 2, 1]);
 });
 
-test("first shows the person, the few nearest, and the ER however far it is", () => {
+test("first shows the few nearest, and the ER however far it is", () => {
   const places = [1, 1.5, 2, 2.4, 2.45, 9].map((km, i) => place(i + 1, km));
   const seen = (list: NearbyPlace[], er: NearbyPlace) =>
-    firstView(at, pinsFor(list, { er, infirmary: null })).map((point) =>
-      "id" in point ? point.id : "you",
+    firstPins(pinsFor(list, { er, infirmary: null })).map((some) =>
+      some.map(({ place }) => place.id),
     );
-  expect(seen(places, place(50, 60))).toEqual(["you", 1, 2, 3, 4, 50]);
-  expect(seen([place(1, 10), place(2, 30)], place(1, 10))).toEqual(["you", 1]);
+  expect(seen(places, place(50, 60))).toEqual([
+    [1, 2, 3, 4, 50],
+    [1, 2, 3, 50],
+    [1, 2, 50],
+    [1, 50],
+  ]);
+  expect(seen([place(1, 10), place(2, 30)], place(1, 10))).toEqual([[1], [1], [1], [1]]);
 });

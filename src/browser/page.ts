@@ -27,6 +27,21 @@ export const isNewVisit = () =>
     .getEntriesByType("navigation")
     .some((one) => one instanceof PerformanceNavigationTiming && one.type === "navigate");
 
+/**
+ * What stays at the top of the screen covers what is scrolled to, as by the keyboard. The styles keep
+ * that clear of it, and need its height for that, which changes with its words.
+ */
+export function keepClear(one: HTMLElement, name: `--${string}`) {
+  const measure = () => {
+    const height = getComputedStyle(one).position === "sticky" ? one.offsetHeight : 0;
+    document.documentElement.style.setProperty(name, `${height}px`);
+  };
+  // The new height can change the size of other parts, which a browser takes for an endless loop.
+  new ResizeObserver(() => requestAnimationFrame(measure)).observe(one);
+  addEventListener("resize", measure);
+  return measure;
+}
+
 export function find<T extends Element>(
   selector: string,
   kind: new () => T,

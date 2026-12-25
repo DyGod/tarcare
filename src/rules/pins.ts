@@ -1,4 +1,4 @@
-import { distanceKm, type Point } from "./distance.ts";
+import { distanceKm } from "./distance.ts";
 import type { FoundNearby, NearbyPlace } from "./nearby.ts";
 
 /** A place on the map. */
@@ -38,12 +38,16 @@ export const pinText = ({ place, number, isEr }: Pin) =>
 const MOST_FRAMED = 4;
 const LEAST_REACH_KM = 2;
 
-/** What the map shows at first. All pins at once would put the near ones on top of each other. */
-export function firstView(at: Point, pins: Pin[]): Point[] {
+/**
+ * Those the map shows at first, and then the same with fewer of the near ones each time, for when they
+ * do not fit. All pins at once would put the near ones on top of each other.
+ */
+export function firstPins(pins: Pin[]): Pin[][] {
   const reach = Math.max((pins[0]?.place.km ?? 0) * 2.5, LEAST_REACH_KM);
-  const framed = pins.filter(
-    ({ place, number, isEr }) =>
-      isEr || number === null || (number <= MOST_FRAMED && place.km <= reach),
+  return Array.from({ length: MOST_FRAMED }, (_, i) =>
+    pins.filter(
+      ({ place, number, isEr }) =>
+        isEr || number === null || (number <= MOST_FRAMED - i && place.km <= reach),
+    ),
   );
-  return [at, ...framed.map(({ place }) => place)];
 }

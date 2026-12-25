@@ -9,6 +9,16 @@ export default defineConfig({
   projects: [
     { name: "phone", use: { viewport: { width: 360, height: 740 }, hasTouch: true } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+    // The map leans on the browser more than the rest of the site, and every iPhone has this one.
+    {
+      name: "iphone",
+      testMatch: "map.spec.ts",
+      use: {
+        browserName: "webkit",
+        viewport: { width: 390, height: 664 },
+        hasTouch: true,
+      },
+    },
   ],
   // The built site and the real API, on a local database.
   webServer: {
