@@ -1,8 +1,7 @@
-// Every page with a script moves to HTTPS.
-import "./here.ts";
+// Also moves the page to HTTPS, as every page with a script does.
+import { GIVE_UP_MS } from "./here.ts";
 
 export const SLOW_MS = 5_000;
-export const GIVE_UP_MS = 15_000;
 
 const SETTLE_MS = 500;
 let settled: ReturnType<typeof setTimeout> | undefined;

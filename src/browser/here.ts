@@ -4,7 +4,7 @@ import type { Point } from "../rules/distance.ts";
 // is typed. Localhost counts as secure.
 if (!isSecureContext) location.replace(location.href.replace(/^http:/, "https:"));
 
-const GIVE_UP_MS = 15_000;
+export const GIVE_UP_MS = 15_000;
 
 export const locate = () =>
   new Promise<Point>((done, fail) => {

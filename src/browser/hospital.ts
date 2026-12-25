@@ -27,7 +27,6 @@ const isTheirChoice = (error: unknown) =>
 
 async function share(url: string, said: Element) {
   said.replaceChildren();
-  // Not every browser has it.
   if ("share" in navigator) {
     try {
       await navigator.share({ title: name, url });
