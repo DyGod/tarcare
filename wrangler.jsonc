@@ -9,6 +9,12 @@
     "run_worker_first": ["/api/*"],
   },
   "d1_databases": [{ "binding": "DB", "database_name": "tarcare" }],
+  // For each network, in one minute. Many people on mobile data share one, so finding a hospital has
+  // plenty of room. A number is never used twice, or two sites would share a count.
+  "ratelimits": [
+    { "name": "LOOKS", "namespace_id": "7001", "simple": { "limit": 300, "period": 60 } },
+    { "name": "REPORTS", "namespace_id": "7002", "simple": { "limit": 10, "period": 60 } },
+  ],
   "env": {
     // https://dev.tarcare.com, updated by `pnpm deploy:dev`.
     "dev": {
@@ -21,6 +27,10 @@
           "database_name": "tarcare-dev",
           "database_id": "468527c8-4f0e-4536-abe2-dd2da5a441b5",
         },
+      ],
+      "ratelimits": [
+        { "name": "LOOKS", "namespace_id": "7003", "simple": { "limit": 300, "period": 60 } },
+        { "name": "REPORTS", "namespace_id": "7004", "simple": { "limit": 10, "period": 60 } },
       ],
     },
   },

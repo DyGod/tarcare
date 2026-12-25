@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import { isCovered } from "../../src/rules/area.ts";
 import { distanceKm } from "../../src/rules/distance.ts";
 import { HMOS } from "../../src/rules/hmos.ts";
-import { inMemory } from "../../src/rules/in-memory.ts";
 import { readListings } from "../../src/rules/listings.ts";
 import { findNearby, isPinned, type Place } from "../../src/rules/nearby.ts";
 import { mappedPlaces, readData } from "./listed.ts";
@@ -33,14 +32,14 @@ const placesFor = (unchecked: boolean, checked = new Map<number, string>()): Pla
 
 test.each([true, false])(
   "is the closest Level 1 to 3 hospital anywhere in the area (unchecked positions: %s)",
-  async (unchecked) => {
+  (unchecked) => {
     const places = placesFor(unchecked);
     const levels = places.filter(({ level }) => level !== null);
     const infirmaries = places.filter(({ kind }) => kind === "infirmary");
     const points = grid(0.1);
     expect(points.length).toBeGreaterThan(5_000);
     for (const at of points) {
-      const { er, infirmary } = await findNearby(at, inMemory(places));
+      const { er, infirmary } = findNearby(at, places);
       const closest = Math.min(...levels.map((place) => distanceKm(at, place)));
       const small = Math.min(...infirmaries.map((place) => distanceKm(at, place)));
       expect(infirmary?.km).toBe(closest > 25 && small < closest ? small : undefined);
@@ -50,7 +49,7 @@ test.each([true, false])(
   },
 );
 
-test("is pinned or the first card for every HMO", async () => {
+test("is pinned or the first card for every HMO", () => {
   const listings = readListings(readData("sample-listings.json"));
   const hospitals = placesFor(true).filter(({ level }) => level !== null);
   const points = grid(0.4).map((at) => ({
@@ -61,7 +60,7 @@ test("is pinned or the first card for every HMO", async () => {
     const own = listings.filter(({ hmo }) => hmo === id);
     const places = placesFor(true, new Map(own.map(({ place, checked }) => [place, checked])));
     for (const at of points) {
-      const { places: shown, er } = await findNearby(at, inMemory(places));
+      const { places: shown, er } = findNearby(at, places);
       if (!er) throw new Error(`There is no ER at ${at.lat}, ${at.lon}.`);
       const onTop = isPinned(er, shown) ? er : shown[0];
       expect(onTop?.kind).toBe("hospital");

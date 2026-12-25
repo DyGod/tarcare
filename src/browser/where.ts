@@ -1,5 +1,5 @@
 import { isEnough, isSpotsAnswer, type Spot } from "../rules/spots.ts";
-import { ask, find, ServerFault, SLOW_MS } from "./page.ts";
+import { ask, faultOf, find, SLOW_MS } from "./page.ts";
 import { openSheet, prepareSheet } from "./sheet.ts";
 
 const PAUSE_MS = 250;
@@ -15,7 +15,7 @@ const input = find("#where-input", HTMLInputElement);
 const status = find("#where-status", HTMLElement);
 const list = find("#spots", HTMLElement);
 const again = find("#where-again", HTMLButtonElement);
-const maps = find("#where-maps", HTMLElement);
+const somewhereElse = find("#where-else", HTMLElement);
 const spotTemplate = find("#spot", HTMLTemplateElement);
 
 /** Goes up with every change to the text, so a late answer to an old one is dropped. */
@@ -26,14 +26,21 @@ let answered = false;
 /** True when the person pressed Enter and waits to be taken to the list. */
 let hurried = false;
 let pause: ReturnType<typeof setTimeout> | undefined;
-let choose: (spot: Spot) => void;
+
+interface Use {
+  choose: (spot: Spot) => void;
+  leave: () => void;
+  /** Finds only our own places. */
+  hospitals?: { otherwise: string };
+}
+let use: Use;
 
 /** Says what happened. A count is only for screen readers, because the list shows it. */
 function say(text: string, { count = false, retry = false, elsewhere = false } = {}) {
   status.textContent = text;
   status.classList.toggle("unseen", count);
   again.hidden = !retry;
-  maps.hidden = !elsewhere;
+  somewhereElse.hidden = !elsewhere;
   // On a very small screen the title scrolls away, so that the answer shows below the text box.
   if (text) sheet.scrollTop = field.offsetTop - ROOM_PX;
 }
@@ -48,7 +55,7 @@ function rowFor(spot: Spot) {
   find("[data-area]", HTMLElement, row).textContent = spot.area;
   find(spot.kind === "hospital" ? "[data-pin]" : "[data-hospital]", Element, row).remove();
   find("button", HTMLButtonElement, row).addEventListener("click", () => {
-    choose(spot);
+    use.choose(spot);
   });
   return row;
 }
@@ -71,22 +78,25 @@ async function look(text: string) {
     if (!stale()) say("Still looking. Your signal may be slow.", { elsewhere: true });
   }, SLOW_MS);
   try {
-    const { spots } = await ask("/api/places", { text }, isSpotsAnswer);
+    const body = use.hospitals ? { text, only: "hospitals" } : { text };
+    const { spots } = await ask("/api/places", body, isSpotsAnswer);
     if (stale()) return;
     answered = true;
     list.replaceChildren(...spots.map(rowFor));
     if (hurried) toList();
     if (spots.length)
       say(spots.length === 1 ? "1 place found" : `${spots.length} places found`, { count: true });
-    else say("No place found. Try a city or a landmark.", { elsewhere: true });
+    else
+      say(
+        use.hospitals
+          ? "No hospital found. Check the spelling, or type its town."
+          : "No place found. Try a city or a landmark.",
+        { elsewhere: true },
+      );
   } catch (error) {
     if (stale()) return;
-    say(
-      error instanceof ServerFault
-        ? "Something went wrong. The problem is ours. Try again, or search Google Maps."
-        : "No connection. Check your signal, then try again.",
-      { retry: true, elsewhere: true },
-    );
+    const { title, text: how } = faultOf(error, use.hospitals?.otherwise);
+    say(`${title}. ${how}`, { retry: true, elsewhere: true });
   } finally {
     clearTimeout(slow);
   }
@@ -137,12 +147,9 @@ export function closePlaces() {
   sheet.close();
 }
 
-export function preparePlaces(on: { choose: (place: Spot | "here") => void; leave: () => void }) {
-  choose = on.choose;
+export function preparePlaces(on: Use) {
+  use = on;
   prepareSheet(sheet, on.leave);
-  find("#where-locate", HTMLButtonElement).addEventListener("click", () => {
-    on.choose("here");
-  });
   input.addEventListener("input", onType);
   input.addEventListener("keydown", ({ key, isComposing }) => {
     if (key !== "Enter" || isComposing) return;

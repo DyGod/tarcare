@@ -1,0 +1,232 @@
+/// <reference types="node" />
+import { globSync, readFileSync } from "node:fs";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { manilaDay } from "../src/rules/report.ts";
+import app from "./index.ts";
+import { networkOf } from "./limit.ts";
+
+const migrations = `${import.meta.dirname}/../migrations`;
+let database: DatabaseSync;
+
+/** The part of D1 that a report uses, on a real database made by our migrations. */
+const d1 = () => ({
+  prepare: (text: string) => ({
+    bind: (...values: SQLInputValue[]) => ({
+      first: () => Promise.resolve(database.prepare(text).get(...values) ?? null),
+      run: () => Promise.resolve(database.prepare(text).run(...values)),
+    }),
+  }),
+});
+const kept = () => database.prepare("SELECT * FROM reports").all();
+
+beforeEach(() => {
+  database = new DatabaseSync(":memory:");
+  for (const name of globSync("*.sql", { cwd: migrations }).sort())
+    database.exec(readFileSync(`${migrations}/${name}`, "utf8"));
+  database.exec("INSERT INTO places VALUES (12, 'A', 'hospital', 1, 'B', NULL, NULL, 14.5, 121)");
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const allow = { limit: () => Promise.resolve({ success: true }) };
+const today = manilaDay(new Date());
+const good = {
+  place: 12,
+  hmo: "maxicare",
+  accepted: "yes",
+  day: today,
+  how: "told",
+  link: "https://example.com/hmos",
+  comments: "",
+  took: 9_000,
+};
+
+function send(body: unknown, change: object = {}, headers: Record<string, string> = {}) {
+  const env: object = { DB: d1(), LOOKS: allow, REPORTS: allow, ...change };
+  return app.request(
+    "/api/report",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.7", ...headers },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    },
+    env,
+  );
+}
+
+test("keeps the fields of the form and the time it came, and nothing else", async () => {
+  const response = await send({ ...good, name: "Ana", id: 99, came: "2020-01-01" });
+  expect([response.status, await response.json()]).toEqual([200, { sent: true }]);
+  const { place, hmo, day, how, link } = good;
+  expect(kept()).toEqual([
+    {
+      id: 1,
+      came: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) as string,
+      ...{ place, hmo, accepted: 1, day, how, link },
+    },
+  ]);
+});
+
+test("keeps a report sent again once, until 10 minutes have passed", async () => {
+  await send(good);
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(1);
+  await send({ ...good, accepted: "no" });
+  await send({ ...good, link: "" });
+  await send({ ...good, link: "" });
+  expect(kept()).toHaveLength(3);
+  database.exec("UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-11 minutes')");
+  await send(good);
+  expect(kept()).toHaveLength(4);
+});
+
+// Its sender is thanked too, so nobody would notice that it was dropped.
+test.each(["place = 13", "hmo = 'avega'", "day = '2026-01-01'", "how = 'saw'"])(
+  "a report is no copy of one with %s",
+  async (other) => {
+    await send(good);
+    database.exec(`UPDATE reports SET ${other}`);
+    await send(good);
+    expect(kept()).toHaveLength(2);
+  },
+);
+
+test("keeps at most 20 reports a day about one place and HMO, and still says thank you", async () => {
+  const links = Array.from({ length: 22 }, (_, i) => `https://example.com/${i}`);
+  for (const link of links) expect((await send({ ...good, link })).status).toBe(200);
+  expect(kept()).toHaveLength(20);
+  await send({ ...good, hmo: "avega" });
+  expect(kept()).toHaveLength(21);
+  database.exec("UPDATE reports SET place = 13");
+  await send(good);
+  expect(kept()).toHaveLength(22);
+  database.exec("UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours')");
+  await send(good);
+  expect(kept()).toHaveLength(23);
+});
+
+test("changes nothing that the site shows", async () => {
+  const shown = () =>
+    ["places", "listings"].map((table) => database.prepare(`SELECT * FROM ${table}`).all());
+  database.exec("INSERT INTO listings VALUES (12, 'maxicare', 'call', NULL, '2026-12-01')");
+  const before = shown();
+  for (const accepted of ["no", "yes"]) await send({ ...good, accepted });
+  expect(kept()).toHaveLength(2);
+  expect(shown()).toEqual(before);
+});
+
+test("refuses what is wrong, beside its field, and keeps nothing", async () => {
+  const wrong: [unknown, string[]][] = [
+    [{ ...good, place: 999_999 }, ["place"]],
+    [{ ...good, link: "javascript:alert(1)" }, ["link"]],
+    [{ ...good, hmo: "'; DROP TABLE reports; --", day: "" }, ["hmo", "day"]],
+    [{ took: 9_000 }, ["place", "hmo", "accepted", "day", "how"]],
+  ];
+  for (const [body, fields] of wrong) {
+    const response = await send(body);
+    const { problems } = await response.json<{ problems: object }>();
+    expect([response.status, Object.keys(problems)]).toEqual([400, fields]);
+  }
+  expect((await send({ ...good, link: "a".repeat(9_000) })).status).toBe(413);
+  // The only types another website can send without asking.
+  expect((await send(good, {}, { "Content-Type": "text/plain" })).status).toBe(415);
+  expect(kept()).toEqual([]);
+});
+
+test("a robot is not told which check it failed", async () => {
+  const answers: [number, string][] = [];
+  const answerTo = async (body: unknown, env = {}) => {
+    const response = await send(body, env);
+    answers.push([response.status, await response.text()]);
+  };
+  for (const body of [
+    { ...good, comments: "Buy now" },
+    { ...good, took: 300 },
+    { ...good, took: undefined },
+    { ...good, place: 0, comments: "Buy now" },
+    "not JSON",
+  ])
+    await answerTo(body);
+  await answerTo(good, { TURNSTILE_SECRET: "x" });
+  expect(answers[0]?.[0]).toBe(403);
+  expect(answers).toEqual(answers.map(() => answers[0]));
+  expect(kept()).toEqual([]);
+});
+
+// Cloudflare's published test key, which always passes.
+const TURNSTILE_SECRET = "1x0000000000000000000000000000000AA";
+const withToken = { ...good, "cf-turnstile-response": "XXXX.DUMMY.TOKEN.XXXX" };
+
+test("asks Cloudflare nothing without a Turnstile key", async () => {
+  const fetched = vi.fn();
+  vi.stubGlobal("fetch", fetched);
+  expect((await send(withToken)).status).toBe(200);
+  expect(fetched).not.toHaveBeenCalled();
+});
+
+test("with a Turnstile key, keeps only what Cloudflare says a person sent", async () => {
+  const fetched = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetched);
+  fetched.mockResolvedValueOnce(Response.json({ success: false }));
+  expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(403);
+  expect(kept()).toEqual([]);
+  fetched.mockResolvedValueOnce(Response.json({ success: true }));
+  expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(200);
+  expect(kept()).toHaveLength(1);
+  const [address, request] = fetched.mock.calls[1] ?? [];
+  expect(address).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
+  // No IP address goes with it.
+  expect(JSON.parse(request?.body as string)).toEqual({
+    secret: TURNSTILE_SECRET,
+    response: "XXXX.DUMMY.TOKEN.XXXX",
+  });
+});
+
+test("keeps nothing when Cloudflare cannot be asked", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Down")));
+  expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(500);
+  expect(kept()).toEqual([]);
+  // Only the kind of error is logged, never what was sent.
+  expect(said.mock.calls).toEqual([["TypeError"]]);
+});
+
+test("every address of the API is limited, by network, with its own count", async () => {
+  const keys: string[] = [];
+  const refuse = {
+    limit: ({ key }: { key: string }) => {
+      keys.push(key);
+      return Promise.resolve({ success: false });
+    },
+  };
+  const paths = [...new Set(app.routes.map(({ path }) => path))].filter(
+    (path) => path !== "/api/*",
+  );
+  expect(paths).toContain("/api/nearby");
+  for (const path of paths) {
+    const response = await app.request(
+      path,
+      { method: "POST", headers: { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" } },
+      { LOOKS: refuse, REPORTS: refuse },
+    );
+    expect([response.status, response.headers.get("Retry-After")]).toEqual([429, "60"]);
+  }
+  expect(keys).toEqual(paths.map((path) => `${path} 2001:db8:1:2`));
+});
+
+test("people still get an answer when counting fails", async () => {
+  const broken = { limit: () => Promise.reject(new Error("Down")) };
+  expect((await send(good, { REPORTS: broken })).status).toBe(200);
+});
+
+test.each([
+  ["192.0.2.7", "192.0.2.7"],
+  ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2"],
+  ["2001:db8:1:2::1", "2001:db8:1:2"],
+  ["2001:db8::1", "2001:db8"],
+  ["::1", ""],
+])("counts %s as %s", (address, network) => {
+  expect(networkOf(address)).toBe(network);
+});

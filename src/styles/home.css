@@ -1,11 +1,4 @@
-h2 {
-  font-size: var(--text-title);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
 main {
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
@@ -39,11 +32,6 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   transform: translate(2px, 5px);
 }
 
-.card .small,
-.list .small {
-  color: var(--soft);
-}
-
 /* The title goes above the tarsier, who sits on the form. */
 #start {
   display: contents;
@@ -72,50 +60,6 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
 
 .form .act {
   min-height: 3.75rem;
-}
-
-.pick {
-  display: flex;
-  align-items: center;
-  gap: var(--inset-act);
-  min-height: 4rem;
-  padding: var(--gap-small) var(--inset);
-  border-radius: var(--round-small);
-  background: var(--white);
-  text-align: left;
-}
-
-.pick > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.pick small,
-.pick b {
-  display: block;
-  line-height: 1.2;
-}
-
-.pick small {
-  font-size: var(--text-small);
-}
-
-.pick b {
-  font-size: var(--text-brand);
-  font-weight: 800;
-}
-
-.pick.filled {
-  background: var(--mint);
-}
-
-.pick.filled .f {
-  fill: var(--white);
-}
-
-.pick:not(.filled) > :last-child,
-.pick.filled > :nth-last-child(2) {
-  display: none;
 }
 
 .hmo-card {
@@ -201,7 +145,8 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   white-space: nowrap;
 }
 
-[data-checked]:not(:empty) {
+[data-checked]:not(:empty),
+[data-phone]:not(:empty) {
   margin-right: var(--gap-small);
 }
 
@@ -265,6 +210,7 @@ h3 {
   gap: 0 var(--gap);
   margin-top: 0.25rem;
   color: var(--soft);
+  text-wrap: wrap;
 }
 
 .meta > span {
@@ -329,8 +275,7 @@ h3 {
 
   /* "Nearest ER now" comes up as high as it can. */
   .perch,
-  .notice > .icon,
-  .pick > :first-child {
+  .notice > .icon {
     display: none;
   }
 
@@ -353,18 +298,6 @@ h3 {
     gap: var(--gap-small);
   }
 
-  .pick {
-    position: relative;
-    min-height: 0;
-  }
-
-  /* Beside the label, so that the answer under it has the whole width. */
-  .pick > .icon {
-    position: absolute;
-    top: var(--gap-small);
-    right: var(--inset);
-  }
-
   .asked {
     flex-wrap: wrap;
     justify-content: space-between;
@@ -376,7 +309,6 @@ h3 {
   }
 
   /* The longest word in an HMO's name must fit on a line. */
-  .pick b,
   main h2 {
     font-size: var(--text-action);
   }

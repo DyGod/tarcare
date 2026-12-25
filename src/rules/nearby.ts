@@ -1,5 +1,5 @@
 import { isCovered } from "./area.ts";
-import { boxAround, distanceKm, type Point } from "./distance.ts";
+import { distanceKm, type Point } from "./distance.ts";
 
 export interface Place extends Point {
   id: number;
@@ -25,12 +25,6 @@ export type NearbyAnswer =
       infirmary: NearbyPlace | null;
     };
 
-/** Where places are read from. Reading every place is slow, so it is only for remote spots. */
-export interface Source {
-  inBox: (box: ReturnType<typeof boxAround>) => Promise<Place[]>;
-  everyPlace: () => Promise<Place[]>;
-}
-
 export const REACH_KM = 50;
 const MOST_SHOWN = 20;
 /** Beyond this, often across the sea, the person should also know of a closer infirmary. */
@@ -46,13 +40,11 @@ const byDistance = (places: Place[], at: Point): NearbyPlace[] =>
 
 const isHospital = ({ kind }: Place) => kind === "hospital";
 
-export async function findNearby(at: Point, from: Source): Promise<NearbyAnswer> {
+/** Takes every place we have, because the nearest ER can be far. */
+export function findNearby(at: Point, every: Place[]): NearbyAnswer {
   if (!isCovered(at)) return { covered: false, places: [], er: null, infirmary: null };
-  // The corners of the box are further away than a hospital just outside its sides could be.
-  const near = byDistance(await from.inBox(boxAround(at, REACH_KM)), at).filter(
-    ({ km }) => km <= REACH_KM,
-  );
-  const known = near.some(isHospital) ? near : byDistance(await from.everyPlace(), at);
+  const known = byDistance(every, at);
+  const near = known.filter(({ km }) => km <= REACH_KM);
   const er = known.find(isHospital);
   if (!er) throw new Error("There is no hospital to show as the nearest ER.");
   const [closest] = known;

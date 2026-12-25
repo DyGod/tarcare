@@ -8,6 +8,8 @@ export interface Spot extends Point {
   /** The city or town and the province, which tell two spots with the same name apart. */
   area: string;
   kind: "hospital" | "place";
+  /** Its number in data/places.json, when it is one of our places. */
+  place?: number | null;
 }
 export interface SpotsAnswer {
   spots: Spot[];

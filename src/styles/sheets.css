@@ -1,3 +1,71 @@
+/* Opens a sheet, and then shows the answer. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--inset-act);
+  min-height: 4rem;
+  padding: var(--gap-small) var(--inset);
+  border-radius: var(--round-small);
+  background: var(--white);
+  text-align: left;
+}
+
+.pick > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.pick small,
+.pick b {
+  display: block;
+  line-height: 1.2;
+}
+
+.pick small {
+  font-size: var(--text-small);
+}
+
+.pick b {
+  font-size: var(--text-brand);
+  font-weight: 800;
+}
+
+.pick.filled {
+  background: var(--mint);
+}
+
+.pick.filled .f {
+  fill: var(--white);
+}
+
+.pick:not(.filled) > :last-child,
+.pick.filled > :nth-last-child(2) {
+  display: none;
+}
+
+@container (width < 12rem) {
+  .pick {
+    position: relative;
+    min-height: 0;
+  }
+
+  .pick > :first-child {
+    display: none;
+  }
+
+  /* Beside the label, so that the answer under it has the whole width. */
+  .pick > .icon {
+    position: absolute;
+    top: var(--gap-small);
+    right: var(--inset);
+  }
+
+  /* The longest word in an HMO's name must fit on a line. */
+  .pick b {
+    font-size: var(--text-action);
+  }
+}
+
 .sheet {
   --above: var(--gap);
 
@@ -46,12 +114,17 @@
   justify-content: space-between;
 }
 
+.top h2 {
+  min-width: 0;
+}
+
 .close {
+  flex: none;
   display: grid;
   place-items: center;
   width: 3rem;
   height: 3rem;
-  margin: -0.5rem -0.625rem -0.5rem 0;
+  margin: -0.5rem calc(-0.5 * var(--inset)) -0.5rem 0;
 }
 
 .note {
@@ -89,6 +162,15 @@
 }
 
 @container sheet (width < 12rem) {
+  /* A long word in the title fits, and does not push the close button out. */
+  .top h2 {
+    font-size: var(--text-action);
+  }
+
+  .close {
+    width: 2rem;
+  }
+
   .field {
     padding: 0 var(--inset-act);
   }
@@ -210,7 +292,18 @@
 
 .other .icon {
   position: absolute;
-  top: calc(50% - 0.75rem);
+  inset-block: 0;
   right: var(--gap);
+  margin-block: auto;
   pointer-events: none;
+}
+
+@container (width < 12rem) {
+  .other select {
+    padding: 0 2rem 0 var(--gap-small);
+  }
+
+  .other .icon {
+    right: var(--gap-small);
+  }
 }

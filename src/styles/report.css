@@ -1,0 +1,133 @@
+#ask,
+#sent,
+#report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+#report {
+  gap: var(--gap-big);
+}
+
+#report fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Otherwise the browser draws the side of the group from the middle of its title. */
+#report legend {
+  float: left;
+  width: 100%;
+}
+
+#report legend + * {
+  clear: both;
+}
+
+#report .pick {
+  width: 100%;
+  border: 2px solid var(--plum);
+}
+
+#report legend,
+#report label[for] {
+  display: block;
+  margin-bottom: var(--gap-small);
+  padding: 0;
+  font-weight: 700;
+}
+
+#report [type="date"],
+#report [type="url"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0 var(--gap);
+  border: 2px solid var(--plum);
+  border-radius: var(--round-small);
+  background: var(--white);
+  font-size: var(--text-action);
+  appearance: none;
+}
+
+/* The whole row takes the tap. */
+#report label:not([for]) {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  min-height: 3rem;
+  padding: var(--gap-small) var(--gap);
+  border: 2px solid var(--rule);
+  border-radius: var(--round-small);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+#report label + label {
+  margin-top: var(--gap-small);
+}
+
+#report label:has(:checked) {
+  border-color: var(--plum);
+  background: var(--mint);
+}
+
+#report label:has(:focus-visible) {
+  outline: 3px solid var(--plum);
+  outline-offset: 2px;
+}
+
+[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  outline: none;
+  accent-color: var(--plum);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: var(--gap-small);
+}
+
+#report .two label {
+  margin: 0;
+}
+
+.problem {
+  margin-top: var(--gap-small);
+  font-weight: 800;
+}
+
+.problem:empty {
+  display: none;
+}
+
+/* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
+#form-problem:empty {
+  display: block;
+  position: absolute;
+}
+
+#report > .problem {
+  margin: 0;
+}
+
+/* The thick side shows which answer the words are about. */
+#report :is(div, fieldset):has(> .problem:not(:empty)) {
+  padding-left: var(--gap);
+  border-left: 5px solid var(--plum);
+}
+
+/* Room for the whole date when large text leaves little. */
+@container (width < 12rem) {
+  #report [type="date"] {
+    padding: 0 var(--gap-small);
+    font-size: var(--text-small);
+  }
+}
