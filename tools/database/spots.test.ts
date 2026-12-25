@@ -139,12 +139,20 @@ test.each([
   );
 });
 
-test("finds only hospitals when asked, in no more than two reads of 100 rows", async () => {
-  read = 0;
+test("finds only hospitals when asked", async () => {
   const { spots } = await findTyped(run, "san", true);
   expect(spots).toHaveLength(10);
   expect(new Set(spots.map(({ kind }) => kind))).toEqual(new Set(["hospital"]));
-  expect(read).toBeLessThanOrEqual(200);
+});
+
+// Thousands of spots match each of these. Few have the second in their name, so the areas are read too.
+test.each([
+  ["san", 1],
+  ["metro manila", 2],
+])('for "%s", reads at most 100 rows, %i times', async (typed, times) => {
+  read = 0;
+  expect((await findTyped(run, typed)).spots).toHaveLength(10);
+  expect(read).toBeLessThanOrEqual(times * 100);
 });
 
 test("words of the database's own search language are only words", async () => {
