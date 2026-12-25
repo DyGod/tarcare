@@ -6,6 +6,7 @@ import {
   hospitalFrom,
   labelsOf,
   pageOf,
+  shortLinkOf,
   sourceOf,
   titleOf,
 } from "./hospital.ts";
@@ -46,6 +47,7 @@ test("a corrected name keeps the address of the page", () => {
   const [before, after] = [from(), from({ name: "Anna's General Hospital" })];
   expect(after.name).not.toBe(before.name);
   expect(pageOf(after.id)).toBe(pageOf(before.id));
+  expect(shortLinkOf(after.id)).toBe("/h/652");
 });
 
 test("shows only its own HMOs, in the order people pick them from", () => {

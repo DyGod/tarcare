@@ -12,7 +12,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. So does `/er/`, a page of its own that someone can save or send. It needs one tap, and none when the phone already allows the location. It also says what the levels mean. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped. It fills the window, and everything else lies on it. On a phone, the list is a drawer that a tap or a drag pulls up over the map. With room, it is a column on the left. Its pins have the numbers of the list, and the nearest ER is a red square. A tap on a pin or a row shows that hospital on a card, with its number. The nearest ER stays in view all the time.
-7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.
+7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages. Directions and Call come first, because people send each other this page, and Share sends its short link. Someone who already allows their location also sees how far it is, in a straight line.
 
 When a request fails, the page shows the last results saved on the phone, with when they were saved and what they are for, and a link that searches Google Maps for hospitals nearby. The site itself opens without a signal after a first visit.
 
@@ -55,7 +55,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 10  | Find a hospital's own page from a search engine, with the HMOs it lists                | Done  |
 | 11  | Save or send the address of any results, and open the same again                       | Done  |
 | 12  | Open `/er/`, and see the nearest ER after one tap                                      | Done  |
-| 13  | Send the page of a hospital, with Directions on top                                    |       |
+| 13  | Send the page of a hospital, with Directions on top                                    | Done  |
 | 14  | See on a picture of the map where a hospital is                                        |       |
 | 15  | See our name and a picture with a link, on Google and in a chat                        |       |
 | 16  | Find which hospitals in one town list an HMO, on one page                              |       |
@@ -80,6 +80,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 - `/hospitals/652/` is the page of place 652. A corrected name does not change it. Neither does a new list from PhilHealth, because `pnpm places` keeps the number that a place has and never uses one again.
 - Every place has a page, also one that is not on the map yet. That page says so, and offers a search on Google Maps in place of directions. A place whose position nobody has checked gets directions, and the page says that nobody checked it.
 - `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO.
+- `src/browser/hospital.ts` does two things on the page of a place: Share and the distance. Share opens the share menu of the phone with the short link. Without such a menu it copies the link, and when that fails too, it shows the link. The distance has its room from the start and stays empty when we may not look, so nothing moves.
 - `src/data/` reads `data/` and the file of listings that `LISTINGS` names. Without `LISTINGS` that is the made-up sample.
 
 The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:

@@ -25,18 +25,9 @@ import {
 } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
 import { isSpotsAnswer, type Spot } from "../rules/spots.ts";
+import { isLocationAllowed, locate } from "./here.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
-import {
-  ask,
-  cutOff,
-  faultOf,
-  find,
-  GIVE_UP_MS,
-  isNewVisit,
-  settle,
-  SLOW_MS,
-  started,
-} from "./page.ts";
+import { ask, cutOff, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, noteHmos, openHmos, prepareHmos } from "./which.ts";
@@ -184,29 +175,6 @@ const titleOf = (name: keyof typeof screens) => find(`#${name}-title`, HTMLEleme
 const focusTitle = (name: keyof typeof screens) => {
   titleOf(name).focus({ preventScroll: true });
 };
-
-const locate = () =>
-  new Promise<Point>((done, fail) => {
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        done({ lat: coords.latitude, lon: coords.longitude });
-      },
-      // A GeolocationPositionError is not an Error, so its code is kept as the cause.
-      ({ code, message }) => {
-        fail(new Error(message, { cause: code }));
-      },
-      { timeout: GIVE_UP_MS, maximumAge: 60_000 },
-    );
-  });
-
-// Not every browser can tell. Then the person taps, as on a first visit.
-async function isLocationAllowed() {
-  try {
-    return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
-  } catch {
-    return false;
-  }
-}
 
 const drawCard = (within: Element, hmo: Hmo | null) => {
   find("use", SVGUseElement, within).setAttribute("href", `#card-${hmo?.main ? hmo.id : "other"}`);

@@ -23,7 +23,7 @@ import {
 } from "../rules/frame.ts";
 import { firstPins, pinText, withEr, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
-import { GIVE_UP_MS } from "./page.ts";
+import { GIVE_UP_MS } from "./here.ts";
 
 interface Wanted {
   box: HTMLElement;

@@ -9,6 +9,9 @@ import { areaOf, partOf, provinceOf } from "./province.ts";
 // Goes by number, so that no correction of the name changes the address.
 export const pageOf = (place: number) => `/hospitals/${place}/`;
 
+// The same page, short enough to send. public/_redirects leads it there.
+export const shortLinkOf = (place: number) => `/h/${place}`;
+
 export const directionsTo = ({ lat, lon }: Point) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
 

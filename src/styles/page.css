@@ -94,7 +94,8 @@ h2 {
 }
 
 /* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
-#cleared:empty {
+#cleared:empty,
+[data-shared]:empty {
   position: absolute;
 }
 
