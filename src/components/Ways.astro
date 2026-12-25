@@ -19,7 +19,7 @@ const { place } = Astro.props;
       </a>
     ) : (
       <a
-        class="act solid"
+        class:list={["act solid", { long: place }]}
         data-directions
         href={place?.at ? directionsTo(place.at) : "https://www.google.com/maps/dir/"}
         target="_blank"
@@ -37,4 +37,5 @@ const { place } = Astro.props;
     )
   }
   {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
+  <slot />
 </div>

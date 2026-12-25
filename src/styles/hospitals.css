@@ -20,9 +20,31 @@ h3 {
   font-weight: 800;
 }
 
-/* The words stay on one line, so on a phone it has the row for itself. */
 .ways > .long {
-  flex-basis: min(14rem, 100%);
+  flex-basis: 100%;
+  min-height: 4rem;
+  font-size: var(--text-brand);
+}
+
+/* Two still fit beside each other on the smallest phone. */
+.hospital .ways > :not(.long) {
+  flex-basis: min(7.5rem, 100%);
+}
+
+/* It has its place from the start, but shows only once it works. */
+[data-share]:not(.ready) {
+  visibility: hidden;
+}
+
+/* The distance comes later, or never. Its room is there from the start, so that nothing moves. */
+[data-away] {
+  min-height: 1lh;
+}
+
+@container (width < 18rem) {
+  [data-away] {
+    min-height: 2lh;
+  }
 }
 
 .links {
@@ -118,16 +140,20 @@ h3 {
   .hospital .crumbs {
     grid-column: 1 / -1;
   }
+}
 
+/* On a lower screen the end of the card would stay out of view. */
+@media (width >= 48rem) and (height >= 45rem) {
   .hospital > .card:first-of-type {
     position: sticky;
     top: var(--gap);
   }
 }
 
-/* The longest word in a name must fit on a line. */
+/* The longest word in a name, or on a button, must fit on a line. */
 @container (width < 12rem) {
-  .card :is(h1, h2) {
+  .card :is(h1, h2),
+  .ways > .long {
     font-size: var(--text-action);
   }
 }

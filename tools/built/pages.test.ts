@@ -4,9 +4,10 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { HMOS, hmoOf } from "../../src/rules/hmos.ts";
-import { directionsTo, kindOf, pageOf, sourceOf } from "../../src/rules/hospital.ts";
+import { directionsTo, kindOf, pageOf, shortLinkOf, sourceOf } from "../../src/rules/hospital.ts";
 import { formatDay } from "../../src/rules/listings.ts";
 import { builtFrom, BUILT_FROM } from "./data.ts";
+import { filesOf } from "./files.ts";
 
 const SITE = "https://tarcare.com";
 const dist = new URL("../../dist/", import.meta.url);
@@ -79,6 +80,7 @@ test("every place has a page that says all we know about it, without a script", 
       place.area,
       place.phone?.show ?? "We have no phone number",
       "A plan can still exclude a hospital.",
+      "If a life is at risk, go to the nearest ER first.",
       ...(place.kind === "infirmary" ? ["An infirmary may not have an ER."] : []),
       ...(place.at && !place.isSure ? ["Nobody has checked its place on the map yet."] : []),
       ...(place.at ? [] : ["We do not know its place on the map yet"]),
@@ -90,12 +92,23 @@ test("every place has a page that says all we know about it, without a script", 
     ];
     if (!place.phone) expect(text, pageOf(place.id)).not.toMatch(/\bcall\b/i);
     for (const word of words) expect(text, pageOf(place.id)).toContain(word);
+    expect(links.filter((link) => link === "/er/")).toHaveLength(2);
     expect(html.includes("TarCare is not an HMO")).toBe(true);
-    expect(html.match(/<script(?! type="application\/ld\+json")/g)).toBeNull();
     expect(links.filter((link) => link.includes("google.com/maps/dir"))).toEqual(
       place.at ? [directionsTo(place.at)] : [],
     );
   }
+});
+
+test("a hospital's page has one small script, and a province's page has none", () => {
+  const scriptsIn = ({ html }: Page) =>
+    html.match(/<script(?! type="application\/ld\+json")/g) ?? [];
+  for (const { id } of hospitals) expect(scriptsIn(open(pageOf(id))), pageOf(id)).toHaveLength(1);
+  for (const [address, page] of provincePages) expect(scriptsIn(page), address).toEqual([]);
+  expect(scriptsIn(open("/hospitals/"))).toEqual([]);
+  // The script of the first page would be ten times this.
+  const files = filesOf("hospitals/1/index.html", dist).filter((file) => file.endsWith(".js"));
+  expect(files.reduce((sum, file) => sum + read(file).length, 0)).toBeLessThan(2_500);
 });
 
 test("a page names the HMOs its place lists, with source and day, and no other", () => {
@@ -181,6 +194,8 @@ test("each short link leads to a page that is there", () => {
   expect(rules.map(([from]) => from)).toEqual(["/map", "/map/", "/h/:place", "/h/:place/"]);
   for (const [, to = ""] of rules)
     for (const { id } of hospitals) open(new URL(to.replace(":place", String(id)), SITE).pathname);
+  for (const { id } of hospitals)
+    expect(open(pageOf(id)).html).toContain(`data-share="${shortLinkOf(id)}"`);
 });
 
 test("the data for search engines says only what the page shows", () => {

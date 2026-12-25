@@ -13,6 +13,7 @@ import {
   kindOf,
   labelsOf,
   mapSearchFor,
+  shortLinkOf,
   sourceOf,
   titleOf,
 } from "../../rules/hospital.ts";
@@ -32,7 +33,8 @@ const { hospital, label } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
 const provincePage = `/hospitals/${slugOf(province)}/`;
 const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
-// What the form for reports takes over. See src/browser/linked.ts.
+// For the script of this page, and for the form for reports, which takes it over. See
+// src/browser/linked.ts.
 const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
@@ -52,7 +54,22 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       <p class="kind"><Icon name="level" size={22} />{kindOf(hospital)}</p>
       <p>{[street, area].filter(Boolean).join(", ")}</p>
       {phone && <p>Phone {phone.show}</p>}
-      <Ways place={hospital} />
+      <Ways place={hospital}>
+        <button type="button" class="act needs-script" data-share={shortLinkOf(id)}>
+          <Icon name="share" size={24} />Share
+        </button>
+      </Ways>
+      {at && <p class="small needs-script" data-away />}
+      <p role="status" data-shared></p>
+      <p>
+        {
+          kind === "infirmary" && (
+            <Fragment>
+              <strong>An infirmary may not have an ER.</strong>{" "}
+            </Fragment>
+          )
+        }If a life is at risk, go to the <a href="/er/">nearest ER</a> first.
+      </p>
       {
         !phone && at && (
           <p>
@@ -64,19 +81,12 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
         )
       }
       {
-        kind === "infirmary" && (
-          <p>
-            An infirmary may not have an ER. <a href="/er/">Find the nearest ER</a>
-          </p>
-        )
-      }
-      {
         !at ? (
           <p>We do not know its place on the map yet, so our search does not show it.</p>
         ) : (
           !isSure && (
             <p>
-              Nobody has checked its place on the map yet.{" "}
+              <strong>Nobody has checked its place on the map yet.</strong>{" "}
               {phone ? "Ask for the way when you call." : "Look it up before you go."}
             </p>
           )
@@ -136,4 +146,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       </p>
     </section>
   </main>
+  <script>
+    import "../../browser/hospital.ts";
+  </script>
 </Layout>
