@@ -15,4 +15,11 @@
 | `missing` | No likely match on the map                                                                                 |
 | `no town` | The listed town was not found, so there was nowhere to look                                                |
 
+`spots.json` lists about 37,000 cities, towns, barangays and landmarks that people can type to say where they are. Cities and towns are from the whole country, so that we can say when we do not cover one. The rest are only from the area we cover. Hospitals are added from `places.json` when the database is filled.
+
+- Everything in it comes from the same OpenStreetMap extract, under the same licence.
+- Each row is the name, the area, the tier, the latitude and longitude, then any other names. The most important come first.
+- The tier is 1 for a city, 2 for a town, 3 for a well-known landmark or district, 4 for a barangay and 5 for the rest. [`src/rules/spots.ts`](../src/rules/spots.ts) says how it is used.
+- About a third of towns have no border on the map. There the town comes from the map's own labels or the nearest barangays. When those do not agree, the area is only the province.
+
 HMO data is not here. See the [README](../README.md#what-is-open).

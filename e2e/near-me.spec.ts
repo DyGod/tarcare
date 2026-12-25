@@ -1,27 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { allowLocation, expectNothingCutOff, expectSound, PASIG, useMyLocation } from "./page.ts";
 
-// Pasig City Hall
-const PASIG = { latitude: 14.5605, longitude: 121.0765 };
 const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
 const ILOILO = { latitude: 10.7202, longitude: 122.5621 };
-
-async function allowLocation(page: Page, geolocation: { latitude: number; longitude: number }) {
-  await page.context().grantPermissions(["geolocation"]);
-  await page.context().setGeolocation(geolocation);
-}
-const useMyLocation = (page: Page) => page.getByRole("button", { name: "Use my location" }).click();
-
-async function expectSound(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-}
 
 test("shows the nearest places, with directions and a number to call", async ({ page }) => {
   await allowLocation(page, PASIG);
@@ -65,12 +46,7 @@ test("fits a small screen with text at twice the size", async ({ page }) => {
   await useMyLocation(page);
   await expect(page.getByRole("heading", { name: "Nearest to you" })).toBeVisible();
   await expectSound(page);
-  const cutOff = await page
-    .locator(".act:visible")
-    .evaluateAll((all) =>
-      all.filter((one) => one.scrollWidth > one.clientWidth).map(({ textContent }) => textContent),
-    );
-  expect(cutOff).toEqual([]);
+  await expectNothingCutOff(page);
 });
 
 test("lists the hospitals around Pasig City Hall", async ({ page }) => {
@@ -110,15 +86,6 @@ test("goes back to the start, and a refresh keeps the list", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Nearest to you" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
-});
-
-test("offers another way when location is refused", async ({ page }) => {
-  await page.context().clearPermissions();
-  await page.goto("/");
-  await useMyLocation(page);
-  await expect(page.getByRole("heading", { name: "Location is off" })).toBeFocused();
-  await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
-  await expectSound(page);
 });
 
 for (const [city, at] of Object.entries({ Iloilo: ILOILO, Dumaguete: DUMAGUETE }))

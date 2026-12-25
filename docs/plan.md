@@ -43,8 +43,8 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 0   | See how many places we can put on a map, and how many hospitals list their HMOs online | Done  |
 | 1   | Compare five phone prototypes                                                          | Done  |
 | 2   | Allow GPS and see the nearest places, at dev.tarcare.com                               | Done  |
-| 3   | Type a place instead of using GPS                                                      | Next  |
-| 4   | Pick an HMO and see matches with dates, Directions and Call                            |       |
+| 3   | Type a place instead of using GPS                                                      | Done  |
+| 4   | Pick an HMO and see matches with dates, Directions and Call                            | Next  |
 | 5   | See the nearest ER whatever the HMO                                                    |       |
 | 6   | Edit and publish listings from the admin                                               |       |
 | 7   | Report a change                                                                        |       |

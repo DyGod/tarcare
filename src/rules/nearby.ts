@@ -29,7 +29,7 @@ export function nearby(places: Place[], at: Point): NearbyAnswer {
   return { covered: true, places: near };
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 export function isPoint(value: unknown): value is Point {

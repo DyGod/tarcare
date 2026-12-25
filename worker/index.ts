@@ -2,7 +2,17 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { boxAround } from "../src/rules/distance.ts";
-import { isPoint, nearby, REACH_KM, type Place } from "../src/rules/nearby.ts";
+import { isObject, isPoint, nearby, REACH_KM, type Place } from "../src/rules/nearby.ts";
+import {
+  isEnough,
+  MOST_SHOWN,
+  MOST_TYPED,
+  rankSpots,
+  readTyped,
+  type FoundSpot,
+  type SpotsAnswer,
+  type Typed,
+} from "../src/rules/spots.ts";
 
 interface PlaceRow {
   id: number;
@@ -40,6 +50,33 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
     .bind(south, north, west, east)
     .all<PlaceRow>();
   return c.json(nearby(results.map(toPlace), at));
+});
+
+/** Every word must be there, in any order. Words hold only letters and digits, so quotes are safe. */
+const matching = ({ whole, last }: Typed) =>
+  [
+    ...whole.map((word) => `"${word}"`),
+    `(${last.map((start) => `"${start}" *`).join(" OR ")})`,
+  ].join(" AND ");
+/** Rows are stored most important first, so the first ones found are the ones worth ranking. */
+const FIND_SPOTS =
+  "SELECT rowid AS id, keys, name, area, tier, kind, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
+
+// Like a location, what someone types is used once and never logged.
+app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
+  const asked: unknown = await c.req.json().catch(() => null);
+  const text = isObject(asked) ? asked.text : null;
+  if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
+    return c.json({ error: "Send at least 2 letters as text." }, 400);
+  const typed = readTyped(text);
+  const find = async (match: string) =>
+    (await c.env.DB.prepare(FIND_SPOTS).bind(match).all<FoundSpot & { id: number }>()).results;
+  const words = matching(typed);
+  // Names come first, or every barangay in Rizal would push out the towns called Rizal.
+  const named = await find(`keys : (${words})`);
+  const around = named.length < MOST_SHOWN ? await find(words) : [];
+  const found = new Map([...named, ...around].map(({ id, ...spot }) => [id, spot]));
+  return c.json({ spots: rankSpots(typed, [...found.values()]) } satisfies SpotsAnswer);
 });
 
 app.notFound((c) => c.json({ error: "Not found." }, 404));

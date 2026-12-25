@@ -2,6 +2,7 @@
 import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import Tarsier from "../components/tarsier.svg";
+import { MOST_TYPED } from "../rules/spots.ts";
 import "../styles/home.css";
 
 const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20near%20me";
@@ -21,8 +22,13 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <button type="button" class="act solid needs-script" id="locate">
         <Icon name="here" size={34} />Use my location
       </button>
+      <button type="button" class="act needs-script" id="type">
+        <Icon name="search" size={28} />Type a place
+      </button>
       <noscript>
         <p>TarCare needs JavaScript to find hospitals near you.</p>
+      </noscript>
+      <noscript>
         <a class="act solid" href={googleMaps}>Search Google Maps</a>
       </noscript>
       <p class="small needs-script">
@@ -35,6 +41,9 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <ol class="ghosts" aria-hidden="true">
         <li></li><li></li><li></li>
       </ol>
+      <button type="button" class="act solid" id="wait-type" hidden>
+        <Icon name="search" size={28} />Type a place
+      </button>
       <a class="act" id="wait-maps" href={googleMaps} target="_blank" rel="noopener" hidden>
         <Icon name="route" size={24} />Search Google Maps
       </a>
@@ -47,16 +56,27 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         <Icon name="route" size={24} />Search Google Maps
       </a>
       <button type="button" class="act" id="again">Try again</button>
+      <button type="button" class="act" id="elsewhere" hidden>
+        <Icon name="pin" size={26} />Choose another place
+      </button>
     </section>
 
     <section id="results" aria-labelledby="results-title" hidden>
-      <button type="button" class="back" id="back"><Icon name="back" size={24} />Back</button>
+      <div class="moves">
+        <button type="button" class="move" id="back"><Icon name="back" size={24} />Back</button>
+        <button type="button" class="move" id="change">
+          <Icon name="pin" size={24} />Choose another place
+        </button>
+      </div>
       <p class="risk">
         <strong>If a life is at risk, go to the nearest ER first.</strong>
         An infirmary may not have one.
       </p>
       <div class="list">
-        <h2 id="results-title" tabindex="-1">Nearest to you</h2>
+        <div class="title">
+          <h2 id="results-title" tabindex="-1">Nearest to you</h2>
+          <p class="small" id="results-area" hidden></p>
+        </div>
         <ol id="places"></ol>
         <p class="small">
           Distances are in a straight line. Some hospitals are still missing from this list.
@@ -66,6 +86,49 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
     </section>
   </main>
   <Fragment slot="after">
+    <dialog class="card" id="where" aria-labelledby="where-title">
+      <div class="top">
+        <h2 id="where-title">Where are you?</h2>
+        <button type="button" class="close" id="where-close" aria-label="Close">
+          <Icon name="close" size={28} />
+        </button>
+      </div>
+      <p class="note" id="where-note" hidden></p>
+      <label class="field">
+        <span class="unseen">Type a place</span>
+        <Icon name="search" size={26} />
+        <input
+          id="where-input"
+          type="text"
+          placeholder="Type a place"
+          maxlength={MOST_TYPED}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          aria-describedby="where-note where-hint"
+        />
+      </label>
+      <p class="small idle" id="where-hint">A city, town, barangay, hospital or landmark.</p>
+      <p id="where-status" role="status"></p>
+      <ol id="spots"></ol>
+      <button type="button" class="act solid" id="where-again" hidden>Try again</button>
+      <a class="act" id="where-maps" href={googleMaps} target="_blank" rel="noopener" hidden>
+        <Icon name="route" size={24} />Search Google Maps
+      </a>
+      <button type="button" class="act idle" id="where-locate">
+        <Icon name="here" size={30} />Use my location
+      </button>
+    </dialog>
+    <template id="spot">
+      <li>
+        <button type="button">
+          <Icon name="pin" size={28} data-pin />
+          <Icon name="hospital" size={28} data-hospital />
+          <span><span data-name></span><small data-area></small></span>
+        </button>
+      </li>
+    </template>
     <template id="place">
       <li>
         <h3>Hospital</h3>

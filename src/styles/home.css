@@ -22,17 +22,24 @@ main:has(#results:not([hidden])) {
 }
 
 .card .small,
-.list > .small {
+.list .small {
   color: var(--soft);
 }
 
-.back {
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--gap-small);
+  margin-bottom: var(--gap-small);
+}
+
+.move {
   display: inline-flex;
   align-items: center;
   gap: var(--gap-small);
   min-height: 3rem;
-  margin-bottom: var(--gap-small);
-  padding: 0 var(--gap-big) 0 var(--gap);
+  padding: 0 var(--gap);
   border-radius: var(--round-small);
   background: var(--white);
   box-shadow: var(--lift);
@@ -52,7 +59,7 @@ main:has(#results:not([hidden])) {
   font-weight: 800;
 }
 
-.list h2,
+.list > .title,
 .list > .small {
   padding: var(--gap-big) var(--inset);
 }
@@ -92,6 +99,130 @@ h3 {
 
 .ways .act {
   flex: 1 1 min(8rem, 100%);
+}
+
+/* The sheet hangs from the top, so the text box stays put while the list under it grows. */
+#where {
+  width: min(28.5rem, 100% - 2 * var(--gap));
+  max-height: calc(var(--seen, 100dvh) - 2 * var(--gap));
+  margin: var(--gap) auto auto;
+  border: 0;
+  color: inherit;
+}
+
+#where:not([open]) {
+  display: none;
+}
+
+#where[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#where::backdrop {
+  background: var(--veil);
+}
+
+#where > * {
+  flex: none;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: -0.5rem -0.625rem -0.5rem 0;
+}
+
+.note {
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  min-height: 3.5rem;
+  padding: 0 var(--gap);
+  border: 2px solid var(--plum);
+  border-radius: var(--round-small);
+  cursor: text;
+}
+
+.field:focus-within {
+  outline: 3px solid var(--plum);
+  outline-offset: 2px;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0;
+  outline: none;
+  font-size: var(--text-action);
+}
+
+.field input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.typing .idle,
+#spots:empty {
+  display: none;
+}
+
+/* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
+#where-status:empty {
+  position: absolute;
+}
+
+/* The only part that scrolls, so the text box is always in reach. */
+#where > #spots {
+  flex: 0 1 auto;
+  min-height: 7rem;
+  margin: 0 calc(-1 * var(--inset)) calc(-1 * var(--gap-big));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#spots li + li {
+  border-top: 1px solid var(--rule);
+}
+
+#spots button {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--gap-small) var(--inset);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+#spots button:focus-visible {
+  outline-offset: -3px;
+}
+
+#spots span {
+  min-width: 0;
+}
+
+#spots small {
+  display: block;
+  color: var(--soft);
+  font-size: var(--text-small);
+  font-weight: 500;
 }
 
 .ghosts li {
