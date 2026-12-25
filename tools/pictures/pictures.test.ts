@@ -7,8 +7,9 @@ import { LOOK, pictureFor, pictureOf, withoutPicture } from "../../src/data/pict
 
 const checked = hospitals.filter(({ isSure }) => isSure);
 const [one, two] = checked;
-if (!one || !two) throw new Error("There are no checked places.");
-const moved = { ...one, at: { lat: 14.5605, lon: 121.0765 } };
+if (!one?.at || !two) throw new Error("There are no checked places.");
+const { lat, lon } = one.at;
+const moved = { ...one, at: { lat, lon: lon + 0.001 } };
 
 function withFolder(files: (string | null)[], look: (folder: string) => void) {
   const folder = mkdtempSync(join(tmpdir(), "pictures-"));
@@ -30,6 +31,7 @@ test("a picture has another name for another position or look, and not for anoth
   const names = [
     pictureFor(one),
     pictureFor(moved),
+    pictureFor({ ...one, at: { lat: lat + 0.001, lon } }),
     pictureFor(one, { ...LOOK, height: LOOK.height + 1 }),
     pictureFor(one, { ...LOOK, mapDay: "2027-01-01" }),
     pictureFor(one, { ...LOOK, layers: LOOK.layers.slice(1) }),
