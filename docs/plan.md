@@ -154,12 +154,12 @@ We count what people look for, so that we know which HMOs and towns to collect f
 - Counting comes after the answer. When it fails, that 1 is lost, the log says only the kind of error, and nobody notices.
 - Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, which leaves room for a deploy on the free plan. The limit is not exact, and a flood through several locations can write more. In a busier minute the totals are too low. Raise the limit once the plan allows more.
 - Anyone can send searches, so the totals are a hint and no proof.
-- A page of a town has no script, so a tap on a phone number there is not counted.
-- A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as this does. The admin must do the same.
+- A page of a town has no script, so a tap on a phone number there is not counted. Nor is a link that someone opens with the middle button of a mouse, or from the menu of the browser.
+- A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as these do. The admin must do the same.
 
 ```sh
 pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT hmo, town, sum(number) AS total FROM searches WHERE day >= date('now', '-30 days') GROUP BY hmo, town HAVING total >= 5 ORDER BY total DESC LIMIT 50"
-pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT kind, sum(number) AS total FROM taps WHERE day >= date('now', '-30 days') GROUP BY kind"
+pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT kind, sum(number) AS total FROM taps WHERE day >= date('now', '-30 days') GROUP BY kind HAVING total >= 5"
 ```
 
 `pnpm town` takes a town as it is written there.
