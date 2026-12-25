@@ -5,11 +5,13 @@ import Icon from "../../components/Icon.astro";
 import Layout from "../../components/Layout.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
+import { LOOK, pictureOf } from "../../data/pictures.ts";
 import { hashOf } from "../../rules/address.ts";
 import { hmoOf } from "../../rules/hmos.ts";
 import {
   dataOf,
   descriptionOf,
+  directionsTo,
   kindOf,
   labelsOf,
   mapSearchFor,
@@ -32,6 +34,7 @@ export function getStaticPaths() {
 const { hospital, label } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
 const provincePage = `/hospitals/${slugOf(province)}/`;
+const picture = pictureOf(hospital);
 const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
 // For the script of this page, and for the form for reports, which takes it over. See
 // src/browser/linked.ts.
@@ -70,6 +73,25 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
           )
         }If a life is at risk, go to the <a href="/er/">nearest ER</a> first.
       </p>
+      {
+        picture && at && (
+          <div class="picture">
+            <a href={directionsTo(at)} target="_blank" rel="noopener">
+              {/* Not lazy: on most phones a part of it shows at once, and it then came later. */}
+              <img
+                src={`/pictures/${picture}`}
+                width={LOOK.width}
+                height={LOOK.height}
+                alt={`Map with a pin at ${name}. Shows the way in Google Maps.`}
+              />
+            </a>
+            <p class="small">
+              © <a class="tap" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
+              © <a class="tap" href="https://openmaptiles.org/">OpenMapTiles</a>
+            </p>
+          </div>
+        )
+      }
       {
         !phone && at && (
           <p>

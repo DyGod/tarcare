@@ -247,5 +247,5 @@ test("the service worker leaves the pages of hospitals to the network", async ({
   await expect(page.locator(".hmos li")).toHaveCount(MANY.listed);
   const kept = await filesOnPhone(page);
   expect(kept).toContain("/report/");
-  expect(kept.filter((file) => /hospitals/.test(file))).toEqual([]);
+  expect(kept.filter((file) => /hospitals|pictures/.test(file))).toEqual([]);
 });

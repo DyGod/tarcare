@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
-import { listings } from "./src/data/hospitals.ts";
-import { builtFrom, BUILT_FROM } from "./tools/built/data.ts";
+import { hospitals, listings } from "./src/data/hospitals.ts";
+import { pictureOf, PICTURES } from "./src/data/pictures.ts";
+import { builtFrom, BUILT_FROM, picturesNow, type BuiltFrom } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
@@ -109,12 +111,28 @@ const forSearch: AstroIntegration = {
   },
 };
 
+// Only those that a page shows, and none that is left from another position or look.
+const pictures: AstroIntegration = {
+  name: "pictures",
+  hooks: {
+    "astro:build:done": ({ dir }) => {
+      const folder = new URL("pictures/", dir);
+      mkdirSync(folder);
+      for (const hospital of hospitals) {
+        const file = pictureOf(hospital);
+        if (file) copyFileSync(join(PICTURES, file), new URL(file, folder));
+      }
+    },
+  },
+};
+
 // Marks the build with the data in its pages. tools/built/deployable.ts checks that.
 const marked: AstroIntegration = {
   name: "marked",
   hooks: {
     "astro:build:done": ({ dir }) => {
-      writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(builtFrom(listings)));
+      const from: BuiltFrom = { ...builtFrom(listings), pictures: picturesNow() };
+      writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(from));
     },
   },
 };
@@ -130,5 +148,5 @@ export default defineConfig({
       rolldownOptions: { output: { comments: { legal: true } } },
     },
   },
-  integrations: [turnstilePolicy, offline, forSearch, marked],
+  integrations: [turnstilePolicy, pictures, offline, forSearch, marked],
 });

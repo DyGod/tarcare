@@ -47,6 +47,31 @@ h3 {
   }
 }
 
+/* As wide as the card. */
+.picture {
+  margin-inline: calc(-1 * var(--inset));
+}
+
+.picture > a {
+  display: block;
+  background: var(--map-land);
+}
+
+.picture > a:focus-visible {
+  outline-offset: -4px;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.picture > .small {
+  padding-inline: var(--inset);
+  font-size: var(--text-credit);
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
