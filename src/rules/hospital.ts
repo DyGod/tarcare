@@ -4,7 +4,7 @@ import { asShown, isMapped, type ListedPlace } from "./listed.ts";
 import type { Listing } from "./listings.ts";
 import { readableName } from "./names.ts";
 import { kindLabel, type Place } from "./nearby.ts";
-import { areaOf, partOf, provinceOf } from "./province.ts";
+import { areaOf, isOwnProvince, partOf, provinceOf } from "./province.ts";
 
 // Goes by number, so that no correction of the name changes the address.
 export const pageOf = (place: number) => `/hospitals/${place}/`;
@@ -52,7 +52,7 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
   };
 }
 
-const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
+export const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
 
 // Follows "From".
 export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
@@ -74,7 +74,7 @@ export const kindOf = (place: Pick<Place, "kind" | "level">) =>
 export const count = (many: number, one: string, more = `${one}s`) =>
   `${many.toLocaleString("en-US")} ${many === 1 ? one : more}`;
 
-const listed = (parts: string[]) => new Intl.ListFormat("en-GB").format(parts);
+export const listed = (parts: string[]) => new Intl.ListFormat("en-GB").format(parts);
 
 // A name for each page that no other page has, as short as it can be. Search engines cut a long title
 // off. The province is only for towns with one name, and the end of the street for two buildings.
@@ -138,7 +138,7 @@ export function dataOf(
       "@type": "PostalAddress",
       ...(street && { streetAddress: street }),
       addressLocality: town,
-      ...(!province.endsWith("City") && { addressRegion: province }),
+      ...(!isOwnProvince(province) && { addressRegion: province }),
       addressCountry: "PH",
     },
     // Only a place has a point there, and an infirmary is an organization.
@@ -146,24 +146,31 @@ export function dataOf(
   };
 }
 
+export function countPlaces(places: Hospital[]): string {
+  const hospitals = places.filter(({ kind }) => kind === "hospital").length;
+  const others = places.length - hospitals;
+  return listed([
+    ...(hospitals ? [count(hospitals, "hospital")] : []),
+    ...(others ? [count(others, "infirmary", "infirmaries")] : []),
+  ]);
+}
+
 export function aboutProvince(province: string, places: Hospital[]): string {
   const hospitals = places.filter(({ kind }) => kind === "hospital");
-  const infirmaries = places.length - hospitals.length;
   // "Ermita, Manila" is a part of a city and not one more town.
   const towns = new Set(places.map(({ town }) => town.split(", ").at(-1))).size;
   const where = `in ${province}${towns > 1 ? `, in ${towns} cities and towns` : ""}`;
-  const small = count(infirmaries, "infirmary", "infirmaries");
-  if (!hospitals.length) return `We list ${small} ${where}, and no hospital.`;
-  const some = [count(hospitals.length, "hospital"), ...(infirmaries ? [small] : [])];
+  const all = `We list ${countPlaces(places)} ${where}`;
+  if (!hospitals.length) return `${all}, and no hospital.`;
   const highest = Math.max(...hospitals.map(({ level }) => level ?? 0));
   const best = hospitals.filter(({ level }) => level === highest);
   const level =
     hospitals.length === 1
-      ? `${infirmaries ? "The hospital" : "It"} is Level ${highest}.`
+      ? `${places.length > 1 ? "The hospital" : "It"} is Level ${highest}.`
       : best.length === hospitals.length
         ? `All of the hospitals are Level ${highest}.`
         : best.length <= MOST_NAMED
           ? `The highest level is Level ${highest}: ${listed(best.map(({ name, town }) => `${name} in ${town}`))}.`
           : `${best.length} of the hospitals are Level ${highest}, the highest level here.`;
-  return `We list ${listed(some)} ${where}. ${level}`;
+  return `${all}. ${level}`;
 }
