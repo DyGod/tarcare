@@ -1,0 +1,35 @@
+---
+import { ER, hashOf } from "../rules/address.ts";
+import Icon from "./Icon.astro";
+
+// The ways to the nearest ER on the first screen of its page. Each of them needs the script.
+interface Props {
+  locate: string;
+  privacy: string;
+  type: string;
+  near: string;
+  // By the slug that an address calls each one.
+  cities: Record<string, string>;
+  all: string;
+}
+const { locate, privacy, type, near, cities, all } = Astro.props;
+---
+
+<button type="button" class="act solid er" id="er-now"><Icon name="here" size={34} />{locate}</button>
+<button type="button" class="act" id="my-place" aria-haspopup="dialog">
+  <Icon name="search" size={28} />{type}
+</button>
+<div class="card">
+  <p class="small">{privacy}</p>
+  <div>
+    <p id="cities-near">{near}</p>
+    <ul class="cities" aria-labelledby="cities-near">
+      {
+        Object.entries(cities).map(([slug, name]) => (
+          <li><a href={ER.path + hashOf({ near: slug })}>{name}</a></li>
+        ))
+      }
+      <li><a href="/hospitals/">{all}</a></li>
+    </ul>
+  </div>
+</div>

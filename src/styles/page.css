@@ -69,7 +69,8 @@ footer {
   background: var(--land);
 }
 
-h2 {
+h2,
+.intro h1 {
   font-size: var(--text-title);
   letter-spacing: -0.02em;
   text-wrap: balance;

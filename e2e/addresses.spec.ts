@@ -3,11 +3,14 @@ import {
   allowLocation,
   chooseHmo,
   comeBack,
+  countLocating,
+  erTitle,
   expectNothingCutOff,
   expectSound,
   near,
   PASIG,
   PASIG_ER,
+  refuseLocation,
   startTitle,
   watchAddresses,
   watchRequests,
@@ -33,7 +36,7 @@ const h1 = (page: Page, name: string | RegExp) =>
 
 // One address of each kind that people may have saved or sent, and what it opens. Add new kinds, and
 // never take one away or change it, because then someone's link stops working.
-const KINDS: [address: string, opens: (page: Page) => Promise<void>][] = [
+const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: string][] = [
   ["/", (page) => expect(startTitle(page)).toBeVisible()],
   [
     "/#hmo=icare&near=here",
@@ -81,22 +84,49 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>][] = [
     (page) => expect(chosen(page).getByRole("heading", { name: MAKATI_MED })).toBeVisible(),
   ],
   [
-    "/#near=here&er=1",
+    "/er/",
+    async (page) => {
+      await expect(names(page)).toHaveText([PASIG_ER]);
+      await asked(page, "Nearest ER near my location");
+    },
+    "/er/#near=here",
+  ],
+  [
+    "/er/#near=here",
     async (page) => {
       await expect(names(page)).toHaveText([PASIG_ER]);
       await asked(page, "Nearest ER near my location");
     },
   ],
   [
-    "/#near=pasig&er=1",
+    "/er/#near=pasig",
     async (page) => {
       await expect(names(page)).toHaveText([PASIG_ER]);
       await asked(page, "Nearest ER near Pasig");
     },
   ],
   [
+    "/er/#near=pasig&map=1",
+    async (page) => {
+      await expect(page.locator("#map")).toBeVisible();
+      await asked(page, "Nearest ER near Pasig");
+    },
+  ],
+  ...["/map", "/map/"].map((address): (typeof KINDS)[number] => [
+    address,
+    (page) => expect(page.getByRole("dialog", { name: "Which HMO?" })).toBeVisible(),
+    "/",
+  ]),
+  ...["/h/652", "/h/652/"].map((address): (typeof KINDS)[number] => [
+    address,
+    (page) => h1(page, /^University of the East/),
+    "/hospitals/652/",
+  ]),
+  // The form for reports drops its mark once it has the hospital.
+  [
     "/report/#at=652",
     (page) => expect(page.locator("#report-place")).toContainText("University of the East"),
+    "/report/",
   ],
   ["/report/", (page) => h1(page, "Report a change")],
   ["/terms/", (page) => h1(page, "Terms")],
@@ -105,21 +135,19 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>][] = [
   ["/hospitals/metro-manila/", (page) => h1(page, /Metro Manila/)],
 ];
 
-for (const [address, opens] of KINDS)
+for (const [address, opens, becomes = address] of KINDS)
   test(`${address} opens in a new browser, and a refresh opens the same`, async ({ page }) => {
     await allowLocation(page, PASIG);
     const requests = watchRequests(page);
     const addresses = watchAddresses(page);
     await page.goto(address);
     await opens(page);
-    // The form for reports drops its mark once it has the hospital.
-    const kept = address.startsWith("/report/") ? "/report/" : address;
-    await expect(page).toHaveURL(kept);
+    await expect(page).toHaveURL(becomes);
     await page.reload();
     await opens(page);
-    await expect(page).toHaveURL(kept);
+    await expect(page).toHaveURL(becomes);
 
-    if (address.startsWith("/#"))
+    if (/^\/(er\/)?#/.test(address))
       expect(requests.filter((one) => /icare|pasig|san-fernando|cubao|611|560/i.test(one))).toEqual(
         [],
       );
@@ -186,25 +214,21 @@ test("over plain HTTP, a link opens the same on HTTPS", async ({ page, baseURL }
 test("without a location allowed, a link fills in the start, and one tap goes on", async ({
   page,
 }) => {
-  let located = 0;
-  await page.exposeFunction("locating", () => (located += 1));
-  await page.addInitScript(() => {
-    navigator.permissions.query = () => Promise.resolve({ state: "prompt" } as PermissionStatus);
-    navigator.geolocation.getCurrentPosition = (found) => {
-      void (window as unknown as { locating: () => Promise<void> }).locating();
-      found({ coords: { latitude: 14.5605, longitude: 121.0765 } } as GeolocationPosition);
-    };
-  });
-  for (const link of ["/#hmo=icare&near=here&map=1", "/#near=here&er=1", "/#near=here"]) {
+  const located = await countLocating(page);
+  for (const [link, title, path] of [
+    ["/#hmo=icare&near=here&map=1", startTitle, "/"],
+    ["/er/#near=here", erTitle, "/er/"],
+    ["/#near=here", startTitle, "/"],
+  ] as const) {
     await page.goto("about:blank");
     await page.goto(link);
-    await expect(startTitle(page)).toBeVisible();
+    await expect(title(page)).toBeVisible();
     await page.waitForTimeout(300);
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL(path);
   }
   await expect(page.getByRole("button", { name: "My HMO Choose" })).toBeVisible();
   await expect(page.getByRole("button", { name: "My place My location" })).toBeVisible();
-  expect(located).toBe(0);
+  expect(located()).toBe(0);
 
   await page.goto("about:blank");
   await page.goto("/#hmo=icare&near=here&map=1");
@@ -213,7 +237,7 @@ test("without a location allowed, a link fills in the start, and one tap goes on
   await page.getByRole("button", { name: "Show hospitals" }).click();
   await expect(page).toHaveURL("/#hmo=icare&near=here&map=1");
   await expect(page.locator("#map")).toBeVisible();
-  expect(located).toBe(1);
+  expect(located()).toBe(1);
 });
 
 test("a link for the map without an HMO asks for it, and then opens the map", async ({ page }) => {
@@ -247,7 +271,7 @@ test("a link for another HMO is used, and the person's own one is one tap away",
   await expect(page).toHaveURL("/#hmo=maxicare&near=pasig");
 
   // A link for their own HMO says nothing, and neither does one for only the nearest ER.
-  for (const link of ["/#hmo=maxicare&near=pasig", "/#hmo=icare&near=pasig&er=1"]) {
+  for (const link of ["/#hmo=maxicare&near=pasig", "/er/#hmo=icare&near=pasig"]) {
     await page.goto(link);
     await expect(names(page).first()).toBeVisible();
     await expect(linked(page)).toBeHidden();
@@ -592,4 +616,190 @@ test("a link does not take over from someone who taps before it goes on", async 
   await page.waitForTimeout(300);
   await expect(page.locator("#which")).toBeVisible();
   await expect(page).toHaveURL("/");
+});
+
+const shared = (page: Page) => page.locator("link[rel=canonical]");
+
+test("Nearest ER now goes to /er/ without loading a page, and Back leads home", async ({
+  page,
+}) => {
+  await allowLocation(page, PASIG);
+  const loaded: string[] = [];
+  page.on("request", (one) => {
+    if (one.isNavigationRequest()) loaded.push(new URL(one.url()).pathname);
+  });
+  await page.goto("/");
+  await expect(page).toHaveTitle(/HMO/);
+  const go = page.getByRole("button", { name: "Nearest ER now" });
+  await go.click();
+  const isEr = async () => {
+    await expect(names(page)).toHaveText([PASIG_ER]);
+    await expect(page).toHaveURL("/er/#near=here");
+    await expect(page).toHaveTitle("Find the nearest ER: TarCare");
+    // The share menu of some phones sends this one.
+    await expect(shared(page)).toHaveAttribute("href", /\/er\/$/);
+  };
+  const isHome = async () => {
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page).toHaveURL("/");
+    await expect(page).toHaveTitle(/HMO/);
+    await expect(shared(page)).toHaveAttribute("href", /\w\/$/);
+    await expect(shared(page)).not.toHaveAttribute("href", /er/);
+  };
+  await isEr();
+  await page.goBack();
+  await isHome();
+  await page.goForward();
+  await isEr();
+  expect(loaded).toEqual(["/"]);
+
+  // After a refresh, the page is that of /er/, which has not the start of the other one.
+  await page.reload();
+  await isEr();
+  await page.goBack();
+  await isHome();
+  await go.click();
+  await isEr();
+  await page.locator("#asked").click();
+  await isHome();
+  await page.goForward();
+  await isEr();
+  await page.reload();
+  await isEr();
+});
+
+test("an ER on the map keeps its path through Back and refresh", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await page.getByRole("button", { name: "Show map" }).click();
+  await expect(page).toHaveURL("/er/#near=here&map=1");
+  await page.reload();
+  await expect(page.locator("#map")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#map")).toBeHidden();
+  await expect(page).toHaveURL("/er/#near=here");
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
+
+test("a refused location on the way to /er/ still leads back home, also after a refresh", async ({
+  page,
+}) => {
+  await refuseLocation(page);
+  for (const refresh of [false, true]) {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Nearest ER now" }).click();
+    await expect(page.locator("#where-note")).toHaveText("Location is off. Type a place instead.");
+    await expect(page).toHaveURL("/er/");
+    if (refresh) {
+      await page.reload();
+      await expect(input(page)).toBeVisible();
+    }
+    await input(page).fill("pasig");
+    await page.locator("#spots button").first().click();
+    await expect(names(page)).toHaveText([PASIG_ER]);
+    await expect(page).toHaveURL("/er/#near=pasig");
+    await page.goBack();
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "My place Pasig" })).toBeVisible();
+    await expect(page).toHaveURL("/");
+  }
+});
+
+test("the address of /er/ changed by hand while the other page shows it opens anew", async ({
+  page,
+}) => {
+  await allowLocation(page, PASIG);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await expect(names(page)).toHaveText([PASIG_ER]);
+  await page.evaluate(() => (location.hash = "#near=baguio"));
+  await asked(page, "Nearest ER near Baguio");
+  await expect(page).toHaveURL("/er/#near=baguio");
+  await page.goBack();
+  await expect(erTitle(page)).toBeVisible();
+});
+
+test("on /er/, a place that we do not know is said, and does not become another", async ({
+  page,
+}) => {
+  await allowLocation(page, PASIG);
+  await page.goto("/er/#near=atlantis");
+  await expect(page.locator("#where-note")).toHaveText(
+    "We do not know the place in this link. Type a place instead.",
+  );
+  await expect(page).toHaveURL("/er/");
+  await page.keyboard.press("Escape");
+  await expect(erTitle(page)).toBeVisible();
+  await expect(linkSays(page)).toHaveText("We do not know the place in this link.");
+  await expect(names(page)).toHaveCount(0);
+  await expectSound(page);
+
+  await page.goto("/er/#near=san-fernando");
+  await expect(page.getByText("Which San Fernando do you mean?")).toBeVisible();
+  await expect(input(page)).toHaveValue("San Fernando");
+});
+
+test("each city on /er/ leads to its nearest ER, and one Back returns", async ({ page }) => {
+  await page.goto("/er/");
+  const cities = page.locator(".cities a[href*='#']");
+  const all = await cities.allTextContents();
+  expect(all.length).toBeGreaterThan(3);
+  for (const city of all) {
+    await page.locator(".cities").getByRole("link", { name: city, exact: true }).click();
+    await asked(page, `Nearest ER near ${city}`);
+    await expect(names(page)).toHaveCount(1);
+    await expect(page.locator("#places")).toContainText(/Level [123]/);
+    await page.goBack();
+    await expect(erTitle(page)).toBeVisible();
+  }
+  await page
+    .locator(".cities")
+    .getByRole("link", { name: all[0] ?? "" })
+    .click();
+  await expect(names(page)).toHaveCount(1);
+  await page.goBack();
+  await expect(erTitle(page)).toBeVisible();
+  // Not to one more start of the same page.
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+});
+
+test("a short link never leads off the site, whatever comes after it", async ({
+  request,
+  baseURL,
+}) => {
+  const here = new URL(baseURL ?? "").origin;
+  for (const path of [
+    "/h/abc",
+    "/h/%2F%2Fevil.example",
+    "/h/%5C%5Cevil.example/",
+    "/h/@evil.example",
+    "/h/https:evil.example",
+    "/h//evil.example",
+    "/h/1/2",
+    "//evil.example",
+    "//evil.example/",
+    "//evil.example/map",
+    "//evil.example/h/652",
+    "/map/?to=//evil.example",
+  ]) {
+    // As a whole address, or "//" would be read as another site here already.
+    const response = await request.get(here + path, { maxRedirects: 0 });
+    const { location = "/" } = response.headers();
+    expect([301, 302, 404], path).toContain(response.status());
+    expect(new URL(location, here).origin, path).toBe(here);
+    if (path.startsWith("/h/")) expect((await request.get(here + path)).status(), path).toBe(404);
+  }
+  // A hospital keeps its number, so a phone may remember where that leads. What /map/ opens can change.
+  for (const [path, status, to] of [
+    ["/h/652", 301, "/hospitals/652/"],
+    ["/map", 302, "/#near=here&map=1"],
+  ] as const) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(status);
+    expect(response.headers().location).toBe(to);
+  }
 });

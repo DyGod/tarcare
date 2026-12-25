@@ -226,6 +226,7 @@ footer .tap {
   color: var(--red);
 }
 
+.act.er.solid,
 .er li .act.solid {
   background: var(--red);
   color: var(--white);

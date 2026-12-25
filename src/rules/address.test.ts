@@ -5,7 +5,6 @@ const nothing: Link = {
   hmo: null,
   near: null,
   others: false,
-  er: false,
   map: false,
   at: null,
 };
@@ -19,7 +18,6 @@ test.each<[string, Partial<Link>]>([
   ["#hmo=icare&near=pasig&map=1", { hmo: "icare", near: "pasig", map: true }],
   ["#hmo=icare&near=pasig&map=1&at=652", { hmo: "icare", near: "pasig", map: true, at: 652 }],
   ["#near=here&map=1", { near: "here", map: true }],
-  ["#near=here&er=1", { near: "here", er: true }],
   ["#at=652", { at: 652 }],
   ["", {}],
 ])("writes and reads %s", (hash, link) => {
@@ -63,7 +61,7 @@ test("nothing else gets through", () => {
     expect(readAddress(`#at=${at}`), at).toEqual(nothing);
   for (const hash of ["#", "#from-card", "#hmo", "#hmo=&near=", "#%", "#lat=14.5605&lon=121.0765"])
     expect(readAddress(hash), hash).toEqual(nothing);
-  expect(readAddress("#near=pasig&map=yes&others=true&er=0&at=652x")).toEqual({
+  expect(readAddress("#near=pasig&map=yes&others=true&at=652x")).toEqual({
     ...nothing,
     near: "pasig",
   });

@@ -61,6 +61,27 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   min-height: 3.75rem;
 }
 
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-small);
+  margin-top: var(--gap-small);
+}
+
+.cities a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--inset-act);
+  border: 2px solid var(--rule);
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.about {
+  margin-top: var(--gap);
+}
+
 .hmo-card {
   width: min(2.5rem, 12vw);
   height: 2.375rem;
@@ -453,7 +474,7 @@ h3 {
     display: contents;
   }
 
-  .intro h2 {
+  .intro > :first-child {
     margin-bottom: var(--gap-small);
     background: var(--land);
     order: -1;
@@ -462,6 +483,10 @@ h3 {
   .intro p {
     margin-top: var(--gap);
     order: 1;
+  }
+
+  .about {
+    order: 2;
   }
 
   .form {
@@ -479,7 +504,7 @@ h3 {
   }
 
   /* The longest word in an HMO's name must fit on a line. */
-  main h2 {
+  main :is(h1, h2) {
     font-size: var(--text-action);
   }
 }
@@ -494,7 +519,7 @@ h3 {
     margin-top: 8vh;
   }
 
-  .intro h2 {
+  .intro > :first-child {
     font-size: var(--text-big);
     line-height: 1.05;
   }
@@ -517,6 +542,20 @@ h3 {
     margin: 0;
     box-shadow: 0 0 3rem 3rem var(--land);
   }
+
+  /* The title then stands beside the tarsier, and this beside the form. */
+  .intro:has(~ .about) {
+    grid-row-end: 2;
+    align-self: end;
+    box-shadow: 0 0 1rem 0.75rem var(--land);
+  }
+
+  main > #start > .about {
+    grid-area: 2 / 1 / -1 / 2;
+    align-self: start;
+    width: auto;
+    margin: var(--gap-big) 0 0;
+  }
 }
 
 /* A phone on its side is wide too, and has no height to spare. */
@@ -527,6 +566,11 @@ h3 {
 
   main:has(#start:not([hidden])) {
     grid-template-rows: auto;
+  }
+
+  #start:has(.about) > :is(.unstarted, noscript) {
+    grid-row: 1 / span 2;
+    align-self: start;
   }
 
   /* The ways out of a slow search then need no scrolling. */

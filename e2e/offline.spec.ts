@@ -17,6 +17,7 @@ import {
   allowLocation,
   chooseHmo,
   comeBack,
+  erTitle,
   expectNothingCutOff,
   expectSound,
   filesOnPhone,
@@ -98,8 +99,8 @@ test("the position is not kept, and the API is not in the saved site", async ({ 
     /"(km|lat|lon)"/,
   );
   const files = await filesOnPhone(page);
-  expect(files).toEqual(expect.arrayContaining(["/", "/report/", "/terms/"]));
-  expect(files.filter((file) => !/^\/(_astro\/.+|report\/|terms\/)?$/.test(file))).toEqual([]);
+  expect(files).toEqual(expect.arrayContaining(["/", "/er/", "/report/", "/terms/"]));
+  expect(files.filter((file) => !/^\/(_astro\/.+|er\/|report\/|terms\/)?$/.test(file))).toEqual([]);
 });
 
 test("saved results for another HMO or place are not passed off as the answer", async ({
@@ -185,6 +186,50 @@ test("a link opens without a signal too, and says what the last results are for"
   await page.context().setOffline(false);
   await again(page).click();
   await expect(near(page, "Cubao")).toBeVisible();
+});
+
+test("/er/ opens without a signal, and shows the ER of the last results", async ({ page }) => {
+  await searchThenLoseSignal(page);
+  const er = title(page, "Nearest ER near where you were");
+  for (const address of ["/er/", "/er", "/er/#near=here"]) {
+    await page.goto(address);
+    await expect(er).toBeFocused();
+    await expect(page.locator("#places h3")).toHaveText([PASIG_ER]);
+    await expect(page.locator("#saved-other")).toBeHidden();
+    await expect(page).toHaveURL("/er/#near=here");
+  }
+  await page.goto("/er/#near=cubao,quezon-city");
+  await expect(er).toBeVisible();
+  await expect(bar(page)).toContainText("You asked for the nearest ER near Cubao, Quezon City.");
+  // Without a location, the start offers it. It is about the ER there, and not about the HMO.
+  await page.context().clearPermissions();
+  await page.goto("/er/");
+  await expect(erTitle(page)).toBeVisible();
+  await expect(page.locator("#offer")).toContainText("Nearest ER near where you were");
+  await expectSound(page);
+  await page.getByRole("button", { name: "Show the last results" }).click();
+  await expect(er).toBeFocused();
+  await expect(page.locator("#places > li")).toHaveCount(1);
+  await page.goBack();
+  await expect(erTitle(page)).toBeFocused();
+});
+
+test("without a signal, Back and refresh work between the start and /er/", async ({ page }) => {
+  await searchThenLoseSignal(page);
+  await page.goto("/");
+  await page.locator("#asked").click();
+  await expect(startTitle(page)).toBeVisible();
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  const er = title(page, "Nearest ER near where you were");
+  await expect(er).toBeVisible();
+  await page.reload();
+  await expect(er).toBeVisible();
+  await page.goBack();
+  await expect(startTitle(page)).toBeVisible();
+  await expect(page).toHaveURL("/");
+  await page.goForward();
+  await expect(er).toBeVisible();
+  await expect(page).toHaveURL("/er/#near=here");
 });
 
 test("last results that were cleared in another tab are no longer offered", async ({ page }) => {

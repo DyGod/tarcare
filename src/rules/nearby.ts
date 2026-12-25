@@ -30,7 +30,7 @@ export type FoundNearby = Extract<NearbyAnswer, { covered: true }>;
 export const REACH_KM = 50;
 const MOST_SHOWN = 20;
 // Beyond this, often across the sea, the person should also know of a closer infirmary.
-const FAR_ER_KM = 25;
+export const FAR_ER_KM = 25;
 
 export const isMatch = ({ checked }: Pick<Place, "checked">) => checked !== null;
 

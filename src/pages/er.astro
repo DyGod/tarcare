@@ -1,0 +1,49 @@
+---
+import ErWays from "../components/ErWays.astro";
+import Finder from "../components/Finder.astro";
+import { ER } from "../rules/address.ts";
+import { FAR_ER_KM } from "../rules/nearby.ts";
+---
+
+<Finder
+  title={ER.title}
+  description="See the nearest ER to you or to a place you type, whatever your HMO. In Luzon, Cebu and Davao, with directions and a phone number."
+>
+  <a class="brand" href="/" slot="header">TarCare</a>
+  <Fragment slot="intro">
+    <h1 id="start-title" tabindex="-1">Find the nearest ER</h1>
+    <p>If a life is at risk, go to the nearest ER first. Do not wait for this site.</p>
+  </Fragment>
+  <ErWays
+    slot="form"
+    locate="Use my location"
+    privacy="We use your location once to find the ER. We do not store it."
+    type="Type a place"
+    near="Or see the nearest ER to the middle of:"
+    cities={{
+      "quezon-city": "Quezon City",
+      manila: "Manila",
+      caloocan: "Caloocan",
+      cebu: "Cebu City",
+      davao: "Davao City",
+      baguio: "Baguio",
+    }}
+    all="All places"
+  />
+  <div class="card about" slot="more">
+    <h2>What Level 1 to 3 means</h2>
+    <p>
+      PhilHealth lists each hospital as Level 1, 2 or 3. Level 3 hospitals can treat the most, and Level
+      1 the least. We show the nearest one of any level, whatever your HMO.
+    </p>
+    <p>
+      An infirmary is smaller and may not have an ER, so it is never our nearest ER. When that is more
+      than {FAR_ER_KM} km away and an infirmary is closer, we show both.
+    </p>
+    <p>
+      Some hospitals are missing, and a phone number or map position can be wrong. Distances are in a
+      straight line, so the road is longer.
+    </p>
+    <p><a href="/">Find the nearest hospital that lists your HMO</a></p>
+  </div>
+</Finder>

@@ -1,4 +1,4 @@
-import { hashOf, numberIn, readAddress, sayingOf } from "../rules/address.ts";
+import { ER, hashOf, HOME, numberIn, readAddress, sayingOf } from "../rules/address.ts";
 import type { Point } from "../rules/distance.ts";
 import { formatAbout, formatKm } from "../rules/distance.ts";
 import { hmoOf, type Hmo } from "../rules/hmos.ts";
@@ -61,7 +61,7 @@ interface Step {
   // The HMO is what a link says, and not a choice of the person. Null is then one we do not know.
   linked: boolean;
   spot: Named | Unnamed | null;
-  // They want only the nearest ER, so no HMO is asked for.
+  // They want only the nearest ER, so no HMO is asked for. The path of the address says it.
   er: boolean;
   // Why a place must be typed.
   why: string;
@@ -72,12 +72,18 @@ interface Step {
   // The number of the hospital that is chosen on the map.
   choice: number | null;
 }
+
+// The page that this script runs in. Each has its own first screen, and shows the results of both.
+const canonical = find("link[rel=canonical]", HTMLLinkElement);
+const own = new URL(canonical.href).pathname;
+const isElsewhere = () => location.pathname !== own;
+
 let now: Step = {
   step: "start",
   hmo: null,
   linked: false,
   spot: null,
-  er: false,
+  er: own === ER.path,
   why: "",
   chosen: 0,
   map: false,
@@ -90,13 +96,11 @@ const statusOf = (spot: Step["spot"]) => (isUnnamed(spot) ? spot.status : undefi
 const UNKNOWN_PLACE = "We do not know the place in this link.";
 
 const addressOf = ({ step, hmo, spot, er, map, choice }: Step) => {
-  const { pathname } = location;
-  if (step !== "near" || !spot) return pathname;
+  const { path } = er ? ER : HOME;
+  if (step !== "near" || !spot) return path;
   const near = spot === "here" ? spot : spot.slug;
   const others = spot !== "here" && spot.others === true;
-  return (
-    pathname + hashOf({ hmo: er ? null : hmo, near, others, er, map, at: map ? choice : null })
-  );
+  return path + hashOf({ hmo: er ? null : hmo, near, others, map, at: map ? choice : null });
 };
 
 function mark(change: Partial<Step>, how: "pushState" | "replaceState") {
@@ -176,7 +180,7 @@ function show(name: keyof typeof screens, shown: Shown | null = null) {
   settle();
   focusTitle(name);
 }
-const titleOf = (name: keyof typeof screens) => find("h2", HTMLElement, screens[name]);
+const titleOf = (name: keyof typeof screens) => find(`#${name}-title`, HTMLElement);
 const focusTitle = (name: keyof typeof screens) => {
   titleOf(name).focus({ preventScroll: true });
 };
@@ -237,6 +241,7 @@ function fillLinked() {
 function fillForm() {
   fillLinked();
   offer.after(linkBox);
+  if (own !== HOME.path) return;
   const hmo = hmoOf(now.hmo);
   const fill = (selector: string, answer: string | null | undefined) => {
     const field = find(selector, HTMLButtonElement);
@@ -423,6 +428,9 @@ function showProblem(
   show("problem", shown);
 }
 
+// Someone who wants only the nearest ER gets the one in the last answer, whatever that was for.
+const hmoIn = (last: Last) => (now.er ? null : hmoOf(last.hmo));
+
 // Offers the last results on the start too, and says why. Without a reason it takes that back.
 function offerLast(why: string | null) {
   const last = savedLast();
@@ -430,7 +438,7 @@ function offerLast(why: string | null) {
   if (!last || !why) return;
   find("[data-why]", HTMLElement, offer).textContent = `${why}.`;
   find("[data-what]", HTMLElement, offer).textContent =
-    `${nameOf(hmoOf(last.hmo), nearOf(last.spot, last))}, ${formatSaved(last.at, new Date())}.`;
+    `${nameOf(hmoIn(last), nearOf(last.spot, last))}, ${formatSaved(last.at, new Date())}.`;
 }
 
 // `asked` is what they wanted now. The answer may be for something else, and then says so.
@@ -440,8 +448,7 @@ function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: Asked
   const other = find("#saved-other", HTMLElement);
   other.hidden = isAnswerTo(last, asked.hmo?.id ?? null, asked.spot);
   other.textContent = `You asked for ${asked.hmo?.name ?? "the nearest ER"} near ${nearOf(asked.spot)}. Nothing is saved for that.`;
-  // Someone who wants only the nearest ER gets the one in the last answer, whatever that was for.
-  const hmo = asked.hmo && hmoOf(last.hmo);
+  const hmo = hmoIn(last);
   fillAsked(hmo, nearOf(last.spot, last));
   showAnswer({ answer: last.answer, hmo, spot: last.spot, last, at: null });
 }
@@ -625,10 +632,19 @@ function openSpots() {
 // What they typed before they went to the last results, to try again with.
 let typed = "";
 
+// The results of one page can show in the other. A bookmark takes this title, and the share menu of some
+// phones this address in place of the real one.
+function namePage() {
+  const { path, title } = now.er ? ER : HOME;
+  document.title = title;
+  canonical.href = new URL(path, canonical.href).href;
+}
+
 function follow() {
   closeHmos();
   closePlaces();
   closeMap();
+  namePage();
   const hmo = hmoOf(now.hmo);
   if (now.step === "near" && (hmo || now.er) && now.spot) {
     void search(now.er ? null : hmo, now.spot);
@@ -637,7 +653,7 @@ function follow() {
   latest += 1;
   const last = now.step === "last" ? savedLast() : null;
   if (last) {
-    showLast("No connection", last, { hmo: hmoOf(last.hmo), spot: last.spot });
+    showLast("No connection", last, { hmo: hmoIn(last), spot: last.spot });
     return;
   }
   fillForm();
@@ -708,9 +724,6 @@ function onClick(selector: string, act: () => void) {
 const back = () => {
   history.back();
 };
-onClick("#my-hmo", () => {
-  go({ step: "hmo" }, "pushState");
-});
 onClick("#my-place", () => {
   go({ step: "spot" }, "pushState");
 });
@@ -730,9 +743,14 @@ onClick("#use-saved", () => {
     } else goOn("replaceState");
   });
 });
-onClick("#go", () => {
-  goOn("pushState");
-});
+if (own === HOME.path) {
+  onClick("#my-hmo", () => {
+    go({ step: "hmo" }, "pushState");
+  });
+  onClick("#go", () => {
+    goOn("pushState");
+  });
+}
 onClick("#asked", () => {
   // The map is a step of its own.
   history.go(isOnMap() ? -2 : -1);
@@ -809,9 +827,10 @@ addEventListener("popstate", ({ state }) => {
     onBack = null;
     return;
   }
-  // Someone changed the address by hand. Each step of ours has a state.
+  // Someone changed the address by hand, or chose a city. Each step of ours has a state.
   if (state === null) {
-    void visit();
+    if (isElsewhere()) location.reload();
+    else void visit(now.step === "start" ? "replaceState" : "pushState");
     return;
   }
   const step = readStep(state);
@@ -832,13 +851,20 @@ addEventListener("popstate", ({ state }) => {
       {
         step: "start",
         spot: typed ?? now.spot,
-        er: false,
+        er: location.pathname === ER.path,
         why: "",
         map: false,
         choice: null,
       },
       "replaceState",
     );
+  }
+  // This page has not the first screen of the other one.
+  if (now.step !== "near" && isElsewhere()) {
+    // Until it is there, a late answer must not change this step.
+    latest += 1;
+    location.reload();
+    return;
   }
   follow();
   void nameSpot();
@@ -865,10 +891,10 @@ function spotIn(near: string | null, others: boolean): Step["spot"] {
 }
 
 // Someone opens one of our addresses, or changes it by hand. The start always comes first, so that Back
-// leads there.
-async function visit() {
+// leads there. When it is what they come from, it is there already.
+async function visit(how: "pushState" | "replaceState") {
   const link = readAddress(location.hash || location.search);
-  const { er } = link;
+  const er = own === ER.path;
   const linked = link.hmo !== null && !er;
   const hmo = linked ? (hmoOf(link.hmo)?.id ?? null) : savedHmo();
   const spot = spotIn(link.near, link.others);
@@ -877,8 +903,8 @@ async function visit() {
       step: "start",
       hmo,
       linked,
-      er: false,
-      spot: er ? null : spot,
+      er,
+      spot,
       map: link.map,
       choice: link.at,
     },
@@ -887,14 +913,14 @@ async function visit() {
   started();
   const mine = now;
   // A returning visitor sees what is near them without a tap.
-  const next = spot ?? (hmo && !linked ? "here" : null);
+  const next = spot ?? (er || (hmo && !linked) ? "here" : null);
   const isKnown = hmo !== null || !linked;
   // A link never makes the browser ask for the location. A tap does.
   if (next && isKnown && (next !== "here" || (await isLocationAllowed()))) {
     // By now the person may have tapped something themselves.
     if (now !== mine) return;
-    now = { ...now, spot: next, er };
-    goOn("pushState");
+    now = { ...now, spot: next };
+    goOn(how);
     void nameSpot();
   } else {
     void nameSpot();
@@ -908,4 +934,4 @@ if (step) {
   started();
   void nameSpot();
   void offerWithoutSignal();
-} else void visit();
+} else void visit("pushState");

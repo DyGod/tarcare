@@ -69,6 +69,23 @@ export const near = (page: Page, place: string) =>
 export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
 
+export const erTitle = (page: Page) =>
+  page.getByRole("heading", { level: 1, name: "Find the nearest ER" });
+
+// Counts how often the page asks where the phone is, for someone who has not said yes or no before.
+export async function countLocating(page: Page) {
+  let count = 0;
+  await page.exposeFunction("locating", () => (count += 1));
+  await page.addInitScript(() => {
+    navigator.permissions.query = () => Promise.resolve({ state: "prompt" } as PermissionStatus);
+    navigator.geolocation.getCurrentPosition = (found) => {
+      void (window as unknown as { locating: () => Promise<void> }).locating();
+      found({ coords: { latitude: 14.5605, longitude: 121.0765 } } as GeolocationPosition);
+    };
+  });
+  return () => count;
+}
+
 // What a server or someone on the way could read of each request: its address, without what comes after
 // the #, and where it came from.
 export function watchRequests(page: Page) {
