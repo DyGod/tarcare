@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { asShown, type MappedPlace } from "../../src/rules/listed.ts";
 import type { Listing } from "../../src/rules/listings.ts";
+import { areaOf } from "../../src/rules/province.ts";
 import { hospitalSpots } from "./spots.ts";
 
 type Cell = string | number | null;
@@ -21,12 +22,12 @@ export function shownTables(places: MappedPlace[], listings: Listing[]): Table[]
   return [
     {
       name: "places",
-      columns: "id name kind level town phone_show phone_dial lat lon".split(" "),
+      columns: "id name kind level town area phone_show phone_dial lat lon".split(" "),
       keys: 1,
       rows: places.map((place) => {
         const { id, name, kind, level, town, phone } = asShown(place);
         const [show, dial] = [phone?.show ?? null, phone?.dial ?? null];
-        return [id, name, kind, level, town, show, dial, place.lat, place.lon];
+        return [id, name, kind, level, town, areaOf(place), show, dial, place.lat, place.lon];
       }),
     },
     {

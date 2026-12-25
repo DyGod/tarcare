@@ -1,6 +1,7 @@
 import type { Place } from "../src/rules/nearby.ts";
 
 interface PlaceRow extends Omit<Place, "phone" | "checked"> {
+  area: string;
   phone_show: string | null;
   phone_dial: string | null;
 }
@@ -14,6 +15,8 @@ interface Known {
   places: Omit<Place, "checked">[];
   // For each HMO, the day each place that lists it was checked.
   checkedFor: Map<string, Map<number, string>>;
+  // The town of each place with its province, because some towns share a name. Only the totals need it.
+  areas: Map<number, string>;
 }
 
 const KEEP_MS = 5 * 60_000;
@@ -34,7 +37,8 @@ async function read(db: D1Database): Promise<Known> {
     checkedFor.set(hmo, days.set(place, checked));
   }
   return {
-    places: places.results.map(({ phone_show: show, phone_dial: dial, ...row }) => ({
+    areas: new Map(places.results.map(({ id, area }) => [id, area])),
+    places: places.results.map(({ phone_show: show, phone_dial: dial, area: _, ...row }) => ({
       ...row,
       phone: show && dial ? { show, dial } : null,
     })),

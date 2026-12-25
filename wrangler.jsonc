@@ -12,10 +12,12 @@
   },
   "d1_databases": [{ "binding": "DB", "database_name": "tarcare" }],
   // For each network, in one minute. Many people on mobile data share one, so finding a hospital has
-  // plenty of room. A number is never used twice, or two sites would share a count.
+  // plenty of room. A number is never used twice, or two sites would share a count. TOTALS also has one
+  // count for all searches and one for all taps, because each writes a row. See "Totals" in docs/plan.md.
   "ratelimits": [
     { "name": "LOOKS", "namespace_id": "7001", "simple": { "limit": 300, "period": 60 } },
     { "name": "REPORTS", "namespace_id": "7002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "TOTALS", "namespace_id": "7005", "simple": { "limit": 20, "period": 60 } },
   ],
   "env": {
     // https://dev.tarcare.com, updated by `pnpm deploy:dev`.
@@ -34,6 +36,7 @@
       "ratelimits": [
         { "name": "LOOKS", "namespace_id": "7003", "simple": { "limit": 300, "period": 60 } },
         { "name": "REPORTS", "namespace_id": "7004", "simple": { "limit": 10, "period": 60 } },
+        { "name": "TOTALS", "namespace_id": "7006", "simple": { "limit": 20, "period": 60 } },
       ],
     },
   },

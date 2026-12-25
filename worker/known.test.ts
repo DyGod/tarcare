@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import app from "./index.ts";
 import { remembered } from "./known.ts";
+import { allow, refuse } from "./made-up.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -55,8 +56,7 @@ test("does not wait long for a read that hangs", async () => {
 });
 
 test("one HMO's days never show for another", async () => {
-  const allow = { limit: () => Promise.resolve({ success: true }) };
-  const env: object = { DB: counted().db, LOOKS: allow };
+  const env: object = { DB: counted().db, LOOKS: allow, TOTALS: refuse };
   const checkedFor = async (hmo?: string) => {
     const body = JSON.stringify({ lat: 14.5605, lon: 121.0765, hmo });
     const response = await app.request("/api/nearby", { method: "POST", body }, env, request);
