@@ -420,12 +420,15 @@ test("/er/ asks for the location only after a tap, which leads to the nearest ER
   const located = await countLocating(page);
   await page.goto("/er/");
   await expect(erTitle(page)).toBeVisible();
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveCount(1);
   await page.waitForTimeout(500);
   expect(located()).toBe(0);
   await expectOnFirstScreen(page, erTitle(page), locate(page), typePlace(page));
   await expectSound(page);
   await locate(page).click();
   await expectOnlyTheEr(page, PASIG_ER);
+  await expect(h1).toHaveCount(1);
   expect(located()).toBe(1);
   await expectSound(page);
   await page.goBack();

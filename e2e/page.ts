@@ -70,7 +70,7 @@ export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
 
 export const erTitle = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Find the nearest ER" });
+  page.getByRole("heading", { name: "Find the nearest ER", exact: true });
 
 // Counts how often the page asks where the phone is, for someone who has not said yes or no before.
 export async function countLocating(page: Page) {

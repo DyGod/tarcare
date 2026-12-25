@@ -474,7 +474,7 @@ h3 {
     display: contents;
   }
 
-  .intro > :first-child {
+  .intro h2 {
     margin-bottom: var(--gap-small);
     background: var(--land);
     order: -1;
@@ -504,7 +504,7 @@ h3 {
   }
 
   /* The longest word in an HMO's name must fit on a line. */
-  main :is(h1, h2) {
+  main h2 {
     font-size: var(--text-action);
   }
 }
@@ -519,7 +519,7 @@ h3 {
     margin-top: 8vh;
   }
 
-  .intro > :first-child {
+  .intro h2 {
     font-size: var(--text-big);
     line-height: 1.05;
   }

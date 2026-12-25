@@ -45,6 +45,10 @@ main {
   text-decoration: none;
 }
 
+header h1 {
+  font-size: var(--text-brand);
+}
+
 .card h1 {
   font-size: var(--text-title);
 }
@@ -69,8 +73,7 @@ footer {
   background: var(--land);
 }
 
-h2,
-.intro h1 {
+h2 {
   font-size: var(--text-title);
   letter-spacing: -0.02em;
   text-wrap: balance;
