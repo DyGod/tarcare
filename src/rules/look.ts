@@ -27,6 +27,8 @@ export interface Look extends Pick<View, "zoom" | "x" | "y"> {
 
 // From one pin to the next one above it at the same position, so that both can be read.
 const FLOOR_REM = 2.375;
+// Half of the dot at the person, which map.css draws.
+const DOT_REM = 0.75;
 
 // Where the map of these pins looks, around the person at `at`, and how all of it stands there.
 export function looksAt(at: Point, pins: Pin[]) {
@@ -43,7 +45,7 @@ export function looksAt(at: Point, pins: Pin[]) {
   };
   // Where the word can go: under the dot, beside it or over it.
   const sides = ({ rem, word: { width, height } }: Measured): Box[] => {
-    const near = 0.75 * rem;
+    const near = DOT_REM * rem;
     return [
       [-near, near],
       [-near - width, -height / 2],
@@ -72,29 +74,28 @@ export function looksAt(at: Point, pins: Pin[]) {
       const { room, taken, rem } = measured;
       const mark = (pin: Pin) => markOf(pin, measured);
       const others = chosen ? [] : pins.map(mark);
-      const near = 0.75 * rem;
+      const near = DOT_REM * rem;
       const person = { place: at, covers: { left: -near, top: -near, right: near, bottom: near } };
-      let view: View | null = null;
-      let word: Box | null = null;
+      let found: { view: View; word: Box } | null = null;
       for (const shown of chosen ? withEr(chosen, pins) : firstPins(pins)) {
         // The word goes where it covers the fewest pins, first of all these, and then where the map can
         // be the closest.
         const [best] = sides(measured)
-          .flatMap((side) => {
-            const marks = [person, { place: at, covers: side }, ...shown.map(mark)];
-            const next = viewOf(at, marks, others, room, taken);
-            if (!next) return [];
-            const these = pinsOn(side, next.zoom, measured, shown);
-            return { next, side, these, all: pinsOn(side, next.zoom, measured) };
+          .flatMap((word) => {
+            const marks = [person, { place: at, covers: word }, ...shown.map(mark)];
+            const view = viewOf(at, marks, others, room, taken);
+            if (!view) return [];
+            const these = pinsOn(word, view.zoom, measured, shown);
+            return { view, word, these, all: pinsOn(word, view.zoom, measured) };
           })
-          .sort((a, b) => a.these - b.these || a.all - b.all || b.next.zoom - a.next.zoom);
-        if (best && (!view || best.next.blocked < view.blocked)) {
-          view = best.next;
-          word = best.side;
-        }
-        if (view?.blocked === 0) break;
+          .sort((a, b) => a.these - b.these || a.all - b.all || b.view.zoom - a.view.zoom);
+        if (best && (!found || best.view.blocked < found.view.blocked)) found = best;
+        if (found?.view.blocked === 0) break;
       }
-      if (view) return { around: at, zoom: view.zoom, x: view.x, y: view.y, word };
+      if (found) {
+        const { view, word } = found;
+        return { around: at, zoom: view.zoom, x: view.x, y: view.y, word };
+      }
       // Without room for the person too, the hospital matters most.
       const most = chosen ?? pins.find(({ isEr }) => isEr);
       const only = most ? mark(most) : person;
@@ -108,7 +109,6 @@ export function looksAt(at: Point, pins: Pin[]) {
       return { around: only.place, zoom: alone.zoom, x: alone.x, y: alone.y, word: null };
     },
 
-    // Where the word covers the fewest pins, for a map that is this close.
     wordAt: (zoom: number, measured: Measured): Box =>
       sides(measured).reduce((best, side) =>
         pinsOn(side, zoom, measured) < pinsOn(best, zoom, measured) ? side : best,
