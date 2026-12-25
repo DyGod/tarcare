@@ -223,6 +223,8 @@ test("a town's page has every place in it, with its level, phone, HMOs and days"
       "If your HMO is missing at a hospital, we do not know if it is accepted there.",
     );
     expect(text).toContain("A plan can still exclude a hospital.");
+    // The large button is for whoever is in a hurry, who may be far from the center.
+    expect(html).toContain('<a class="act er nearest" href="/er/">');
     expect(links).toContain(`/er/#near=${near}`);
     const parts = ["listed", "unknown", "infirmaries"].map((id) => saidOf(partOf(html, id)));
     expect(parts.flatMap((part) => [...part.keys()]).sort()).toEqual(
