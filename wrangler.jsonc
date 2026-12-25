@@ -4,7 +4,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-15",
   // Stops a deploy of pages that do not have the data of the database, such as the made-up sample.
-  "build": { "command": "node tools/built/deployable.ts --remote" },
+  "build": { "command": "FOR_SITE=live node tools/built/deployable.ts" },
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",
@@ -24,7 +24,7 @@
     "dev": {
       "workers_dev": false,
       "preview_urls": false,
-      "build": { "command": "node tools/built/deployable.ts --remote --env dev" },
+      "build": { "command": "FOR_SITE=dev node tools/built/deployable.ts" },
       "routes": [{ "pattern": "dev.tarcare.com", "custom_domain": true }],
       "d1_databases": [
         {

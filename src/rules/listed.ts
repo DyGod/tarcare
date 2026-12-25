@@ -25,10 +25,9 @@ export interface ListedPlace {
 
 export type MappedPlace = ListedPlace & Point;
 
-// The places we can put on the map. A wrong pin could send someone the wrong way, so the likely
-// positions that nobody has checked are added only when asked. Development only.
-export const isMapped = (place: ListedPlace, unchecked: boolean): place is MappedPlace =>
-  place.position === "sure" || (unchecked && place.position === "check");
+// The places we can put on the map. "check" is a likely position that nobody has checked.
+export const isMapped = (place: ListedPlace): place is MappedPlace =>
+  place.position === "sure" || place.position === "check";
 
 // A place in our own words, the same in the database and on its page.
 export function asShown(place: ListedPlace): Omit<Place, keyof Point | "checked"> {
@@ -140,6 +139,12 @@ function at(pin: Pin) {
   const { position, lat, lon, osm, osmName } = { ...NO_PIN, ...pin };
   return { position, lat, lon, osm, osmName };
 }
+
+// For a site that shows no position that nobody has checked. src/data/site.ts says which.
+export const withoutUnchecked = (places: ListedPlace[]): ListedPlace[] =>
+  places.map((place) =>
+    place.position === "check" ? { ...place, ...at({ position: "missing" }) } : place,
+  );
 
 // Stops when a number has another name now, or what we keep could move to another place.
 export function checkNumbers(

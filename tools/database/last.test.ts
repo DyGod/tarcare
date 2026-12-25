@@ -6,7 +6,7 @@ import { findNearby, isPinned, type Place } from "../../src/rules/nearby.ts";
 import { mappedPlaces } from "./listed.ts";
 
 // Every third place lists the HMO, which is more than any real one has.
-const places: Place[] = mappedPlaces(true).map((place) => ({
+const places: Place[] = mappedPlaces("dev").map((place) => ({
   id: place.number,
   name: place.name,
   kind: place.kind,

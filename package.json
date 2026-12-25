@@ -20,18 +20,20 @@
     "spots": "node tools/places/spots.ts",
     "pictures": "node tools/pictures/draw.ts",
     "looks": "node tools/looks/draw.ts",
-    "town": "LISTINGS=${LISTINGS:-admin/data/listings.json} node tools/towns/add.ts",
+    "town": "FOR_SITE=${FOR_SITE:-dev} node tools/towns/add.ts",
     "prepare": "husky",
     "dev": "pnpm build && pnpm db:local && wrangler dev",
     "build": "astro build",
     "build:made-up": "node tools/pictures/made-up.ts .cache/made-up-pictures && node tools/towns/made-up.ts .cache/made-up-towns.json && PICTURES=.cache/made-up-pictures TOWNS=.cache/made-up-towns.json astro build",
-    "build:real": "LISTINGS=admin/data/listings.json PICTURES=pictures sh -c 'astro build && vitest run tools/built/pages.test.ts && pnpm budget'",
+    "build:real": "FOR_SITE=${FOR_SITE:-dev} PICTURES=pictures sh -c 'astro build && vitest run tools/built/pages.test.ts && pnpm budget'",
     "lint:css": "stylelint --max-warnings 0 \"src/**/*.css\"",
     "budget": "node tools/built/first-load.ts",
     "e2e": "playwright test",
-    "deploy:dev": "pnpm check && pnpm pictures && pnpm build:real && pnpm db:dev && wrangler deploy --env dev",
-    "db:dev": "mkdir -p .cache && node tools/database/seed.ts --unchecked admin/data/listings.json > .cache/places.sql && wrangler d1 migrations apply DB --remote --env dev && node tools/database/load-spots.ts --remote --env dev && wrangler d1 execute DB --remote --env dev --yes --file .cache/places.sql",
-    "db:local": "mkdir -p .cache && node tools/database/seed.ts --unchecked data/sample-listings.json > .cache/places.sql && wrangler d1 migrations apply DB --local && node tools/database/load-spots.ts --local && wrangler d1 execute DB --local --file .cache/places.sql"
+    "deploy:dev": "pnpm check && pnpm pictures && FOR_SITE=dev pnpm build:real && pnpm db:dev && wrangler deploy --env dev",
+    "deploy:live": "pnpm check && pnpm pictures && pnpm --dir admin listings:live && FOR_SITE=live pnpm build:real && pnpm db:live && wrangler deploy --env=",
+    "db:dev": "FOR_SITE=dev node tools/database/fill.ts",
+    "db:live": "FOR_SITE=live node tools/database/fill.ts",
+    "db:local": "FOR_SITE=local node tools/database/fill.ts"
   },
   "lint-staged": {
     "*.{ts,js}": [

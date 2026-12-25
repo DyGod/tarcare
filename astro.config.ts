@@ -3,14 +3,15 @@ import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } 
 import { join } from "node:path";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
-import { hospitals, listings } from "./src/data/hospitals.ts";
+import { hospitals } from "./src/data/hospitals.ts";
 import { pictureOf, PICTURES } from "./src/data/pictures.ts";
 import { TOWNS, towns } from "./src/data/towns.ts";
 import { ER_VERSIONS } from "./src/rules/address.ts";
 import { newestDay, pageOf } from "./src/rules/hospital.ts";
 import { pageOfTown } from "./src/rules/town.ts";
-import { builtFrom, BUILT_FROM, picturesNow, type BuiltFrom } from "./tools/built/data.ts";
+import { builtFrom, picturesNow } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
+import { BUILT_FROM, type BuiltFrom } from "./tools/built/why-not.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
@@ -147,9 +148,8 @@ const marked: AstroIntegration = {
   hooks: {
     "astro:build:done": ({ dir }) => {
       const from: BuiltFrom = {
-        ...builtFrom(listings, TOWNS),
+        ...builtFrom(TOWNS),
         pictures: picturesNow(),
-        townList: TOWNS,
       };
       writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(from));
     },

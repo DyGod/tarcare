@@ -14,19 +14,15 @@ import { CALLED } from "./called.ts";
 import { mappedPlaces, readData } from "./listed.ts";
 import { mapSpots, spotRows } from "./spots.ts";
 
-const all = spotRows(mappedPlaces(true));
+const all = spotRows(mappedPlaces("dev"));
 
-test("offers only the hospitals that the list of places can show", () => {
-  const offered = (unchecked: boolean) =>
-    new Set(
-      spotRows(mappedPlaces(unchecked)).flatMap(({ kind, name }) =>
-        kind === "hospital" ? name : [],
-      ),
-    );
-  const listed = (unchecked: boolean) =>
-    new Set(mappedPlaces(unchecked).map(({ name }) => readableName(name)));
-  expect(offered(false)).toEqual(listed(false));
-  expect(offered(true)).toEqual(listed(true));
+test.each(["live", "dev"] as const)("on %s, offers the hospitals that it can show", (site) => {
+  const offered = spotRows(mappedPlaces(site)).flatMap(({ kind, name }) =>
+    kind === "hospital" ? name : [],
+  );
+  expect(new Set(offered)).toEqual(
+    new Set(mappedPlaces(site).map(({ name }) => readableName(name))),
+  );
 });
 
 test("puts cities first, and only the biggest hospitals above barangays", () => {
@@ -38,7 +34,7 @@ test("puts cities first, and only the biggest hospitals above barangays", () => 
 
 test("no two spots have the same row, and a hospital keeps its own", () => {
   expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
-  const [first, ...others] = mappedPlaces(true);
+  const [first, ...others] = mappedPlaces("dev");
   if (!first) throw new Error("There are no places.");
   const row = (rows: typeof all) => rows.find(({ place }) => place === first.number);
   expect(row(spotRows([first]))).toEqual(row(all));

@@ -1,7 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "vitest";
+import { listings } from "../../src/data/hospitals.ts";
+import { placesOn } from "../../src/data/site.ts";
+import { seed } from "./seed.ts";
 import { mapSpots } from "./spots.ts";
 
 const root = `${import.meta.dirname}/../..`;
@@ -18,13 +20,9 @@ test("filling the database twice gives the same places, listings and hospitals, 
   database.exec(mapSpots().fill);
   const count = (from: string) => database.prepare(`SELECT count(*) AS n FROM ${from}`).get()?.n;
   const onMap = count("spots");
-  const { stdout } = spawnSync(
-    process.execPath,
-    [`${root}/tools/database/seed.ts`, "--unchecked", `${root}/data/sample-listings.json`],
-    { encoding: "utf8", maxBuffer: 1e8 },
-  );
+  const { fill } = seed(placesOn("dev"), listings);
   const counts = [1, 2].map(() => {
-    database.exec(stdout);
+    database.exec(fill);
     return ["places", "listings", "spots", "spots WHERE spots MATCH 'kind : hospital'"].map(count);
   });
   expect(counts[1]).toEqual(counts[0]);
