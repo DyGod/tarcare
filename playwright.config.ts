@@ -12,7 +12,7 @@ export default defineConfig({
     // These lean on the browser more than the rest of the site, and every iPhone has this one.
     {
       name: "iphone",
-      testMatch: ["map.spec.ts", "addresses.spec.ts", "hospital-link.spec.ts"],
+      testMatch: ["map.spec.ts", "addresses.spec.ts", "hospital-link.spec.ts", "taps.spec.ts"],
       use: {
         browserName: "webkit",
         viewport: { width: 390, height: 664 },

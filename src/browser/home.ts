@@ -29,6 +29,7 @@ import { isLocationAllowed, locate } from "./here.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import { ask, cutOff, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
+import "./taps.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, noteHmos, openHmos, prepareHmos } from "./which.ts";
 

@@ -82,7 +82,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       {
         picture && at && (
           <div class="picture">
-            <a href={directionsTo(at)} target="_blank" rel="noopener">
+            <a data-directions href={directionsTo(at)} target="_blank" rel="noopener">
               {/* Not lazy: on most phones a part of it shows at once, and it then came later. */}
               <img
                 src={`/pictures/${picture}`}
