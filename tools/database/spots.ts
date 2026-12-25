@@ -1,21 +1,13 @@
 import { createHash } from "node:crypto";
+import { savedSpots } from "../../src/data/spots.ts";
 import type { MappedPlace } from "../../src/rules/listed.ts";
 import { readableName } from "../../src/rules/names.ts";
 import { areaOf } from "../../src/rules/province.ts";
-import { isSlug, numberIn } from "../../src/rules/address.ts";
+import { isTown, slugsOf } from "../../src/rules/slugs.ts";
 import { spotKeys, TIER, type Spot, type Tier } from "../../src/rules/spots.ts";
-import { slugOf, words } from "../../src/rules/words.ts";
+import { words } from "../../src/rules/words.ts";
 import { CALLED } from "./called.ts";
-import { readData, sql } from "./listed.ts";
-
-type SavedSpot = [
-  name: string,
-  area: string,
-  tier: Tier,
-  lat: number,
-  lon: number,
-  ...others: string[],
-];
+import { sql } from "./listed.ts";
 
 interface Row extends Omit<Spot, "slug"> {
   // Its row in the database. They are in order of importance.
@@ -30,7 +22,7 @@ type SpotRow = Row & { areas: string[]; slug: string };
 function allNames({ name, area, tier, names }: Row): string[] {
   const all = [...names, ...(CALLED[`${name}, ${area}`] ?? [])];
   const joined = all.filter((one) => one.includes(" ")).map((one) => one.replaceAll(" ", ""));
-  return tier <= TIER.town ? [...all, ...joined] : all;
+  return isTown({ tier }) ? [...all, ...joined] : all;
 }
 
 const plain = (name = "") => words(name).join(" ");
@@ -39,7 +31,7 @@ const plain = (name = "") => words(name).join(" ");
 function areaNames(rows: Row[]): (area: string) => string[] {
   const towns = new Map<string, string[]>();
   for (const { tier, area, names } of rows)
-    if (tier <= TIER.town)
+    if (isTown({ tier }))
       for (const name of names) {
         const all = [...names, area];
         towns.set(`${plain(name)}, ${plain(area)}`, all);
@@ -56,44 +48,6 @@ function areaNames(rows: Row[]): (area: string) => string[] {
     // People add the word to tell "Quezon Province" from Quezon City.
     return area.endsWith("Metro Manila") ? all : [...all, "Province"];
   };
-}
-
-// From the shortest slug that says enough to the one that says all we know. Only a city or a town goes by
-// its name alone, and then without "City", as people say it.
-function waysToCall({ name, area, tier }: Row): string[] {
-  const own = slugOf(name);
-  const [town = "", ...wider] = area.split(", ").map(slugOf);
-  const alone = tier <= TIER.town ? [own.replace(/-city$/, ""), own] : [];
-  return [...new Set([...alone, `${own},${town}`, [own, town, ...wider].join(",")])];
-}
-
-// The slug of each spot by its row. When two could have the same one, neither gets it: a link that was
-// typed with it then asks which one is meant.
-function slugsOf(rows: Row[]): Map<number, string> {
-  const slugs = new Map<number, string>();
-  const isBig = ({ tier }: Row) => tier <= TIER.town;
-  // A barangay never makes the slug of a city longer.
-  for (const some of [rows.filter(isBig), rows.filter((row) => !isBig(row))]) {
-    const taken = new Set(slugs.values());
-    const all = some.map((row) => ({ id: row.id, ways: waysToCall(row) }));
-    const same = Map.groupBy(
-      all.flatMap(({ ways }) => ways),
-      (slug) => slug,
-    );
-    // Digits alone are the number of a hospital, and "here" is the person.
-    const isFree = (slug: string) =>
-      same.get(slug)?.length === 1 && !taken.has(slug) && isSlug(slug) && numberIn(slug) === null;
-    // The map can have the same name twice in one town, as "Banga I" and "Banga Ⅰ".
-    const twins = new Map<string, number>();
-    for (const { id, ways } of all) {
-      const free = ways.find(isFree);
-      const longest = ways.at(-1) ?? "";
-      const count = (twins.get(longest) ?? 0) + 1;
-      if (!free) twins.set(longest, count);
-      slugs.set(id, free ?? `${longest},${count}`);
-    }
-  }
-  return slugs;
 }
 
 // More than any number a place has.
@@ -118,19 +72,13 @@ export function spotRows(places: MappedPlace[]): SpotRow[] {
       names: [name, place.osmName ?? name],
     };
   });
-  const spots = (readData("spots.json") as SavedSpot[]).map(
-    ([name, area, tier, lat, lon, ...others], i) => ({
-      id: tier * ONE_TIER + HOSPITALS + i,
-      tier,
-      name,
-      area,
-      kind: "place" as const,
-      place: null,
-      lat,
-      lon,
-      names: [name, ...others],
-    }),
-  );
+  const spots = savedSpots().map(({ others, ...spot }, i) => ({
+    ...spot,
+    id: spot.tier * ONE_TIER + HOSPITALS + i,
+    kind: "place" as const,
+    place: null,
+    names: [spot.name, ...others],
+  }));
   // PhilHealth lists a hospital twice when it has two buildings under one name.
   const once = Map.groupBy(hospitals, ({ name, area }) => `${name}, ${area}`);
   const rows = [...[...once.values()].flatMap(([first]) => first ?? []), ...spots]
