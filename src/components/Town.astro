@@ -109,7 +109,7 @@ const parts = [
             {hmos.map(({ hmo, places }) => (
               <section id={hmo.id}>
                 <h3>{hmo.name}</h3>
-                <p class="small">{countPlaces(places)}</p>
+                <p class="small">We know of {countPlaces(places)}</p>
                 <ul>
                   {places.map((place) => (
                     <li>

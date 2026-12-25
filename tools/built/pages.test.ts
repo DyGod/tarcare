@@ -261,7 +261,7 @@ test("a town's page has a part for each HMO that is listed there, with an addres
       expect([...saidOf(part).keys()].sort()).toEqual(its.map((place) => place.id).sort());
       if (!its.length) continue;
       expect(plain(part)).toContain(`<h3>${name}</h3>`);
-      expect(part).toContain(countPlaces(its));
+      expect(part).toContain(`We know of ${countPlaces(its)}<`);
       expect(plain(part)).toContain(`href="/#hmo=${id}&near=${near}">${name} near ${town}<`);
       for (const place of its)
         expect(saidOf(part).get(place.id), pageOf(place.id)).toContain(kindLabel(place));

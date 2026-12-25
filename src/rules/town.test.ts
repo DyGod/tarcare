@@ -88,10 +88,10 @@ test("neither an infirmary nor an HMO's own list helps a town to get a page", ()
 test("says how many hospitals there are and of how many we know the HMOs, without infirmaries", () => {
   const small = place(["icare"], infirmary);
   expect(aboutTown(PASIG, [place(["icare"]), place(["icare", "avega"]), place(), small])).toBe(
-    "We list 3 hospitals and 1 infirmary in Pasig City. For 2 of the hospitals we know which HMOs they list.",
+    "We list 3 hospitals and 1 infirmary in Pasig City. We know at least one HMO at 2 of the hospitals.",
   );
   expect(aboutTown(PASIG, [place(["icare"]), place()])).toBe(
-    "We list 2 hospitals in Pasig City. For 1 of the hospitals we know which HMOs it lists.",
+    "We list 2 hospitals in Pasig City. We know at least one HMO at 1 of the hospitals.",
   );
   // The page stays when the listings go. It then says what we do not know, and never "0".
   expect(aboutTown(PASIG, [place(), small])).toBe(
@@ -103,7 +103,7 @@ test("the title and description name the town, and promise no HMO that we do not
   const known = [place(["maxicare", "intellicare", "medicard", "icare", "avega"]), place()];
   expect(titleOfTown(PASIG, known)).toBe("Hospitals in Pasig City and the HMOs they list");
   expect(descriptionOfTown(PASIG, known)).toBe(
-    "Hospitals in Pasig City that list Maxicare, Intellicare, MediCard and 2 other HMOs. We know the HMOs of 1 of the 2 hospitals, and say when we checked. With levels and phone numbers.",
+    "Hospitals in Pasig City that list Maxicare, Intellicare, MediCard and 2 other HMOs. We know at least one HMO at 1 of the 2 hospitals, and say when we checked.",
   );
   expect(descriptionOfTown(PASIG, [place(["icare"])])).toContain("that list iCare. We know");
   expect(descriptionOfTown(PASIG, [place(["maxicare", "medicard", "icare", "etiqa"])])).toContain(

@@ -54,7 +54,7 @@ export function aboutTown({ town }: TownName, places: Hospital[]): string {
   const known = places.filter((place) => isHospital(place) && isKnown(place)).length;
   return `We list ${countPlaces(places)} in ${town}. ${
     known
-      ? `For ${known} of the hospitals we know which HMOs ${known === 1 ? "it lists" : "they list"}.`
+      ? `We know at least one HMO at ${known} of the hospitals.`
       : "We do not know yet which HMOs are accepted there."
   }`;
 }
@@ -74,7 +74,7 @@ export function descriptionOfTown(name: TownName, places: Hospital[]): string {
   const hmos = byHmo(known).map(({ hmo }) => hmo.name);
   const others = hmos.length - MOST_NAMED;
   const named = [...hmos.slice(0, MOST_NAMED), ...(others > 0 ? [count(others, "other HMO")] : [])];
-  return `Hospitals in ${name.town} that list ${listed(named)}. We know the HMOs of ${known.length} of the ${count(hospitals.length, "hospital")}, and say when we checked. With levels and phone numbers.`;
+  return `Hospitals in ${name.town} that list ${listed(named)}. We know at least one HMO at ${known.length} of the ${count(hospitals.length, "hospital")}, and say when we checked.`;
 }
 
 // The hospitals that can treat the most come first, and infirmaries last.
