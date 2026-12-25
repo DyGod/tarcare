@@ -73,7 +73,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 ## Before launch
 
 - Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. Place the hospitals that have none. The admin lists and counts both.
-- Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. `wrangler.jsonc` has no id for the database of tarcare.com: make that database with `pnpm exec wrangler d1 create tarcare`, and put its id there. Until then the command stops before it deploys. The domain must be in the same Cloudflare account.
+- Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. The database of tarcare.com still has to be made: run `pnpm exec wrangler d1 create tarcare`, and put its id in `wrangler.jsonc`. The command stops before it deploys only while there is no such database. Once there is one, it deploys, also when the id is missing, because wrangler finds a database by its name. The domain must be in the same Cloudflare account.
 - Decide about [Turnstile](#turnstile).
 - Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day. It also allows 100,000 row writes a day for the whole account, and when either is used up, no search works until 8 in the morning. See [Totals](#totals) for what a flood can write.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
