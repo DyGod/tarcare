@@ -47,4 +47,4 @@
 - The pairs were drawn at random among places around Pasig, Metro Manila, Cebu City, Davao City and Baguio. The real data was not looked at. A pair can still be true by chance.
 - Every source is `https://example.com/made-up`. No place around Baguio lists ValuCare, so that the page for "none near" can be tested.
 - `place` is the `number` in `places.json`, and `hmo` is an id in [`src/rules/hmos.ts`](../src/rules/hmos.ts). [`src/rules/listings.ts`](../src/rules/listings.ts) says what else a listing has. The real file has the same shape.
-- `pnpm db:local` and `pnpm build` use this file. `pnpm db:dev` and `pnpm build:real` use the real one from `admin/`, and stop when it is not there. A build with this file cannot be deployed.
+- `pnpm db:local` and `pnpm build` use this file. `pnpm db:dev` and `pnpm build:real` use a real one from `admin/`, and stop when it is not there. [`src/data/site.ts`](../src/data/site.ts) says which. A build with this file cannot be deployed.

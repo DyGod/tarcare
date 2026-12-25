@@ -33,7 +33,7 @@ The name of a picture is the number of the place and a hash of what it was made 
 - For a newer map, repeat the steps above and set `mapDay` to its day. The script stops when the two differ.
 - After a change of the font, of MapLibre or of `draw.ts`, the names stay the same. If the pictures should change, delete `pictures/` and run `pnpm pictures`. Phones that have an old one keep it.
 
-`pnpm deploy:dev` runs `pnpm pictures` first, which needs no map when none is missing. A deploy is refused when a checked place has no picture as it should look now.
+`pnpm deploy:dev` and `pnpm deploy:live` run `pnpm pictures` first, which needs no map when none is missing. A deploy is refused when a checked place has no picture as it should look now.
 
 ## What is on a picture
 
