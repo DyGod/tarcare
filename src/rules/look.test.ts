@@ -28,6 +28,16 @@ const around = [
 ];
 const pins = pinsFor(around, { er: place(9, 14.575, 121.095), infirmary: null });
 const map = looksAt(you, pins);
+// Only these, the nearest first, which is the ER.
+function only(...at: [lat: number, lon: number][]) {
+  const [er, ...rest] = at.map(([lat, lon], i) => place(i + 1, lat, lon));
+  if (!er) throw new Error("There is one.");
+  const all = pinsFor([er, ...rest], { er, infirmary: null });
+  return { pins: all, map: looksAt(you, all) };
+}
+
+// As long as the name of a place that was typed.
+const LONG_WORD = { width: 120, height: 20 };
 
 // As the page has them on a screen of this size, with the buttons of the map on the right.
 const measured = (width: number, height: number, change: Partial<Measured> = {}): Measured => ({
@@ -38,14 +48,21 @@ const measured = (width: number, height: number, change: Partial<Measured> = {})
   ].filter(({ bottom }) => bottom <= height),
   rem: 16,
   word: { width: 34, height: 20 },
-  pins: pins.map(({ isEr }) => (isEr ? { width: 60, height: 38 } : { width: 34, height: 34 })),
+  pins: sizesOf(pins),
   ...change,
 });
+const sizesOf = (all: Pin[]) =>
+  all.map(({ isEr }) => (isEr ? { width: 60, height: 38 } : { width: 34, height: 34 }));
 
 // Where a pin stands on the screen, as the library puts it there with what standOf() says.
-function boxOf(pin: Pin, look: Pick<Look, "around" | "zoom" | "x" | "y">, on: Measured): Box {
-  const { corner, rise } = map.standOf(pin);
-  const { width, height } = on.pins[pins.indexOf(pin)] ?? { width: 0, height: 0 };
+function boxOf(
+  pin: Pin,
+  look: Pick<Look, "around" | "zoom" | "x" | "y">,
+  on: Measured,
+  of = { pins, map },
+): Box {
+  const { corner, rise } = of.map.standOf(pin);
+  const { width, height } = on.pins[of.pins.indexOf(pin)] ?? { width: 0, height: 0 };
   const { x, y } = pixelsFrom(look.around, pin.place, look.zoom);
   const left = corner.endsWith("left") ? 0 : -width;
   const top = (corner.startsWith("top") ? 0 : -height) + rise * on.rem;
@@ -83,6 +100,7 @@ describe.each([
       ];
       for (const box of [mark, dot, word]) expect(isFree(box, on)).toBe(true);
       expect(touch(mark, dot)).toBe(false);
+      expect(touch(word, dot)).toBe(false);
       expect(touch(mark, word)).toBe(false);
     },
   );
@@ -95,28 +113,47 @@ function roomUnder(top: number): Box {
   return { left: 0, top, right: 360, bottom: 480 };
 }
 
-test("without a choice, the ER and the nearest show, and no other pin is under a button", () => {
-  const on = measured(360, 480);
-  const look = map.lookAt(null, on, 12);
-  const [first, er] = [pins[0], pins.find(({ isEr }) => isEr)];
-  if (!first || !er) throw new Error("Both are there.");
-  for (const pin of [first, er]) expect(isFree(boxOf(pin, look, on), on)).toBe(true);
-  for (const pin of pins)
-    expect(on.taken.filter((one) => touch(one, boxOf(pin, look, on)))).toEqual([]);
-});
+test.each([
+  ["around the person", { pins, map }],
+  ["to the right", only([14.565, 121.09], [14.56, 121.105], [14.575, 121.105])],
+  // One of these is clear of the buttons only when the map shows fewer of the near ones.
+  [
+    "close together",
+    only(
+      [14.558, 121.083],
+      [14.564, 121.079],
+      [14.565, 121.081],
+      [14.566, 121.08],
+      [14.554, 121.079],
+      [14.565, 121.084],
+      [14.565, 121.074],
+    ),
+  ],
+])(
+  "without a choice, the ER and the nearest show, and no other pin %s is under a button",
+  (_, of) => {
+    const on = measured(360, 480, { word: LONG_WORD, pins: sizesOf(of.pins) });
+    const look = of.map.lookAt(null, on, 12);
+    const [first, er] = [of.pins[0], of.pins.find(({ isEr }) => isEr)];
+    if (!first || !er) throw new Error("Both are there.");
+    for (const pin of [first, er]) expect(isFree(boxOf(pin, look, on, of), on)).toBe(true);
+    for (const pin of of.pins)
+      expect(on.taken.filter((one) => touch(one, boxOf(pin, look, on, of)))).toEqual([]);
+  },
+);
 
 test("a chosen hospital shows with the nearest ER, and without it when they do not fit", () => {
-  const [, , , fourth] = pins;
+  // They are on two sides of the person.
+  const fifth = pins[4];
   const er = pins.find(({ isEr }) => isEr);
-  if (!fourth || !er) throw new Error("Both are there.");
-  const isErFree = (on: Measured) =>
-    isFree(boxOf(er, map.lookAt(fourth, on, 12), on), on) &&
-    isFree(boxOf(fourth, map.lookAt(fourth, on, 12), on), on);
-  expect(isErFree(measured(360, 480))).toBe(true);
-  // With nothing to spare, the one that was chosen is what counts.
-  const low = measured(200, 100);
-  const look = map.lookAt(fourth, low, 12);
-  expect(isFree(boxOf(fourth, look, low), low)).toBe(true);
+  if (!fifth || !er) throw new Error("Both are there.");
+  const high = measured(360, 480);
+  const both = map.lookAt(fifth, high, 12);
+  for (const pin of [fifth, er]) expect(isFree(boxOf(pin, both, high), high)).toBe(true);
+  const low = measured(360, 75);
+  const one = map.lookAt(fifth, low, 12);
+  expect(one.around).toBe(you);
+  for (const box of [boxOf(fifth, one, low), dotOf(one, low)]) expect(isFree(box, low)).toBe(true);
 });
 
 test("a pin never stands on the person, however far away the map is", () => {
@@ -129,7 +166,7 @@ test("a pin never stands on the person, however far away the map is", () => {
 });
 
 test("without room for the person too, the hospital shows, or else the nearest ER", () => {
-  const on = measured(360, 52);
+  const on = measured(150, 52, { taken: [{ left: 94, top: 2, right: 142, bottom: 50 }] });
   const [first] = pins;
   const er = pins.find(({ isEr }) => isEr);
   if (!first || !er) throw new Error("Both are there.");
@@ -146,12 +183,12 @@ test("without room for the person too, the hospital shows, or else the nearest E
 test("a hospital that does not fit goes in the middle of what the buttons leave, as close as now", () => {
   const [first] = pins;
   if (!first) throw new Error("There is one.");
-  const taken = [{ left: 304, top: 2, right: 352, bottom: 28 }];
-  const on = measured(360, 30, { taken });
+  const room = { left: 100, top: 40, right: 360, bottom: 70 };
+  const on = measured(360, 70, { room, taken: [{ left: 304, top: 42, right: 352, bottom: 68 }] });
   const look = map.lookAt(first, on, 13.4);
   expect(look).toMatchObject({ around: first.place, zoom: 13.4, word: null });
   const { left, right, top, bottom } = boxOf(first, look, on);
-  expect([(left + right) / 2, (top + bottom) / 2]).toEqual([152, 15]);
+  expect([(left + right) / 2, (top + bottom) / 2]).toEqual([202, 55]);
   // Also when the map has no buttons.
   const { x, y } = map.lookAt(first, { ...on, taken: [] }, 13.4);
   expect([Number.isFinite(x), Number.isFinite(y)]).toEqual([true, true]);
@@ -163,39 +200,50 @@ test.each([
   ["south-west", 14.5599, 121.0799],
   ["south-east", 14.5599, 121.0801],
 ])("a hospital right beside the person, to the %s, keeps clear of the word", (_, lat, lon) => {
-  const er = place(1, lat, lon);
-  const [only, ...others] = pinsFor([er], { er, infirmary: null });
-  if (!only || others.length) throw new Error("There is one.");
-  const { width, height } = { width: 60, height: 38 };
-  // As long as the name of a place that was typed.
-  const on = measured(360, 480, { word: { width: 120, height: 20 }, pins: [{ width, height }] });
-  const beside = looksAt(you, [only]);
-  for (const chosen of [only, null]) {
-    const { zoom, word } = beside.lookAt(chosen, on, 12);
-    const { x, y } = pixelsFrom(you, er, zoom);
-    const { corner } = beside.standOf(only);
-    const [left, top] = [
-      corner.endsWith("left") ? x : x - width,
-      corner.startsWith("top") ? y : y - height,
-    ];
-    if (!word) throw new Error("There is room for the word.");
-    expect(touch(word, { left, top, right: left + width, bottom: top + height })).toBe(false);
+  const of = only([lat, lon]);
+  const [hospital] = of.pins;
+  if (!hospital) throw new Error("There is one.");
+  const on = measured(360, 480, { word: LONG_WORD, pins: sizesOf(of.pins) });
+  for (const chosen of [hospital, null]) {
+    const look = of.map.lookAt(chosen, on, 12);
+    if (!look.word) throw new Error("There is room for the word.");
+    const word = moved(look.word, look.x, look.y);
+    expect(touch(word, boxOf(hospital, look, on, of))).toBe(false);
   }
 });
 
+test.each([
+  ["no pin", [], only([14.5596, 121.0796], [14.5596, 121.0806], [14.5588, 121.0802])],
+  // There is a pin on every side. This one is neither chosen nor the ER.
+  ["only the second", [2], only([14.56, 121.0792], [14.5602, 121.0808], [14.5594, 121.0806])],
+])("with pins all around the person, the word covers %s", (_, covered, of) => {
+  const on = measured(360, 480, { word: LONG_WORD, pins: sizesOf(of.pins) });
+  const look = of.map.lookAt(of.pins[2] ?? null, on, 12);
+  if (!look.word) throw new Error("There is room for the word.");
+  const word = moved(look.word, look.x, look.y);
+  const under = of.pins.filter((pin) => touch(word, boxOf(pin, look, on, of)));
+  expect(under.map(({ number }) => number)).toEqual(covered);
+});
+
+test("the word goes where the map can be as close as without it", () => {
+  const of = only([14.555, 121.07], [14.565, 121.05]);
+  const on = measured(360, 480, { pins: sizesOf(of.pins) });
+  const zoomWith = (word: Measured["word"]) =>
+    of.map.lookAt(of.pins[1] ?? null, { ...on, word }, 12).zoom;
+  expect(zoomWith(on.word)).toBe(zoomWith({ width: 0, height: 0 }));
+});
+
 test("on a map that the person moved, the word goes where the fewest pins are", () => {
-  const on = measured(360, 480);
-  const covered = (word: Box, zoom: number) =>
-    pins.filter((pin) => touch(word, boxOf(pin, { around: you, zoom, x: 0, y: 0 }, on))).length;
+  const covered = (of: { pins: Pin[]; map: typeof map }, zoom: number) => {
+    const on = measured(360, 480, { pins: sizesOf(of.pins) });
+    const word = of.map.wordAt(zoom, on);
+    const stand = { around: you, zoom, x: 0, y: 0 };
+    return of.pins.filter((pin) => touch(word, boxOf(pin, stand, on, of))).length;
+  };
   // Far away, all pins are around the person. Closer by, there is a side without any.
-  expect(covered(map.wordAt(14, on), 14)).toBe(0);
-  const beside = looksAt(
-    you,
-    pinsFor([place(1, 14.5599, 121.0801)], { er: place(1, 14.5599, 121.0801), infirmary: null }),
-  );
-  const word = beside.wordAt(12, { ...on, pins: [{ width: 60, height: 38 }] });
+  expect(covered({ pins, map }, 14)).toBe(0);
   // That pin is under the person on the right, where the word goes when it can.
-  expect(word.right <= 0 || word.bottom <= 0).toBe(true);
+  expect(covered(only([14.5599, 121.0801]), 12)).toBe(0);
 });
 
 test("a pin is clear when all of it is in view and no button is on it", () => {
@@ -203,17 +251,26 @@ test("a pin is clear when all of it is in view and no button is on it", () => {
   const [first] = pins;
   if (!first) throw new Error("There is one.");
   // It stands to the left of its place and over it.
-  expect(map.standOf(first)).toEqual({ corner: "bottom-right", rise: -0 });
+  expect(map.standOf(first).corner).toBe("bottom-right");
   expect(map.isClear(first, { x: 34, y: 34 }, on)).toBe(true);
   expect(map.isClear(first, { x: 33, y: 34 }, on)).toBe(false);
   expect(map.isClear(first, { x: 34, y: 33 }, on)).toBe(false);
+  expect(map.isClear(first, { x: 360, y: 200 }, on)).toBe(true);
+  expect(map.isClear(first, { x: 361, y: 200 }, on)).toBe(false);
   expect(map.isClear(first, { x: 320, y: 50 }, on)).toBe(false);
   expect(map.isClear(first, { x: 320, y: 481 }, on)).toBe(false);
 });
 
-test("pins at one position stand on top of each other, away from the person", () => {
-  const [, second, third] = pins;
-  if (!second || !third) throw new Error("Both are there.");
-  expect(map.standOf(second)).toEqual({ corner: "top-left", rise: 0 });
-  expect(map.standOf(third)).toEqual({ corner: "top-left", rise: 2.375 });
+test.each([
+  ["under", 14.55],
+  ["above", 14.57],
+])("two pins at one position, %s the person, can both be read, one farther away", (_, lat) => {
+  const of = only([lat, 121.09], [lat, 121.09]);
+  const [first, second] = of.pins;
+  if (!first || !second) throw new Error("Both are there.");
+  const on = measured(360, 480, { pins: sizesOf(of.pins) });
+  const stand = { around: first.place, zoom: 12, x: 0, y: 0 };
+  const [near, far] = [boxOf(first, stand, on, of), boxOf(second, stand, on, of)];
+  expect(touch(near, far)).toBe(false);
+  expect(far.top > near.top).toBe(lat < you.lat);
 });
