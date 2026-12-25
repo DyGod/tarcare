@@ -3,6 +3,8 @@ import font from "../styles/hanken-grotesk.woff2?url";
 import "../styles/tokens.css";
 import "../styles/base.css";
 import "../styles/page.css";
+import icon from "./icon.png";
+import preview from "./preview.png";
 import Scene from "./scene.svg";
 
 interface Props {
@@ -10,8 +12,24 @@ interface Props {
   description: string;
   // Uses the room of a wide screen. Text pages keep to a narrow column.
   wide?: boolean;
+  // For a page that nobody sends to someone.
+  noPreview?: boolean;
 }
-const { title, description, wide = false } = Astro.props;
+const { title, description, wide = false, noPreview = false } = Astro.props;
+const address = new URL(Astro.url.pathname, Astro.site).href;
+// What a chat app shows with a link. tools/looks/draw.ts draws the picture.
+const shown = {
+  "og:title": title,
+  "og:description": description,
+  "og:url": address,
+  "og:type": "website",
+  "og:site_name": "TarCare",
+  "og:image": new URL(preview.src, Astro.site).href,
+  "og:image:type": "image/png",
+  "og:image:width": preview.width,
+  "og:image:height": preview.height,
+  "og:image:alt": "A tarsier above the words: TarCare. Find the nearest hospital that lists your HMO.",
+};
 ---
 
 <!doctype html>
@@ -21,8 +39,18 @@ const { title, description, wide = false } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
-    <link rel="icon" href="data:," />
+    <link rel="canonical" href={address} />
+    {
+      !noPreview && (
+        <Fragment>
+          {Object.entries(shown).map(([property, content]) => (
+            <meta property={property} content={String(content)} />
+          ))}
+          <meta name="twitter:card" content="summary_large_image" />
+        </Fragment>
+      )
+    }
+    <link rel="icon" type="image/png" href={icon.src} />
     <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
   </head>
   <body>
