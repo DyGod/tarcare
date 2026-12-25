@@ -29,6 +29,10 @@ test("filling the database twice gives the same places, listings and hospitals, 
   });
   expect(counts[1]).toEqual(counts[0]);
   expect(totals()).toEqual(before);
+  // Without its province, a total would mix two towns.
+  const areas = database.prepare("SELECT area FROM places WHERE town = 'San Jose'").all();
+  expect(areas).toContainEqual({ area: "San Jose, Batangas" });
+  expect(areas).toContainEqual({ area: "San Jose, Occidental Mindoro" });
   const [places, , spots, hospitals] = counts[0] ?? [];
   expect(places).toBeGreaterThan(1_000);
   expect(hospitals).toBeGreaterThan(1_000);
