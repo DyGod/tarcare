@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { readListings } from "../../src/rules/listings.ts";
-import { mappedPlaces, sql } from "./listed.ts";
+import { insertInto, mappedPlaces } from "./listed.ts";
 import { tablesOf } from "./tables.ts";
 
 const { values, positionals } = parseArgs({
@@ -24,8 +24,7 @@ const listings = readListings(JSON.parse(readFileSync(file, "utf8")));
 let shown = 0;
 for (const { name, columns, only, rows } of tablesOf(mappedPlaces(values.unchecked), listings)) {
   console.log(`DELETE FROM ${name}${only ? ` WHERE ${only}` : ""};`);
-  for (const row of rows)
-    console.log(`INSERT INTO ${name} (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")});`);
+  for (const row of rows) console.log(insertInto(name, columns, row));
   if (name === "listings") shown = rows.length;
 }
 // The SQL goes to a file, so this goes to the terminal.

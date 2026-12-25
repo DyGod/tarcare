@@ -1,7 +1,7 @@
 import { BETWEEN, spell, TIER, type Spot, type SpotsAnswer, type Tier } from "./spots.ts";
 import { typedWords } from "./words.ts";
 
-// Runs a query with its one value on the database that tools/database/spots.ts fills, and gives the rows.
+// Gives the rows of a query with one value, from the table that tools/database/spots.ts fills.
 export type RunQuery = (query: string, value: string) => Promise<unknown[]>;
 
 // `keys` is every name of the spot, as `spotKeys` writes them, with the one we show first.
@@ -13,6 +13,7 @@ const MOST_SHOWN = 10;
 const OPTIONAL = new Set(
   "THE OF AND A AN IN NEAR BARANGAY SA NG NASA MALAPIT AKO KAMI DITO PO".split(" "),
 );
+
 interface Typed {
   whole: string[];
   // The last word may be unfinished. "sta" can become "station" or stand for "santa".
@@ -66,7 +67,6 @@ function rankOf({ whole, last }: Typed, key: string, isShown: boolean, tier: Tie
   return [3, tier, 0];
 }
 
-// Takes the spots that match, most important first, and returns the few to show.
 const rankSpots = (typed: Typed, found: FoundSpot[]): Spot[] =>
   found
     .map((spot) => {
@@ -78,7 +78,7 @@ const rankSpots = (typed: Typed, found: FoundSpot[]): Spot[] =>
     .slice(0, MOST_SHOWN)
     .map(({ spot }) => withoutKeys(spot));
 
-// The spots that someone may mean by what they typed, the likeliest first. `isEnough` must say yes to it.
+// `isEnough` must say yes to the text first, or there is no word to look for and the query fails.
 export async function findTyped(
   run: RunQuery,
   text: string,
@@ -127,7 +127,6 @@ function pickSlug(slug: string, found: FoundSpot[]): SpotsAnswer {
   return { spots: [], ...(named.length > 0 && { named: true }) };
 }
 
-// The spot on the map that an address calls by this slug. A hospital goes by its number and is not looked
-// for here: one with two buildings is only once among the spots.
+// `isSlug` must say yes to the slug first. That of a hospital is its number, which is never looked for here.
 export const findSlug = async (run: RunQuery, slug: string): Promise<SpotsAnswer> =>
   pickSlug(slug, await find(run, matchingSlug(slug)));

@@ -21,18 +21,20 @@ const having =
 const order = async (typed: string, ...spots: ReturnType<typeof spot>[]) =>
   (await findTyped(having(...spots), typed)).spots.map(({ name, area }) => `${name}, ${area}`);
 const top = async (...args: Parameters<typeof order>) => (await order(...args))[0];
-// What a search looks for, when it finds nothing.
-async function asked(search: (run: RunQuery) => Promise<unknown>) {
+// What a search looks for, when each query finds these.
+async function asked(
+  search: (run: RunQuery) => Promise<unknown>,
+  ...found: ReturnType<typeof spot>[]
+) {
   const values: string[] = [];
   await search((_query, value) => {
     values.push(value);
-    return Promise.resolve([]);
+    return Promise.resolve(found);
   });
   return values;
 }
 
 describe("reads what was typed", () => {
-  // The database gets every word whole, but for the last one, which may be unfinished.
   test.each([
     ["Parañaque", [], ["PARANAQUE"]],
     ["sta. rosa", ["SANTA"], ["ROSA"]],
@@ -203,21 +205,10 @@ describe("finds a spot by its slug", () => {
 });
 
 test("looks in the names first, and in the areas only when that finds few", async () => {
-  const search = async (found: number) => {
-    const values: string[] = [];
-    const rizal = Array.from({ length: found }, (_, i) => spot(TIER.town, `Rizal ${i}`, "Rizal"));
-    await findTyped(
-      (_query, value) => {
-        values.push(value);
-        return Promise.resolve(rizal);
-      },
-      "rizal",
-      true,
-    );
-    return values;
-  };
-  expect(await search(10)).toEqual(['kind : hospital AND keys : (("RIZAL" *))']);
-  expect(await search(9)).toEqual([
+  const rizal = Array.from({ length: 10 }, (_, i) => spot(TIER.town, `Rizal ${i}`, "Rizal"));
+  const search = (run: RunQuery) => findTyped(run, "rizal", true);
+  expect(await asked(search, ...rizal)).toEqual(['kind : hospital AND keys : (("RIZAL" *))']);
+  expect(await asked(search, ...rizal.slice(1))).toEqual([
     'kind : hospital AND keys : (("RIZAL" *))',
     'kind : hospital AND {keys area_keys} : (("RIZAL" *))',
   ]);

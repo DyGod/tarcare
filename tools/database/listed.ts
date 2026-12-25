@@ -10,3 +10,6 @@ export const mappedPlaces = (unchecked: boolean, places = everyPlace()): MappedP
 
 export const sql = (value: string | number | null) =>
   typeof value === "string" ? `'${value.replaceAll("'", "''")}'` : String(value ?? "NULL");
+
+export const insertInto = (table: string, columns: string[], row: (string | number | null)[]) =>
+  `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")});`;
