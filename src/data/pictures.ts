@@ -21,6 +21,9 @@ function color(token: string): string {
 
 const SIZE = { width: 336, height: 192 };
 const PIN = { width: 44, height: 56 };
+// How far the tip is under the top of the pin, without its white edge, and so under its middle.
+const TIP = 50;
+const DOWN = TIP - PIN.height / 2;
 
 // They all stand at the place itself, in a source of that one point.
 const mark = (id: string, layout: object): LayerSpecification => ({
@@ -66,30 +69,30 @@ export const LOOK = {
   scale: 2,
   mostBytes: 15_000,
   images: {
-    // As the pins on the map, with a tip that points straight at the place.
+    // As the pins on the map. The white edge is behind it, so that the tip ends where the path does.
     pin: {
       ...PIN,
-      draw: `<path d="M22 53C16 43 4 34 4 21a18 18 0 0 1 36 0c0 13-12 22-18 32Z" fill="${color("plum")}" stroke="${color("white")}" stroke-width="3" stroke-linejoin="round"/><path d="M22 12.5v17M13.5 21h17" stroke="${color("white")}" stroke-width="5" stroke-linecap="round"/>`,
+      draw: `<path d="M22 ${TIP}C16.5 41 5.5 32.5 5.5 21a16.5 16.5 0 0 1 33 0C38.5 32.5 27.5 41 22 ${TIP}Z" fill="${color("plum")}" stroke="${color("white")}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/><path d="M22 12.5v17M13.5 21h17" stroke="${color("white")}" stroke-width="5" stroke-linecap="round"/>`,
     },
     // Unseen, along each edge, because a name gives way to them and is then never cut in half.
     beside: { width: 2, height: SIZE.height, draw: "" },
     across: { width: SIZE.width, height: 2, draw: "" },
   },
   // How far the place is under the middle, so that the pin is in the middle.
-  down: PIN.height / 2,
+  down: DOWN,
   layers: [
     ...mapLayers(color, FONTS).map(besidePin),
     ...[-1, 1].flatMap((side) => [
       mark(`beside${side}`, {
         "icon-image": "beside",
-        "icon-offset": [(side * SIZE.width) / 2, -PIN.height / 2],
+        "icon-offset": [(side * SIZE.width) / 2, -DOWN],
       }),
       mark(`across${side}`, {
         "icon-image": "across",
-        "icon-offset": [0, (side * SIZE.height) / 2 - PIN.height / 2],
+        "icon-offset": [0, (side * SIZE.height) / 2 - DOWN],
       }),
     ]),
-    mark("pin", { "icon-anchor": "bottom" }),
+    mark("pin", { "icon-offset": [0, -DOWN] }),
   ] as object[],
 };
 

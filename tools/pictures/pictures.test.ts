@@ -61,3 +61,11 @@ test("a checked place without its picture of now is missed, and an unchecked one
     },
   );
 });
+
+test("the tip of the pin is on the place", () => {
+  const { height, draw } = LOOK.images.pin;
+  const [, tip] = /^<path d="M22 (\d+)C[^>]* paint-order="stroke"/.exec(draw) ?? [];
+  expect(LOOK.layers.at(-1)).toMatchObject({
+    layout: { "icon-image": "pin", "icon-offset": [0, height / 2 - Number(tip)] },
+  });
+});
