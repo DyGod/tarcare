@@ -200,6 +200,85 @@ test("every public page has its own address, title and description", () => {
   }
 });
 
+const pngSizeOf = (file: string) => {
+  const bytes = readFileSync(new URL(file, dist));
+  expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+};
+
+test("a link to any public page shows its own words and our picture in a chat", () => {
+  const tagsOf = ({ html }: Page) =>
+    [...html.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]*)" content="([^"]*)"/g)].map(
+      ([, name = "", content = ""]) => [name, plain(content)] as const,
+    );
+  const pictures = new Set<string>();
+  for (const [address, page] of publicPages) {
+    const tags = tagsOf(page);
+    const { "og:image": picture = "", "og:image:alt": alt, ...others } = Object.fromEntries(tags);
+    expect(tags, address).toHaveLength(11);
+    expect(others, address).toEqual({
+      "og:title": page.title[0],
+      "og:description": page.description[0],
+      "og:url": page.canonical[0],
+      "og:type": "website",
+      "og:site_name": "TarCare",
+      "og:image:type": "image/png",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "twitter:card": "summary_large_image",
+    });
+    expect(alt).toContain("TarCare");
+    pictures.add(picture);
+  }
+  expect(tagsOf(open("/404.html"))).toEqual([]);
+  const [picture = "", ...more] = pictures;
+  expect(more).toEqual([]);
+  expect(picture.startsWith(`${SITE}/_astro/`)).toBe(true);
+  const file = picture.slice(SITE.length + 1);
+  expect(pngSizeOf(file)).toEqual([1200, 630]);
+  expect(statSync(new URL(file, dist)).size).toBeLessThan(100_000);
+  // Nobody who opens a page needs it.
+  expect(filesOf("index.html", dist)).not.toContain(file);
+  expect(read("sw.js")).not.toContain(file);
+});
+
+test("the start of what a chat shows of a hospital has its name, and all of it the town", () => {
+  for (const { id, name, town, area } of hospitals) {
+    const { title, description } = open(pageOf(id));
+    expect(title[0]?.replace("HMOs at ", "").startsWith(name), pageOf(id)).toBe(true);
+    expect(title[0]).toContain(town);
+    expect(description[0]?.startsWith(name)).toBe(true);
+    expect(description[0]).toContain(area);
+  }
+});
+
+test("the other pages say the main thing before a chat cuts it off", () => {
+  for (const [address, { title, description }] of publicPages) {
+    if (/^\/hospitals\/\d/.test(address)) continue;
+    expect(title[0]?.length, address).toBeLessThanOrEqual(65);
+    const [first] = description[0]?.split(". ") ?? [];
+    expect(first?.length, address).toBeLessThanOrEqual(160);
+  }
+});
+
+test("all pages have one icon, square and large enough for Google, and the budget counts it", () => {
+  const icons = new Set(
+    [...pages.values()].map(({ html }) => {
+      const [link = "", ...more] = html.match(/<link [^>]*rel="[^"]*icon[^>]*>/g) ?? [];
+      expect(more).toEqual([]);
+      return /^<link rel="icon" type="image\/png" href="\/([^"]*)">$/.exec(link)?.[1] ?? "";
+    }),
+  );
+  const [icon = "", ...more] = icons;
+  expect(more).toEqual([]);
+  const [width = 0, height] = pngSizeOf(icon);
+  expect(height).toBe(width);
+  expect(width).toBeGreaterThan(48);
+  expect(width % 48).toBe(0);
+  expect(filesOf("index.html", dist)).toContain(icon);
+  expect(pngSizeOf("apple-touch-icon.png")).toEqual([180, 180]);
+});
+
 test("every public page can be reached by links from the first page, and no link is dead", () => {
   const reached = new Set(["/"]);
   // A set also gives what is added while it is read.
@@ -213,6 +292,23 @@ test("every public page can be reached by links from the first page, and no link
       reached.add(pathname);
     }
   expect([...reached].sort()).toEqual(publicPages.map(([address]) => address).sort());
+});
+
+test("the sitemap has a day only for a page with listings: the newest that it shows", () => {
+  const days = new Map(
+    all(read("sitemap.xml"), /<url>(.*)<\/url>/g).map((one) => [
+      /<loc>([^<]*)/.exec(one)?.[1]?.slice(SITE.length),
+      /<lastmod>([^<]*)<\/lastmod>/.exec(one)?.[1],
+    ]),
+  );
+  for (const [address, { html }] of publicPages) {
+    const shown = all(html, /<time datetime="([^"]*)"/g).sort();
+    expect(days.get(address), address).toBe(shown.at(-1));
+  }
+  const known = [...days.values()].filter((day) => day !== undefined);
+  expect(known).toHaveLength(listingsOf.size);
+  for (const day of known) expect(day).toMatch(/^\d{4}-\d\d-\d\d$/);
+  expect(read("sitemap.xml")).not.toMatch(/priority|changefreq/);
 });
 
 test("the sitemap has every public page, and search engines are told where it is", () => {
@@ -238,7 +334,7 @@ test("each short link leads to a page that is there", () => {
 
 test("the data for search engines says only what the page shows", () => {
   for (const place of hospitals) {
-    const { data, text } = open(pageOf(place.id));
+    const { html, data, text } = open(pageOf(place.id));
     const about = data.find((one) => one["@type"] !== "BreadcrumbList") ?? {};
     expect(about["@type"]).toBe(place.kind === "hospital" ? "Hospital" : "MedicalOrganization");
     expect(about.url).toBe(`${SITE}${pageOf(place.id)}`);
@@ -249,7 +345,32 @@ test("the data for search engines says only what the page shows", () => {
     >;
     for (const shown of [about.name, streetAddress, addressLocality, addressRegion])
       if (shown !== undefined) expect(text).toContain(shown);
+    // A pin says where it is, so only a page with one may say it here too.
+    const { geo } = (place.kind === "hospital" ? about : (about.location ?? {})) as {
+      geo?: object;
+    };
+    expect(geo, pageOf(place.id)).toEqual(
+      picturesOn(html).length
+        ? { "@type": "GeoCoordinates", latitude: place.at?.lat, longitude: place.at?.lon }
+        : undefined,
+    );
+    expect(JSON.stringify(data).match(/"geo"/g) ?? []).toHaveLength(geo ? 1 : 0);
   }
+});
+
+test("only the start says the name of the site to search engines", () => {
+  const sites = publicPages.flatMap(([address, { data }]) =>
+    data.filter((one) => one["@type"] === "WebSite").map((one) => ({ address, ...one })),
+  );
+  expect(sites).toEqual([
+    {
+      address: "/",
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "TarCare",
+      url: `${SITE}/`,
+    },
+  ]);
 });
 
 test("the breadcrumbs lead up from every hospital and province", () => {

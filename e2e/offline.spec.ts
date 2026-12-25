@@ -438,6 +438,7 @@ const deployed = test.extend<{ site: Site }>({
       ".js": "text/javascript",
       ".css": "text/css",
       ".woff2": "font/woff2",
+      ".png": "image/png",
     };
     const server = createServer((request, response) => {
       void (async () => {
@@ -493,7 +494,7 @@ interface Site {
   asked: string[];
 }
 
-const renamed = (text: string) => text.replace(/\.([\w-]{8})\.(js|css|woff2)/g, ".new-$1.$2");
+const renamed = (text: string) => text.replace(/\.([\w-]{8})\.(js|css|woff2|png)/g, ".new-$1.$2");
 // The same site with other words, and mostly other file names, as after a deploy.
 function newVersion({ folder, files }: Site, names: "same" | "other" = "other") {
   const next = join(folder, "new");
@@ -502,7 +503,7 @@ function newVersion({ folder, files }: Site, names: "same" | "other" = "other") 
     const text = readFileSync(join(next, file), "utf8")
       // The version and the marks in the pages.
       .replace(/\b[0-9a-f]{16}\b/g, "new-$&")
-      .replace("Find the nearest hospital that lists", "New: the nearest hospital that lists");
+      .replaceAll("Find the nearest hospital that lists", "New: the nearest hospital that lists");
     writeFileSync(join(next, file), names === "same" ? text : renamed(text));
   }
   if (names === "same") return next;

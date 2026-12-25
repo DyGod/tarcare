@@ -57,7 +57,7 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 12  | Open `/er/`, and see the nearest ER after one tap                                      | Done  |
 | 13  | Send the page of a hospital, with Directions on top                                    | Done  |
 | 14  | See on a picture of the map where a hospital is                                        | Done  |
-| 15  | See our name and a picture with a link, on Google and in a chat                        |       |
+| 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
 | 16  | Find which hospitals in one town list an HMO, on one page                              |       |
 | 17  | Read the page for the nearest ER in Filipino                                           |       |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
@@ -94,6 +94,16 @@ The pages change only with a deploy, so publishing from the admin leaves them be
 - not the data of the database
 
 To go back to an older version, check out its commit and run `pnpm deploy:dev`. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.
+
+## On Google and in a chat
+
+- `src/components/Layout.astro` puts the same words in the tags for a chat as in the title and description of the page, with one picture for the whole site. The picture is for robots only: no page shows it and no phone loads it. The page for a wrong address has no such tags.
+- `pnpm looks` draws that picture and the two icons from our own tarsier, colours and font. After a change of any of these, run it, look at the files and commit them. `tools/looks/icon.svg` is the tarsier with less in it, because an icon can be 16 pixels wide.
+- `src/components/icon.png` is in each first load. `public/apple-touch-icon.png` is not: an iPhone asks for it by that name when someone puts the site on their home screen, so no page names it.
+- The tags always name tarcare.com, as the canonical address does, also at dev.tarcare.com. So until tarcare.com has the site, a chat app finds no picture, also for a link to dev.
+- `src/pages/index.astro` tells search engines the name of the site. They read it only on the start.
+- The data of a hospital has its point on the map only when its page shows the picture of the map.
+- The sitemap gives a day only for a page with listings: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
 
 ## Turnstile
 
