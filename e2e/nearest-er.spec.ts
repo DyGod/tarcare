@@ -180,7 +180,7 @@ test("Nearest ER now takes one tap and no HMO, and does not send one", async ({ 
   await page.goForward();
   await expectOnlyTheEr(page, PASIG_ER);
   await page
-    .getByRole("button", { name: "Nearest ER near my location Change HMO or place" })
+    .getByRole("button", { name: "Nearest ER near my location Change place", exact: true })
     .click();
   // The next search is for an HMO again.
   await page.getByRole("button", { name: "Show hospitals" }).click();

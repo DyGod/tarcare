@@ -330,6 +330,7 @@ function fillAsked(hmo: Hmo | null, near: string) {
   find("svg", SVGElement, asked).toggleAttribute("hidden", !hmo);
   find("#asked-hmo", HTMLElement).textContent = hmo?.name ?? "Nearest ER";
   find("#asked-near", HTMLElement).textContent = `near ${near}`;
+  find("#asked-or", HTMLElement).hidden = now.er;
 }
 
 function fillNotices(shown: Shown, places: NearbyPlace[]) {

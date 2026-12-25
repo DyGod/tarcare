@@ -24,8 +24,11 @@ test.afterEach(({ context }) => context.unrouteAll({ behavior: "ignoreErrors" })
 const TMC = "The Medical City";
 const MAKATI_MED = "Makati Medical Center";
 
-const asked = (page: Page, what: string) =>
-  expect(page.getByRole("button", { name: `${what} Change HMO or place` })).toBeVisible();
+// The nearest ER is for any HMO, so there is none to change.
+const asked = (page: Page, what: string) => {
+  const change = what.startsWith("Nearest ER") ? "Change place" : "Change HMO or place";
+  return expect(page.getByRole("button", { name: `${what} ${change}`, exact: true })).toBeVisible();
+};
 const chosen = (page: Page) => page.locator("#chosen");
 const linked = (page: Page) => page.locator("#linked");
 const linkSays = (page: Page) => page.locator("#linked-text");
