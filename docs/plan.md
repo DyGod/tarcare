@@ -9,7 +9,7 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
 3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call. When nothing matches, the tarsier sits on the list, and the list has the nearest hospitals of any kind.
-4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. So does `/er/`, a page of its own that someone can save or send. It needs one tap, and none when the phone already allows the location. It also says what the levels mean. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
+4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. So does `/er/`, a page of its own that someone can save or send. It needs one tap, and none when the phone already allows the location. It also says what the levels mean. The same page is there in Filipino, at `/pinakamalapit-na-er/`. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
 5. A form to report a change. It does not ask for a name.
 6. A map, loaded only when tapped. It fills the window, and everything else lies on it. On a phone, the list is a drawer that a tap or a drag pulls up over the map. With room, it is a column on the left. Its pins have the numbers of the list, and the nearest ER is a red square. A tap on a pin or a row shows that hospital on a card, with its number. The nearest ER stays in view all the time.
 7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages. Directions and Call come first, because people send each other this page, and Share sends its short link. Someone who already allows their location also sees how far it is, in a straight line.
@@ -60,13 +60,15 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 14  | See on a picture of the map where a hospital is                                        | Owner |
 | 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
 | 16  | Find which hospitals in one town list an HMO, on one page                              | Owner |
-| 17  | Read the page for the nearest ER in Filipino                                           |       |
+| 17  | Read the page for the nearest ER in Filipino                                           | Owner |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
 | 19  | Use the site at its own address                                                        | Owner |
 
 Step 14 is built. The owner looks at 3 pictures, and once they approve the look, `pnpm pictures` draws the rest.
 
 Step 16 is built, and no town has its page yet. Once the owner confirms the list of towns, [one command](#town-pages) adds them.
+
+Step 17 is built. The owner checks the words in `src/pages/pinakamalapit-na-er.astro` before it goes live.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
@@ -76,7 +78,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 - When unchecked positions are left out of the live database, leave them out of the pages too, in `src/rules/hospital.ts` and `tools/built/data.ts`. The deploy stops until both agree.
 - Decide about [Turnstile](#turnstile).
 - Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day.
-- Have the terms and the emergency wording checked by someone qualified.
+- Have the terms and the emergency wording checked by someone qualified, in Filipino too.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
 
@@ -127,6 +129,14 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - The data of a hospital has its point on the map only when its page shows the picture of the map.
 - The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
 
+## In Filipino
+
+- Only the page for the nearest ER is there in Filipino. `/er/` and `/pinakamalapit-na-er/` are one component, `src/components/NearestEr.astro`, and each page holds only its words. So neither can have a part that the other lacks. A change to the words of one also belongs in the other, and the project owner checks each Filipino sentence.
+- The words are those of everyday talk in Metro Manila, also when they are English: ER, HMO, directions. They say "kayo" and "ninyo", without "po", as the English page is polite but short.
+- The results, the sheets and the messages stay in English, and the page says so. In the HTML they have `lang="en"`, so that a screen reader does not read them as Filipino.
+- Each page is its own canonical, keeps its own path and title through Back and refresh, and links to the other one. "Nearest ER now" on the start goes to `/er/`.
+- `ER_VERSIONS` in `src/rules/address.ts` tells search engines about both pages, on each of them. [Google](https://developers.google.com/search/docs/specialty/international/localized-versions) reads only codes of two letters there, so Filipino is `tl` for it, and `fil` everywhere else. `x-default` gives people with any other language the page in English.
+
 ## Turnstile
 
 Cloudflare Turnstile checks that a person sent a report. It is built and tested, but off, because it loads a script from another site and needs keys that only the owner can make. Without the keys, no page may load anything from it. To turn it on:
@@ -148,6 +158,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 | `/#hmo=icare&near=pasig&map=1&at=652`    | The same results on the map, with hospital 652 chosen                |
 | `/er/`                                   | The first screen for the nearest ER, or that ER when we may look     |
 | `/er/#near=here`                         | Only the nearest ER. Also takes a place, and `map=1`                 |
+| `/pinakamalapit-na-er/`                  | `/er/` in Filipino. Takes the same after the `#`                     |
 | `/map/`                                  | Sends to `/#near=here&map=1`                                         |
 | `/h/652`                                 | Sends to `/hospitals/652/`                                           |
 | `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
@@ -155,7 +166,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 | `/hospitals/metro-manila/quezon-city/`   | A town, when it has a page. `#icare` goes to one HMO                 |
 
 - `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
-- `/` and `/er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of both. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
+- `/`, `/er/` and `/pinakamalapit-na-er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of the HMO and of the ER. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
 - `public/_redirects` has the short links. `/h/652` is a 301, which phones and search engines may remember, because a hospital keeps its number. `/map/` is a 302, because what it opens can change.
 - A name that several spots share opens the sheet to pick one. An HMO or a place that we do not know stays empty, and the page says so. It is never turned into another one. The start never shows the words of a link as the name of a place.
 - What comes after a `?` does reach the server. Only people type that, and none of our links has it. The page changes it to a `#` at once.
@@ -165,7 +176,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 ## Offline
 
-`src/offline/on.ts` is the service worker. It keeps the start, `/er/`, report and terms pages with their files, as one version. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals and towns and the short links, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
+`src/offline/on.ts` is the service worker. It keeps the start, `/er/` in both languages, report and terms pages with their files, as one version. The page in Filipino adds about 7 KB to the 65 KB that each phone gets after its first page. Without it, those who read Filipino would be the only ones whose page for an emergency does not open. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals and towns and the short links, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
 
 To switch it off for everyone:
 

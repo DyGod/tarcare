@@ -65,6 +65,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - A link goes somewhere. A button does something. Use `dialog`, `details`, `select` and labelled inputs before writing your own, and ARIA only when no element fits.
 - One `h1` for each page, headings in order, and landmarks: `header`, `nav`, `main`, `footer`.
 - Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. A town has a page of its own only where we have enough to say, with every HMO on it. There are no pages for HMO and city pairs.
+- A page says its language, and so does each part of it in another one. The results, sheets and messages are in English on every page.
 - Anything a person may share or come back to has its own address. The exact location never goes in it.
 - In every link of ours, what someone chose goes after a `#`, which never reaches a server. The page also takes it after a `?`, as in `/?hmo=…&near=…`, which only people type. That does reach the server, once, and the page changes it to a `#` at once. Only `src/rules/address.ts` writes and reads that part. It checks everything, because anyone can type it. `e2e/addresses.spec.ts` has one address of each kind, and none is ever taken away.
 
@@ -83,7 +84,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - `drawer.ts` alone says how the drawer over the map stands. It works before the map has loaded.
 - The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, once the map opens: after a tap, or a link that asks for it.
 - Saved data can be missing or old. The page still works without it.
-- `src/browser/home.ts` runs in `/` and `/er/`. The path of a step says which of them it is, and also gives the tab its title and canonical address. A step that needs the first screen of the other page loads that page.
+- `src/browser/home.ts` runs in `/`, `/er/` and its page in Filipino. The path of a step says which of them it is, and also gives the tab its title and canonical address. A step that needs the first screen of the other page loads that page.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 
 **Speed**
