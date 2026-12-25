@@ -61,7 +61,7 @@ function setChosen(pin: Pin | null) {
   card.classList.toggle("er", Boolean(pin?.isEr));
   card.hidden = !pin;
   setDrawer(false);
-  drawn?.mark();
+  drawn?.choose();
 }
 
 // The history keeps only the number of the chosen place, which is public.
@@ -71,7 +71,6 @@ function choose(pin: Pin, from: HTMLElement) {
   chosenWith = from;
   setChosen(pin);
   keep(pin.place.id);
-  drawn?.frame("slide");
   headingOf(card).focus({ preventScroll: true });
   // The card can stand where the pin or the row was.
   settle();
@@ -151,8 +150,7 @@ async function draw({ at, you, pins }: Wanted) {
     ]);
     text.textContent = "";
     drawn = done;
-    drawn.mark();
-    drawn.frame("jump");
+    drawn.look("jump");
   } catch {
     if (mine === drawing && wanted) fail();
   } finally {
@@ -217,7 +215,7 @@ export function prepareMap(on: {
   open.addEventListener("click", on.open);
   close.addEventListener("click", on.close);
   me.addEventListener("click", () => {
-    drawn?.frame("slide");
+    drawn?.look("slide");
   });
   find("#unchoose", HTMLButtonElement).addEventListener("click", unchoose);
   again.addEventListener("click", () => {
