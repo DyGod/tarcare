@@ -26,15 +26,15 @@ When a request fails, the page shows the last results saved on the phone, with w
 
 ## How it is built
 
-| Part            | Choice                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Page            | Astro, static, with plain TypeScript                                                                                  |
-| API             | One Cloudflare Worker with Hono: nearby, place search, report                                                         |
-| Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory |
-| Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                 |
-| Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap                                                      |
-| Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                               |
-| Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                             |
+| Part            | Choice                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Page            | Astro, static, with plain TypeScript                                                                                                  |
+| API             | One Cloudflare Worker with Hono: nearby, place search, report                                                                         |
+| Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory                 |
+| Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                                 |
+| Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap. The page of a hospital has a picture of it, which we draw ourselves |
+| Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                                               |
+| Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                                             |
 
 First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
 
@@ -56,14 +56,14 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 11  | Save or send the address of any results, and open the same again                       | Done  |
 | 12  | Open `/er/`, and see the nearest ER after one tap                                      | Done  |
 | 13  | Send the page of a hospital, with Directions on top                                    | Done  |
-| 14  | See on a picture of the map where a hospital is                                        |       |
+| 14  | See on a picture of the map where a hospital is                                        | Done  |
 | 15  | See our name and a picture with a link, on Google and in a chat                        |       |
 | 16  | Find which hospitals in one town list an HMO, on one page                              |       |
 | 17  | Read the page for the nearest ER in Filipino                                           |       |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
 | 19  | Use the site at its own address                                                        | Owner |
 
-Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
+Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
 ## Before launch
 
@@ -79,13 +79,16 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 
 - `/hospitals/652/` is the page of place 652. A corrected name does not change it. Neither does a new list from PhilHealth, because `pnpm places` keeps the number that a place has and never uses one again.
 - Every place has a page, also one that is not on the map yet. That page says so, and offers a search on Google Maps in place of directions. A place whose position nobody has checked gets directions, and the page says that nobody checked it.
+- Under the buttons, a picture of the map shows where the place is, with the names of the towns around it. It leads to directions too. Only a place whose position is checked has one, because a pin looks certain. `src/browser/drawn-map.ts` and the pictures share their colours and layers, in `src/rules/map-layers.ts`. [tools/pictures/README.md](../tools/pictures/README.md) says how to draw them. They are not in Git, and a build without them has pages without a picture.
+- The name of a picture has a hash of the position and the look it was drawn from. So a page never shows an old one, and phones can keep it for a year. The service worker keeps none.
 - `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO.
 - `src/browser/hospital.ts` does two things on the page of a place: Share and the distance. Share opens the share menu of the phone with the short link. Without such a menu it copies the link, and when that fails too, it shows the link. The distance has its room from the start and stays empty when we may not look, so nothing moves.
 - `src/data/` reads `data/` and the file of listings that `LISTINGS` names. Without `LISTINGS` that is the made-up sample.
 
-The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
+The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, draws the pictures that are missing, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
 
 - the sample
+- without the picture of a checked place, as its position and our look are now
 - not what the listings and `data/` say now, down to a street
 - other code than what is here now, in the commit or not yet in one
 - not the data of the database

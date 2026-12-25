@@ -20,6 +20,8 @@ const FAR = "7.5\u00a0km away in a straight line";
 const NO_PHONE = "/hospitals/41/";
 const NO_POINT_OR_PHONE = "/hospitals/362/";
 const INFIRMARY = "/hospitals/337/";
+// Its position is checked, but tools/pictures/made-up.ts leaves its picture out.
+const NO_PICTURE = "/hospitals/1/";
 
 const places = JSON.parse(readFileSync("data/places.json", "utf8")) as {
   number: number;
@@ -32,6 +34,7 @@ const longest = (of: typeof places) =>
 
 const link = (page: Page, name: string | RegExp) =>
   page.getByRole("main").getByRole("link", { name });
+const picture = (page: Page) => page.getByRole("main").getByRole("img", { name: /^Map/ });
 const share = (page: Page) => page.getByRole("button", { name: "Share" });
 const away = (page: Page) => page.locator("[data-away]");
 const said = (page: Page) => page.getByRole("main").getByRole("status");
@@ -88,6 +91,81 @@ test("a place without a phone number, or without a position too, still helps", a
   await expect(link(page, "Directions")).toHaveCount(0);
   await expect(away(page)).toHaveCount(0);
   await expect(share(page)).toBeVisible();
+});
+
+test("the picture of the map leads to directions, and has its credits under it", async ({
+  page,
+}) => {
+  await page.goto(HOSPITAL);
+  const way = link(
+    page,
+    "Map with a pin at World Citi Medical Center. Shows the way in Google Maps.",
+  );
+  const directions = await link(page, "Directions").getAttribute("href");
+  await expect(way).toHaveAttribute("href", directions ?? "");
+  await expect(picture(page)).toHaveJSProperty("naturalWidth", 672);
+  const credit = page.locator(".picture p");
+  await expect(credit).toHaveText("© OpenStreetMap © OpenMapTiles");
+  await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute(
+    "href",
+    "https://www.openstreetmap.org/copyright",
+  );
+  const file = (await picture(page).getAttribute("src")) ?? "";
+  const { status, headers } = await page.evaluate(async (file) => {
+    const response = await fetch(file);
+    return { status: response.status, headers: Object.fromEntries(response.headers) };
+  }, file);
+  expect(status).toBe(200);
+  expect(headers).toMatchObject({
+    "content-type": "image/webp",
+    "cache-control": "public, max-age=31536000, immutable",
+  });
+});
+
+test("a slow picture has its room from the start, and one that fails keeps it", async ({
+  page,
+}) => {
+  let send = () => {};
+  const asked = new Promise<void>((done) => (send = done));
+  await page.route("**/pictures/*", async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await page.goto(HOSPITAL, { waitUntil: "domcontentloaded" });
+  // In WebKit, document.fonts.ready waits for the picture too.
+  await page.evaluate(() => document.fonts.load("500 1rem 'Hanken Grotesk'"));
+  const spots = () =>
+    page
+      .locator("main .card > *, .picture *, footer")
+      .evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())));
+  await expect(share(page)).toBeVisible();
+  const before = await spots();
+  await expect(picture(page)).toHaveJSProperty("complete", false);
+  send();
+  await expect(picture(page)).toHaveJSProperty("naturalWidth", 672);
+  expect(await spots()).toEqual(before);
+  await page.unroute("**/pictures/*");
+  await page.route("**/pictures/*", (route) => route.abort());
+  await page.reload();
+  await expect(picture(page)).toHaveJSProperty("complete", true);
+  await expect(picture(page)).toHaveJSProperty("naturalWidth", 0);
+  await expect(share(page)).toBeVisible();
+  // Safari makes the picture itself smaller, and what is around it must stay.
+  await expect.poll(async () => (await spots()).at(-1)).toBe(before.at(-1));
+  await expect(link(page, "Directions")).toBeVisible();
+  await expectSound(page);
+});
+
+test("a place without a picture, or that nobody has checked, has a page without one", async ({
+  page,
+}) => {
+  const unchecked = places.find(({ position }) => position === "check")?.number ?? 0;
+  for (const address of [NO_PICTURE, `/hospitals/${unchecked}/`, NO_POINT_OR_PHONE]) {
+    await page.goto(address);
+    await expect(link(page, "Report a change")).toBeVisible();
+    await expect(page.locator("main img, .picture")).toHaveCount(0);
+    await expectSound(page);
+  }
 });
 
 test("an infirmary says that it may not have an ER, and leads to the nearest one", async ({
@@ -260,6 +338,7 @@ test.describe("without JavaScript", () => {
     await expect(link(page, "Call")).toBeVisible();
     await expect(link(page, "nearest ER")).toHaveAttribute("href", "/er/");
     await expect(page.locator(".hmos li").first()).toBeVisible();
+    await expect(picture(page)).toHaveJSProperty("naturalWidth", 672);
     await expect(share(page)).toBeHidden();
     // Neither leaves a hole.
     await expect(page.locator("[data-share]")).toHaveCSS("display", "none");

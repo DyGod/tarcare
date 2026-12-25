@@ -1,12 +1,13 @@
 // The checks of "Found by search" in docs/scorecard.md that a tool can make, over every page in
 // dist. Run it after a build, with the same LISTINGS.
-import { existsSync, globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
+import { LOOK, pictureFor } from "../../src/data/pictures.ts";
 import { HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import { directionsTo, kindOf, pageOf, shortLinkOf, sourceOf } from "../../src/rules/hospital.ts";
 import { formatDay } from "../../src/rules/listings.ts";
-import { builtFrom, BUILT_FROM } from "./data.ts";
+import { builtFrom, BUILT_FROM, type BuiltFrom } from "./data.ts";
 import { filesOf } from "./files.ts";
 
 const SITE = "https://tarcare.com";
@@ -63,9 +64,45 @@ const open = (address: string) => {
 const publicPages = [...pages].filter(([address]) => address !== "/404.html");
 const provincePages = publicPages.filter(([address]) => /^\/hospitals\/\D+\/$/.test(address));
 
+const picturesOn = (html: string) => all(html, /<img src="\/pictures\/([^"]*)"/g);
+
 test("the pages were built from the files that are here now", () => {
   expect(existsSync(new URL("index.html", dist)), "Run `pnpm build` first.").toBe(true);
-  expect(JSON.parse(read(BUILT_FROM))).toEqual(builtFrom(listings));
+  const { pictures, ...from } = JSON.parse(read(BUILT_FROM)) as BuiltFrom;
+  expect(from).toEqual(builtFrom(listings));
+  expect(pictures.missing).toEqual(
+    hospitals
+      .filter((place) => pictureFor(place) && !picturesOn(open(pageOf(place.id)).html).length)
+      .map(({ id }) => id),
+  );
+});
+
+test("only a checked place shows a picture, which is of its position and look as they are now", () => {
+  const shown: string[] = [];
+  for (const place of hospitals) {
+    const { html, links } = open(pageOf(place.id));
+    const file = pictureFor(place);
+    const [picture, ...more] = picturesOn(html);
+    expect(more).toEqual([]);
+    if (!picture) {
+      expect(links).not.toContain("https://openmaptiles.org/");
+      continue;
+    }
+    expect(picture, pageOf(place.id)).toBe(file);
+    shown.push(picture);
+    const [alt] = all(
+      html,
+      new RegExp(`${picture}" width="${LOOK.width}" height="${LOOK.height}" alt="([^"]*)"`, "g"),
+    );
+    expect(alt).toContain(place.name);
+    expect(links).toContain("https://openmaptiles.org/");
+    // The other one is at the foot of every page.
+    expect(links.filter((link) => link.endsWith("openstreetmap.org/copyright"))).toHaveLength(2);
+    expect(statSync(new URL(`pictures/${picture}`, dist)).size).toBeLessThanOrEqual(LOOK.mostBytes);
+    // So that the budget counts it.
+    expect(filesOf(`hospitals/${place.id}/index.html`, dist)).toContain(`pictures/${picture}`);
+  }
+  expect(globSync("*", { cwd: new URL("pictures/", dist) }).sort()).toEqual(shown.sort());
 });
 
 // The files as they are, so that no rule between them and the pages can lose anything unseen.
@@ -74,6 +111,7 @@ const listingsOf = Map.groupBy(listings, ({ place }) => place);
 test("every place has a page that says all we know about it, without a script", () => {
   for (const place of hospitals) {
     const { text, html, links } = open(pageOf(place.id));
+    const way = place.at && directionsTo(place.at);
     const words = [
       place.name,
       kindOf(place),
@@ -95,7 +133,7 @@ test("every place has a page that says all we know about it, without a script", 
     expect(links.filter((link) => link === "/er/")).toHaveLength(2);
     expect(html.includes("TarCare is not an HMO")).toBe(true);
     expect(links.filter((link) => link.includes("google.com/maps/dir"))).toEqual(
-      place.at ? [directionsTo(place.at)] : [],
+      way ? [way, ...picturesOn(html).map(() => way)] : [],
     );
   }
 });

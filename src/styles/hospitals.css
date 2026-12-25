@@ -47,6 +47,32 @@ h3 {
   }
 }
 
+.picture {
+  margin-inline: calc(-1 * var(--inset));
+}
+
+/* The room is here too, because Safari takes it away from a picture that fails. */
+.picture > a {
+  display: block;
+  aspect-ratio: 7 / 4;
+  background: var(--map-land);
+}
+
+.picture > a:focus-visible {
+  outline-offset: -4px;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.picture > .small {
+  padding-inline: var(--inset);
+  font-size: var(--text-credit);
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;

@@ -8,5 +8,8 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+/pictures/*
+  Cache-Control: public, max-age=31536000, immutable
+
 https://dev.tarcare.com/*
   X-Robots-Tag: noindex

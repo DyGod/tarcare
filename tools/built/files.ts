@@ -12,6 +12,7 @@ export function filesOf(page: string, dist: URL): string[] {
     for (const [, name] of imports) if (name) add(`_astro/${name}`);
   };
   const html = readFileSync(new URL(page, dist), "utf8");
-  for (const [, file] of html.matchAll(/(?:href|src)="\/(_astro\/[^"]+)"/g)) if (file) add(file);
+  for (const [, file] of html.matchAll(/(?:href|src)="\/((?:_astro|pictures)\/[^"]+)"/g))
+    if (file) add(file);
   return [...files];
 }

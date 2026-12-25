@@ -1,13 +1,4 @@
-import {
-  Map as LibraryMap,
-  Marker,
-  NavigationControl,
-  setWorkerUrl,
-  type FillLayerSpecification,
-  type FilterSpecification,
-  type LayerSpecification,
-  type StyleSpecification,
-} from "maplibre-gl";
+import { Map as LibraryMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { formatKm, type Point } from "../rules/distance.ts";
 import { kindLabel } from "../rules/nearby.ts";
@@ -21,6 +12,7 @@ import {
   type Mark,
   type View,
 } from "../rules/frame.ts";
+import { mapLayers } from "../rules/map-layers.ts";
 import { firstPins, pinText, withEr, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
 import { GIVE_UP_MS } from "./here.ts";
@@ -55,102 +47,6 @@ const STEPS = new Map([
 const FLOOR_REM = 2.375;
 
 const TILES = "https://tiles.openfreemap.org";
-
-// Our own colours and few words, so that the pins stand out.
-function mapStyle(): StyleSpecification {
-  const tokens = getComputedStyle(document.documentElement);
-  const color = (name: string) => tokens.getPropertyValue(`--${name}`).trim();
-  const layer = (name: string) => ({ source: "osm", "source-layer": name });
-  const ofClass = (classes: string[]): FilterSpecification => [
-    "in",
-    ["get", "class"],
-    ["literal", classes],
-  ];
-  const area = (id: string, from: string, fill: string): FillLayerSpecification => ({
-    id,
-    type: "fill",
-    ...layer(from),
-    paint: { "fill-color": color(fill) },
-  });
-  const road = (
-    id: string,
-    classes: string[],
-    line: string,
-    width: number,
-    minzoom = 0,
-  ): LayerSpecification => ({
-    id,
-    type: "line",
-    ...layer("transportation"),
-    minzoom,
-    filter: ofClass(classes),
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": color(line),
-      "line-width": [
-        "interpolate",
-        ["exponential", 1.5],
-        ["zoom"],
-        9,
-        width / 5,
-        13,
-        width,
-        17,
-        width * 6,
-      ],
-    },
-  });
-  const label = (
-    id: string,
-    classes: string[],
-    size: number,
-    font: string,
-    minzoom = 0,
-  ): LayerSpecification => ({
-    id,
-    type: "symbol",
-    ...layer("place"),
-    minzoom,
-    filter: ofClass(classes),
-    layout: {
-      "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]],
-      "text-font": [font],
-      "text-size": size,
-      "text-max-width": 7,
-    },
-    paint: {
-      "text-color": color("plum"),
-      "text-halo-color": color("white"),
-      "text-halo-width": 2,
-    },
-  });
-  const main = ["motorway", "trunk", "primary"];
-  const middle = ["secondary", "tertiary"];
-  return {
-    version: 8,
-    glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
-    sources: { osm: { type: "vector", url: `${TILES}/planet` } },
-    layers: [
-      { id: "land", type: "background", paint: { "background-color": color("map-land") } },
-      { ...area("green", "landcover", "map-park"), filter: ofClass(["grass", "wood"]) },
-      area("parks", "park", "map-park"),
-      area("water", "water", "map-water"),
-      {
-        id: "rivers",
-        type: "line",
-        ...layer("waterway"),
-        paint: { "line-color": color("map-water"), "line-width": 2 },
-      },
-      road("small", ["minor", "service"], "white", 1.4, 13),
-      road("middle-edge", middle, "map-edge", 4),
-      road("middle", middle, "white", 2.6),
-      road("main-edge", main, "map-edge", 6),
-      road("main", main, "map-road", 4.2),
-      label("areas", ["suburb", "quarter", "neighbourhood"], 13, "Noto Sans Regular", 13),
-      label("towns", ["city", "town"], 15, "Noto Sans Bold"),
-    ],
-  };
-}
 
 // Here and not in prepare(), which can run twice at once when the map is closed and opened again.
 const sheet = new CSSStyleSheet();
@@ -202,9 +98,18 @@ export async function drawMap(
   signal: AbortSignal,
 ): Promise<Drawn> {
   signal.throwIfAborted();
+  const tokens = getComputedStyle(document.documentElement);
   const map = new LibraryMap({
     container: box,
-    style: mapStyle(),
+    style: {
+      version: 8,
+      glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
+      sources: { osm: { type: "vector", url: `${TILES}/planet` } },
+      layers: mapLayers(
+        (name) => tokens.getPropertyValue(`--${name}`).trim(),
+        ["Noto Sans Regular", "Noto Sans Bold"],
+      ),
+    },
     center: at,
     zoom: 12,
     minZoom: FARTHEST,

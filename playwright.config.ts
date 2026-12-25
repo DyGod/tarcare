@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   // The built site and the real API, on a local database.
   webServer: {
-    command: "pnpm build && pnpm db:local && pnpm exec wrangler dev --port 8788",
+    command: "pnpm build:made-up && pnpm db:local && pnpm exec wrangler dev --port 8788",
     url,
     reuseExistingServer: false,
     timeout: 120_000,

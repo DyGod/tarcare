@@ -12,7 +12,8 @@ import { builtFrom, codeIn, markOfPages, tablesWith, whyNot } from "./data.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 
-const built = { ...builtFrom(listings), sample: false };
+const pictures = { madeUp: false, missing: [] };
+const built = { ...builtFrom(listings), sample: false, pictures };
 const same = () => built;
 
 test("the made-up listings are refused before anyone looks at anything else", () => {
@@ -24,6 +25,17 @@ test("the made-up listings are refused before anyone looks at anything else", ()
 test("only the database with the same data will do", () => {
   expect(whyNot(built, same, () => built.mark)).toBeNull();
   expect(whyNot(built, same, () => "other")).toContain("the same data");
+});
+
+test("a checked place without its picture of now, or with a made-up one, is refused", () => {
+  const look = vi.fn(() => built.mark);
+  const why = (change: object) =>
+    whyNot({ ...built, pictures: { ...pictures, ...change } }, same, look);
+  expect(why({ missing: [607, 58] })).toMatch(
+    /2 checked places .*\/hospitals\/607\/.*`pnpm pictures`/,
+  );
+  expect(why({ madeUp: true })).toContain("made-up pictures");
+  expect(look).not.toHaveBeenCalled();
 });
 
 test("pages from before a change to a file, or from other code, are refused", () => {
@@ -68,6 +80,7 @@ test("Git leaves out secrets, whatever site they are for, and everything private
     ".env.dev",
     ".cache/places.sql",
     "admin/data/a.json",
+    "pictures/1.webp",
   ];
   const { stdout } = spawnSync("git", ["check-ignore", "--no-index", ...files], {
     cwd: root,

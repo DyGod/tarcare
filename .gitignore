@@ -12,6 +12,7 @@ test-results/
 *.log
 
 /admin/
+/pictures/
 .venv/
 /.cache/
 __pycache__/
