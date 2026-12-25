@@ -52,8 +52,10 @@ h3 {
   margin-inline: calc(-1 * var(--inset));
 }
 
+/* The room is here too, because Safari takes it away from a picture that fails. */
 .picture > a {
   display: block;
+  aspect-ratio: 7 / 4;
   background: var(--map-land);
 }
 

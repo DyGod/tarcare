@@ -122,7 +122,7 @@ test("the picture of the map leads to directions, and has its credits under it",
   });
 });
 
-test("a slow picture has its room from the start, and one that fails leaves the rest", async ({
+test("a slow picture has its room from the start, and one that fails keeps it", async ({
   page,
 }) => {
   let send = () => {};
@@ -146,8 +146,12 @@ test("a slow picture has its room from the start, and one that fails leaves the 
   expect(await spots()).toEqual(before);
   await page.unroute("**/pictures/*");
   await page.route("**/pictures/*", (route) => route.abort());
-  await page.goto(INFIRMARY);
+  await page.reload();
+  await expect(picture(page)).toHaveJSProperty("complete", true);
   await expect(picture(page)).toHaveJSProperty("naturalWidth", 0);
+  await expect(share(page)).toBeVisible();
+  // Safari makes the picture itself smaller, and what is around it must stay.
+  await expect.poll(async () => (await spots()).at(-1)).toBe(before.at(-1));
   await expect(link(page, "Directions")).toBeVisible();
   await expectSound(page);
 });
