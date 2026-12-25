@@ -66,6 +66,7 @@
     "wrangler": "^4.176.2"
   },
   "dependencies": {
-    "hono": "^5.0.4"
+    "hono": "^5.0.4",
+    "maplibre-gl": "^6.23.1"
   }
 }

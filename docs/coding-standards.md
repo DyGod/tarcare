@@ -34,7 +34,7 @@ One package. No monorepo until there is a second app to share with.
 | `src/rules/`      | Plain functions: distance, nearest ER, matching, wording | Nothing else here                  |
 | `src/pages/`      | One file per address                                     | Components, browser, styles, rules |
 | `src/components/` | Astro components                                         | Styles, rules                      |
-| `src/browser/`    | The TypeScript that runs on the phone                    | Rules                              |
+| `src/browser/`    | The TypeScript that runs on the phone                    | Rules, and the map's styles        |
 | `src/offline/`    | The service worker, which runs outside any page          | Nothing                            |
 | `src/styles/`     | Tokens, base styles                                      | Nothing                            |
 | `worker/`         | The API and its tests                                    | Rules                              |
@@ -77,7 +77,7 @@ The website reaches data through the API, or at build time through one module. A
 
 - Plain TypeScript. No React and no other UI framework.
 - Build elements or set `textContent`. Never pass outside text to `innerHTML`.
-- The list never waits for the map, and the map library loads only when the map is wanted.
+- The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, after the tap.
 - Saved data can be missing or old. The page still works without it.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 

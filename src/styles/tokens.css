@@ -10,6 +10,11 @@
   --road: #fffaf0;
   --sketch: #d9c79b;
   --ghost: #e4deec;
+  --map-land: #fdeecb;
+  --map-water: #74c6ee;
+  --map-park: #a3dc9f;
+  --map-edge: #ecd9ae;
+  --map-road: #ff9d66;
   --rule: #40204f29;
   --veil: #40204f73;
   --lift: 0 2px 4px #40204f24, 0 16px 36px #40204f4d;
