@@ -57,6 +57,17 @@ test("shows the nearest places when none within 50 km lists the HMO", () => {
   expect(places.some(isMatch)).toBe(false);
 });
 
+test("a hospital they came from is not one of the others, and still the nearest ER", () => {
+  const places = [listed(1, 0), listed(2, 0.2), place(3, 0.1)];
+  const others = findNearby(at, places, 1);
+  expect(others.places.map(({ id }) => id)).toEqual([2]);
+  expect(others.er?.id).toBe(1);
+  // It was the only one that lists the HMO, so nothing may look like a match.
+  const none = findNearby(at, [listed(1, 0), place(3, 0.1)], 1);
+  expect(none.places.map(({ id, checked }) => [id, checked])).toEqual([[3, null]]);
+  expect(none.er?.id).toBe(1);
+});
+
 test("does not offer a place across the water to someone outside the area", () => {
   const dumaguete = { lat: 9.307, lon: 123.308 };
   const oslob = { ...place(1, 0), lat: 9.52, lon: 123.43 };

@@ -75,6 +75,17 @@ test("an answer is only for the HMO and the place it was asked for", () => {
   expect(isAnswerTo(toLast("maxicare", "here", at, answer, now), "maxicare", cubao)).toBe(false);
 });
 
+test("an answer without the hospital they came from is only for others near it", () => {
+  const others = { ...cubao, others: true } as const;
+  const last = readLast(saved(toLast("maxicare", others, at, answer, now)));
+  if (!last) throw new Error("Nothing came back.");
+  expect(last.spot).toMatchObject({ name: "Cubao", others: true });
+  expect(isAnswerTo(last, "maxicare", others)).toBe(true);
+  expect(isAnswerTo(last, "maxicare", cubao)).toBe(false);
+  expect(isAnswerTo(last, "maxicare", { typed: "cubao" })).toBe(false);
+  expect(isAnswerTo(good, "maxicare", others)).toBe(false);
+});
+
 test("every answer has the nearest ER of its place", () => {
   expect(isAnswerTo(good, null, cubao)).toBe(true);
   expect(isAnswerTo(toLast(null, cubao, at, answer, now), "maxicare", cubao)).toBe(false);

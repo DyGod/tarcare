@@ -1,0 +1,132 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { expect, test, vi } from "vitest";
+import { listings } from "../../src/data/hospitals.ts";
+import { everyPlace } from "../../src/data/places.ts";
+import { sql } from "../database/listed.ts";
+import { markOf } from "../database/tables.ts";
+import { builtFrom, codeIn, markOfPages, tablesWith, whyNot } from "./data.ts";
+
+const root = new URL("../../", import.meta.url).pathname;
+
+const built = { ...builtFrom(listings), sample: false };
+const same = () => built;
+
+test("the made-up listings are refused before anyone looks at anything else", () => {
+  const look = vi.fn(() => built.mark);
+  expect(whyNot({ ...built, sample: true }, same, look)).toContain("made-up");
+  expect(look).not.toHaveBeenCalled();
+});
+
+test("only the database with the same data will do", () => {
+  expect(whyNot(built, same, () => built.mark)).toBeNull();
+  expect(whyNot(built, same, () => "other")).toContain("the same data");
+});
+
+test("pages from before a change to a file, or from other code, are refused", () => {
+  const now = (change: object) => () => ({ ...built, ...change });
+  expect(whyNot(built, now({ pages: "other" }), () => built.mark)).toContain("changed after");
+  expect(whyNot(built, now({ code: "other" }), () => built.mark)).toContain("other code");
+});
+
+test("other code is another commit, or a change that is not in one", () => {
+  const folder = mkdtempSync(join(tmpdir(), "code-"));
+  const git = (...words: string[]) =>
+    execFileSync("git", ["-c", "user.name=A", "-c", "user.email=a@example.com", ...words], {
+      cwd: folder,
+    });
+  const write = (text: string) => {
+    writeFileSync(join(folder, "astro.config.ts"), text);
+  };
+  const commit = () => git("commit", "--quiet", "--all", "--message", "A");
+  try {
+    git("init", "--quiet");
+    write("1");
+    git("add", ".");
+    commit();
+    const first = codeIn(folder);
+    write("2");
+    const changed = codeIn(folder);
+    write("3");
+    const again = codeIn(folder);
+    commit();
+    expect(new Set([first, changed, again, codeIn(folder)]).size).toBe(4);
+    git("checkout", "--quiet", "HEAD~1");
+    expect(codeIn(folder)).toBe(first);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test("the mark of the pages changes with all they show, also what is not in the database", () => {
+  const places = everyPlace();
+  const change = (number: number, how: object) =>
+    places.map((place) => (place.number === number ? { ...place, ...how } : place));
+  const unmapped = places.find(({ lat }) => lat === null)?.number ?? 0;
+  const likely = places.find(({ position }) => position === "check")?.number ?? 0;
+  const marks = [
+    markOfPages(places, listings),
+    markOfPages(change(1, { street: "ANOTHER STREET" }), listings),
+    markOfPages(change(likely, { position: "sure" }), listings),
+    markOfPages(change(unmapped, { name: "ANOTHER NAME" }), listings),
+    markOfPages(change(unmapped, { phone: "0917 000 0000" }), listings),
+    markOfPages(places, [
+      ...listings,
+      { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
+    ]),
+  ];
+  expect(new Set(marks).size).toBe(marks.length);
+  expect(markOfPages(everyPlace(), listings)).toBe(marks[0]);
+});
+
+test("a database that was filled from the same files has the same mark, until a row changes", () => {
+  const database = new DatabaseSync(":memory:");
+  for (const name of globSync("*.sql", { cwd: `${root}migrations` }).sort())
+    database.exec(readFileSync(`${root}migrations/${name}`, "utf8"));
+  const tables = tablesWith(listings);
+  for (const { name, columns, rows } of tables)
+    for (const row of rows)
+      database.exec(
+        `INSERT INTO ${name} (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")})`,
+      );
+  const read = () =>
+    markOf(
+      tables.map(({ name, columns }) =>
+        database
+          .prepare(`SELECT ${columns.join(", ")} FROM ${name} ORDER BY random()`)
+          .all()
+          .map((row) => Object.values(row) as (string | number | null)[]),
+      ),
+    );
+  expect(read()).toBe(built.mark);
+  database.exec("UPDATE places SET phone_show = NULL, phone_dial = NULL WHERE id = 1");
+  expect(read()).not.toBe(built.mark);
+});
+
+// With real pages it would go on to read the database.
+test.skipIf(!builtFrom(listings).sample)(
+  "wrangler refuses to deploy the sample to dev or live",
+  () => {
+    for (const site of [["--env", "dev"], []]) {
+      const { status, stdout, stderr } = spawnSync(
+        `${root}node_modules/.bin/wrangler`,
+        ["deploy", "--dry-run", ...site],
+        { cwd: root, encoding: "utf8" },
+      );
+      expect(status).toBe(1);
+      expect(stdout + stderr).toContain("Not deployed. These pages have the made-up listings.");
+    }
+  },
+  30_000,
+);
+
+test("wrangler writes its types whatever is built, because nothing goes on the site", () => {
+  const { status, stderr } = spawnSync(process.execPath, ["tools/built/deployable.ts"], {
+    ...{ cwd: root, encoding: "utf8" },
+    env: { ...process.env, WRANGLER_COMMAND: "types" },
+  });
+  expect([status, stderr]).toEqual([0, ""]);
+});

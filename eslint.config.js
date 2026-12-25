@@ -74,10 +74,17 @@ export default defineConfig(
   },
   keepOut(["src/rules/**"], "../*"),
   keepOut(["src/offline/**"], "../*"),
+  keepOut(
+    ["src/data/**"],
+    ...folders("pages", "components", "browser", "styles", "worker", "tools", "e2e"),
+  ),
   keepOut(["src/pages/**"], ...folders("worker", "tools", "e2e")),
-  keepOut(["src/components/**"], ...folders("pages", "browser", "worker", "tools", "e2e")),
-  keepOut(["src/browser/**"], ...folders("pages", "components", "worker", "tools", "e2e")),
-  keepOut(["worker/**"], ...folders("pages", "components", "browser", "styles", "tools", "e2e")),
+  keepOut(["src/components/**"], ...folders("pages", "browser", "data", "worker", "tools", "e2e")),
+  keepOut(["src/browser/**"], ...folders("pages", "components", "data", "worker", "tools", "e2e")),
+  keepOut(
+    ["worker/**"],
+    ...folders("pages", "components", "browser", "data", "styles", "tools", "e2e"),
+  ),
   keepOut(["tools/**"], ...folders("pages", "components", "browser", "styles", "worker", "e2e")),
   keepOut(["e2e/**"], "../*"),
   // These run in a terminal, so printing is how they answer.

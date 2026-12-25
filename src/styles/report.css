@@ -108,8 +108,12 @@
   display: none;
 }
 
+#place-again {
+  margin-top: var(--gap-small);
+}
+
 /* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
-#form-problem:empty {
+:is(#form-problem, #place-problem):empty {
   display: block;
   position: absolute;
 }

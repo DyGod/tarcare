@@ -54,7 +54,7 @@ addEventListener("load", () => {
 });
 
 /** We were reached but could not answer, so the person's signal is not the problem. */
-class ServerFault extends Error {}
+export class ServerFault extends Error {}
 
 class TooMany extends Error {}
 

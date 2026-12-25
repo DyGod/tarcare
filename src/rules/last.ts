@@ -12,7 +12,7 @@ import type { Spot } from "./spots.ts";
 import { words } from "./words.ts";
 
 /** A place someone typed, by name, or "here" for the position of their phone. */
-export type Named = Pick<Spot, "name" | "area"> | "here";
+export type Named = Pick<Spot, "name" | "area" | "others"> | "here";
 
 /** The last answer, kept on the phone for when there is no signal. */
 export interface Last {
@@ -63,7 +63,9 @@ export function toLast(
   return {
     at: now.toISOString(),
     hmo,
-    spot: isHere ? spot : { name: spot.name, area: spot.area },
+    spot: isHere
+      ? spot
+      : { name: spot.name, area: spot.area, ...(spot.others && { others: true }) },
     answer: {
       covered: true,
       places: !hmo ? [] : isHere ? again() : places,
@@ -102,6 +104,8 @@ export function isAnswerTo(last: Last, hmo: string | null, spot: AskedSpot): boo
   // Whatever the HMO, each answer has the nearest ER.
   if (hmo !== null && hmo !== last.hmo) return false;
   if (spot === "here" || last.spot === "here") return spot === last.spot;
+  // The hospital itself is missing from the answer that was for others.
+  if (last.spot.others !== ("others" in spot ? spot.others : undefined)) return false;
   if ("typed" in spot) return words(spot.typed).join() === words(last.spot.name).join();
   return spot.name === last.spot.name && spot.area === last.spot.area;
 }

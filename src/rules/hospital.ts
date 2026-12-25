@@ -1,0 +1,166 @@
+import type { Point } from "./distance.ts";
+import { HMOS, hmoOf } from "./hmos.ts";
+import { asShown, isMapped, type ListedPlace } from "./listed.ts";
+import type { Listing } from "./listings.ts";
+import { readableName } from "./names.ts";
+import { kindLabel, type Place } from "./nearby.ts";
+import { areaOf, partOf, provinceOf } from "./province.ts";
+
+/** Goes by number, so that no correction of the name changes the address. */
+export const pageOf = (place: number) => `/hospitals/${place}/`;
+
+export const directionsTo = ({ lat, lon }: Point) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
+
+/** For a place whose point we do not know. Google may know it, and a search never claims that we do. */
+export const mapSearchFor = ({ name, area }: { name: string; area: string }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${area}`)}`;
+
+/**
+ * Names a hospital to another page of ours. What comes after the # is never sent to a server, and the
+ * page takes it out of its address. See src/browser/linked.ts.
+ */
+export const linkTo = (place: number) => `#hospital-${place}`;
+export const linkedIn = (hash: string) => {
+  const number = /^#hospital-([1-9]\d{0,8})$/.exec(hash)?.[1];
+  return number === undefined ? null : Number(number);
+};
+
+/** What the page of a hospital or an infirmary shows. */
+export interface Hospital extends Omit<Place, keyof Point | "checked"> {
+  street: string | null;
+  /** "Pasig City, Metro Manila" */
+  area: string;
+  province: string;
+  part: ReturnType<typeof partOf>;
+  /** Null when we do not know it. A wrong point would be worse. */
+  at: Point | null;
+  /** Whether that point is right beyond doubt. */
+  isSure: boolean;
+  listings: Listing[];
+}
+
+const ORDER = new Map(HMOS.map(({ id }, i) => [id, i]));
+const orderOf = ({ hmo }: Listing) => ORDER.get(hmo) ?? ORDER.size;
+
+/** `all` may hold the listings of other places too. */
+export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
+  return {
+    ...asShown(place),
+    // PhilHealth has some with two commas after each other.
+    street: place.street && readableName(place.street.replace(/,(\s*,)+/g, ",")),
+    area: areaOf(place),
+    province: provinceOf(place),
+    part: partOf(place),
+    // Development only, as in the database: the live site must leave out what nobody checked.
+    at: isMapped(place, true) ? { lat: place.lat, lon: place.lon } : null,
+    isSure: isMapped(place, false),
+    listings: all
+      .filter((one) => one.place === place.number)
+      .sort((a, b) => orderOf(a) - orderOf(b)),
+  };
+}
+
+const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
+
+/** Follows "From". */
+export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
+  switch (listing.source) {
+    case "website":
+      return "the hospital's website";
+    case "hmo":
+      return `${nameOf(listing)}'s own list`;
+    case "call":
+      return "a call to the hospital";
+    case "report":
+      return "a visitor's report";
+  }
+}
+
+export const kindOf = (place: Pick<Place, "kind" | "level">) =>
+  kindLabel(place) + (place.kind === "hospital" ? " hospital" : "");
+
+export const count = (many: number, one: string, more = `${one}s`) =>
+  `${many.toLocaleString("en-US")} ${many === 1 ? one : more}`;
+
+const listed = (parts: string[]) => new Intl.ListFormat("en-GB").format(parts);
+
+/**
+ * A name for each page that no other page has, as short as it can be. Search engines cut a long title
+ * off. The province is only for towns with one name, and the end of the street for two buildings.
+ */
+export function labelsOf(hospitals: Hospital[]): Map<number, string> {
+  const ways: ((hospital: Hospital) => string)[] = [
+    ({ name, town }) => `${name}, ${town}`,
+    ({ name, area }) => `${name}, ${area}`,
+    ({ name, street, town }) => [name, street?.split(", ").at(-1), town].filter(Boolean).join(", "),
+  ];
+  const labels = new Map<number, string>();
+  for (const way of ways)
+    for (const [label, [one, another]] of Map.groupBy(
+      hospitals.filter(({ id }) => !labels.has(id)),
+      way,
+    ))
+      if (one && !another) labels.set(one.id, label);
+  return labels;
+}
+
+/** "HMOs" comes first, because people search for it and only the start of a long title shows. */
+export function titleOf({ listings, phone, at }: Hospital, label: string): string {
+  if (listings.length) return `HMOs at ${label}`;
+  return `${label}: ${listed([...(phone ? ["phone"] : []), at ? "directions" : "address"])}`;
+}
+
+/** As many as search engines show. */
+const MOST_NAMED = 3;
+
+export function descriptionOf(hospital: Hospital): string {
+  const { name, kind, area, phone, listings } = hospital;
+  if (!listings.length)
+    return `${name} is ${kind === "infirmary" ? "an infirmary" : `a ${kindOf(hospital)}`} in ${area}. We do not know yet which HMOs it takes, so ${phone ? `call and ask: ${phone.show}` : "ask before you go"}.`;
+  const named = listings.slice(0, MOST_NAMED).map(nameOf);
+  const others = listings.length - named.length;
+  return `${name} in ${area} lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. See where each one comes from and the day we checked.`;
+}
+
+/** For search engines. It says only what the page shows, so no map point and no HMO. */
+export function dataOf({ id, name, kind, phone, street, town, province }: Hospital, site: URL) {
+  return {
+    "@context": "https://schema.org",
+    // There is no word for an infirmary, and it is not a hospital.
+    "@type": kind === "hospital" ? "Hospital" : "MedicalOrganization",
+    name,
+    url: new URL(pageOf(id), site).href,
+    ...(phone && { telephone: phone.dial }),
+    address: {
+      "@type": "PostalAddress",
+      ...(street && { streetAddress: street }),
+      addressLocality: town,
+      ...(!province.endsWith("City") && { addressRegion: province }),
+      addressCountry: "PH",
+    },
+  };
+}
+
+/** What someone looking for a hospital in a province should know first. */
+export function aboutProvince(province: string, places: Hospital[]): string {
+  const hospitals = places.filter(({ kind }) => kind === "hospital");
+  const infirmaries = places.length - hospitals.length;
+  // "Ermita, Manila" is a part of a city and not one more town.
+  const towns = new Set(places.map(({ town }) => town.split(", ").at(-1))).size;
+  const where = `in ${province}${towns > 1 ? `, in ${towns} cities and towns` : ""}`;
+  const small = count(infirmaries, "infirmary", "infirmaries");
+  if (!hospitals.length) return `We list ${small} ${where}, and no hospital.`;
+  const some = [count(hospitals.length, "hospital"), ...(infirmaries ? [small] : [])];
+  const highest = Math.max(...hospitals.map(({ level }) => level ?? 0));
+  const best = hospitals.filter(({ level }) => level === highest);
+  const level =
+    hospitals.length === 1
+      ? `${infirmaries ? "The hospital" : "It"} is Level ${highest}.`
+      : best.length === hospitals.length
+        ? `All of the hospitals are Level ${highest}.`
+        : best.length <= MOST_NAMED
+          ? `The highest level is Level ${highest}: ${listed(best.map(({ name, town }) => `${name} in ${town}`))}.`
+          : `${best.length} of the hospitals are Level ${highest}, the highest level here.`;
+  return `We list ${listed(some)} ${where}. ${level}`;
+}

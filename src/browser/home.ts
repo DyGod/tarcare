@@ -9,6 +9,7 @@ import {
   type Last,
   type Named,
 } from "../rules/last.ts";
+import { directionsTo, linkedIn, pageOf } from "../rules/hospital.ts";
 import { formatDay } from "../rules/listings.ts";
 import {
   isMatch,
@@ -22,6 +23,7 @@ import {
 } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
 import { isSpot, type Spot } from "../rules/spots.ts";
+import { CAME_FROM, linkedHospital } from "./linked.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import {
   ask,
@@ -47,7 +49,8 @@ interface Step {
   /** Both sheets open over the start. "last" shows the last results when there is no signal. */
   step: "start" | "hmo" | "spot" | "near" | "last";
   hmo: string | null;
-  spot: Spot | "here" | null;
+  /** A number is the hospital whose page they came from, until we have read where it is. */
+  spot: Spot | "here" | number | null;
   /** They want only the nearest ER, so no HMO is asked for. */
   er: boolean;
   /** Why a place must be typed. */
@@ -72,7 +75,10 @@ function readStep(state: unknown): Step | null {
   // Not "last", because a refresh first finds out if there is still no signal.
   if (step !== "start" && step !== "hmo" && step !== "spot" && step !== "near") return null;
   const hmo = hmoOf(state.hmo)?.id ?? savedHmo();
-  const spot = state.spot === "here" || isSpot(state.spot) ? state.spot : null;
+  const spot =
+    state.spot === "here" || typeof state.spot === "number" || isSpot(state.spot)
+      ? state.spot
+      : null;
   return {
     step,
     hmo,
@@ -171,12 +177,14 @@ function fillForm() {
     return field;
   };
   drawCard(fill("#my-hmo", hmo?.name), hmo);
-  fill("#my-place", now.spot === "here" ? "My location" : now.spot?.name);
+  const { spot } = now;
+  if (typeof spot === "number") fill("#my-place", "The hospital you came from");
+  else fill("#my-place", spot === "here" ? "My location" : spot?.name);
 }
 
 function fillWays(within: ParentNode, place: NearbyPlace) {
   const directions = find("[data-directions]", HTMLAnchorElement, within);
-  directions.href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat}%2C${place.lon}`;
+  directions.href = directionsTo(place);
   directions.ariaLabel = `Directions to ${place.name}`;
   const call = find("[data-call]", HTMLAnchorElement, within);
   const phone = find("[data-phone]", HTMLElement, within);
@@ -196,6 +204,9 @@ function rowFor(place: NearbyPlace, shown: Shown) {
   const { hmo, answer } = shown;
   const row = document.importNode(placeTemplate.content, true);
   find("h3", HTMLElement, row).textContent = place.name;
+  const page = find("[data-page]", HTMLAnchorElement, row);
+  page.href = pageOf(place.id);
+  page.ariaLabel = `Details of ${place.name}`;
   find("[data-er]", HTMLElement, row).hidden = place.id !== answer.er.id;
   find("[data-km]", HTMLElement, row).textContent = kmOf(place.km, shown);
   find("[data-kind]", HTMLElement, row).textContent = kindLabel(place);
@@ -227,6 +238,8 @@ function nearOf(spot: AskedSpot, last: Last | null = null) {
   if (spot === "here") return last ? "where you were" : "you";
   return "typed" in spot ? spot.typed : spot.name;
 }
+/** So that nobody thinks we mean the hospital they came from. */
+const otherThan = (spot: Named) => (spot !== "here" && spot.others ? "other " : "");
 const nameOf = (hmo: Hmo | null, near: string) => `${hmo?.name ?? "Nearest ER"} near ${near}`;
 
 function fillAsked(hmo: Hmo | null, near: string) {
@@ -257,7 +270,7 @@ function fillNotices(shown: Shown, places: NearbyPlace[]) {
 function titleFor({ hmo, spot, last }: Shown, isUnlisted: boolean) {
   const near = nearOf(spot, last);
   if (hmo && isUnlisted)
-    return `No ${hmo.name} hospital confirmed near ${near}${last ? "" : " yet"}`;
+    return `No ${otherThan(spot)}${hmo.name} hospital confirmed near ${near}${last ? "" : " yet"}`;
   // A saved answer may be for something else than what was asked now, so it says what it is for.
   return last ? nameOf(hmo, near) : `Near ${near}`;
 }
@@ -275,7 +288,7 @@ function showAnswer(shown: Shown) {
     fillNotices(shown, []);
     showProblem(
       `Nothing within ${REACH_KM} km`,
-      `We have no hospital on our list near ${nearOf(spot, last)}. The nearest ER is ${kmOf(answer.er.km, shown)} away in a straight line. Some hospitals are still missing from our list.`,
+      `We have no ${otherThan(spot)}hospital on our list near ${nearOf(spot, last)}. The nearest ER is ${kmOf(answer.er.km, shown)} away in a straight line. Some hospitals are still missing from our list.`,
       "elsewhere",
       shown,
     );
@@ -356,10 +369,11 @@ function showFault(fault: unknown, hmo: Hmo | null, spot: AskedSpot) {
 /** Goes up with every new search or step, so a late answer to an old one is dropped. */
 let latest = 0;
 
-async function search(hmo: Hmo | null, spot: Spot | "here") {
+async function search(hmo: Hmo | null, spot: Spot | "here" | number) {
   const mine = ++latest;
   const stale = () => mine !== latest;
   const { chosen } = now;
+  const asked = typeof spot === "number" ? { typed: CAME_FROM } : spot;
   /** Says what is happening, and offers another way when it takes long. */
   const wait = (text: string, slowText: string, canType: boolean) => {
     waitTitle.textContent = text;
@@ -375,11 +389,30 @@ async function search(hmo: Hmo | null, spot: Spot | "here") {
       waitLast.onclick = () => {
         // The answer that may still come is dropped, so that the list does not change under a tap.
         latest += 1;
-        if (last) showLast("Still waiting", last, { hmo, spot });
+        if (last) showLast("Still waiting", last, { hmo, spot: asked });
       };
     }, SLOW_MS);
   };
-  fillAsked(hmo, spot === "here" ? "my location" : spot.name);
+  fillAsked(hmo, asked === "here" ? "my location" : nearOf(asked));
+
+  if (typeof spot === "number") {
+    const slow = wait("Finding the hospital", "Still looking. Your signal may be slow.", true);
+    show("wait");
+    try {
+      const linked = await linkedHospital(spot);
+      if (stale()) return;
+      if (isSpot(linked)) {
+        now.spot = { ...linked, others: true };
+        history.replaceState(now, "");
+        void search(hmo, now.spot);
+      } else typeInstead("We do not know where that hospital is. Type a place instead.");
+    } catch (error) {
+      if (!stale()) showFault(error, hmo, asked);
+    } finally {
+      clearTimeout(slow);
+    }
+    return;
+  }
 
   let at: Point;
   if (spot !== "here") at = { lat: spot.lat, lon: spot.lon };
@@ -417,7 +450,9 @@ async function search(hmo: Hmo | null, spot: Spot | "here") {
   const slow = wait("Finding hospitals", "Still looking. Your signal may be slow.", false);
   if (spot !== "here") show("wait");
   try {
-    const answer = await ask("/api/nearby", { ...at, ...(hmo && { hmo: hmo.id }) }, isNearbyAnswer);
+    const except = spot !== "here" && spot.others ? spot.place : undefined;
+    const wanted = { ...at, except, ...(hmo && { hmo: hmo.id }) };
+    const answer = await ask("/api/nearby", wanted, isNearbyAnswer);
     if (stale()) return;
     offerLast(null);
     if (answer.covered) {
@@ -604,9 +639,16 @@ addEventListener("popstate", ({ state }) => {
 /** A refresh lands on the same step. A new visit may already have both answers. */
 async function start() {
   const step = isNewVisit() ? null : readStep(history.state);
+  const { hash, pathname } = location;
+  // The address loses the hospital it came with, so a copy of it opens the start.
+  if (hash) history.replaceState(history.state, "", pathname);
   go(step ?? {}, "replaceState");
   started();
-  if (!step && now.hmo && (await isLocationAllowed())) {
+  const linked = step ? null : linkedIn(hash);
+  if (linked !== null) {
+    now.spot = linked;
+    goOn("pushState");
+  } else if (!step && now.hmo && (await isLocationAllowed())) {
     // By now the person may have tapped something themselves.
     if (now.step === "start" && !now.spot) go({ step: "near", spot: "here" }, "pushState");
   } else if (savedLast()) {

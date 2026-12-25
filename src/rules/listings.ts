@@ -46,8 +46,8 @@ export function readListings(file: unknown, now = new Date()): Listing[] {
   });
 }
 
-/** "22 Dec", with the year when it is not this one. */
-export function formatDay(day: string, now: Date): string {
+/** "22 Dec", with the year when it is not this one, or always when nobody knows when it is read. */
+export function formatDay(day: string, now: Date | null): string {
   const year = (date: Date) =>
     date.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Asia/Manila" });
   const date = new Date(day);
@@ -55,6 +55,6 @@ export function formatDay(day: string, now: Date): string {
     day: "numeric",
     month: "short",
     timeZone: "Asia/Manila",
-    ...(year(date) === year(now) ? {} : { year: "numeric" }),
+    ...(now && year(date) === year(now) ? {} : { year: "numeric" }),
   });
 }

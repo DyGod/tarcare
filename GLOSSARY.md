@@ -14,6 +14,10 @@ A place that PhilHealth lists as Level 1, 2 or 3.
 **Infirmary**:
 A small place that PhilHealth lists as an infirmary or dispensary. It always shows its own label and is never the nearest ER.
 
+**Province**:
+What a place is listed under. A city that is in no province counts as one, and so does Metro Manila.
+_Avoid_: Region
+
 **HMO**:
 A company that pays for a member's care at hospitals it has an agreement with.
 _Avoid_: Insurance, health card

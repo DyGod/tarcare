@@ -658,6 +658,8 @@ test("the chosen row stays in view when the phone is turned", async ({ page }) =
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect(rows(page).nth(8).getByRole("heading")).toBeInViewport({ ratio: 1 });
+    for (const name of [/^Directions to /, /^Call /, /^Details of /])
+      await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
     await expect.poll(() => isOnTop(page, /^9( Infirmary)?\. /)).toBe(true);
   }
 });

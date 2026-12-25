@@ -1,3 +1,4 @@
+import { pageOf } from "../src/rules/hospital.ts";
 import { isObject } from "../src/rules/nearby.ts";
 import {
   manilaDay,
@@ -69,8 +70,10 @@ export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer>
   const read = readReport(body, manilaDay(new Date()));
   if ("problems" in read) return [read, 400];
   const { place, hmo, accepted, day, how, link } = read.report;
-  const known = await env.DB.prepare("SELECT 1 FROM places WHERE id = ?").bind(place).first();
-  if (!known) return [{ problems: { place: NOT_OUR_PLACE } }, 400];
+  // Every place we list has a page, also one that is not on the map yet. The database has only those
+  // on the map. The name of the site does not matter here.
+  const page = new Request(`https://tarcare.com${pageOf(place)}`, { method: "HEAD" });
+  if (!(await env.ASSETS.fetch(page)).ok) return [{ problems: { place: NOT_OUR_PLACE } }, 400];
   if (!(await passesTurnstile(env.TURNSTILE_SECRET, body["cf-turnstile-response"]))) return REFUSED;
   await env.DB.prepare(KEEP).bind(place, hmo, Number(accepted), day, how, link).run();
   return [{ sent: true }, 200];

@@ -1,0 +1,133 @@
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 var(--gap-small) var(--gap-small);
+}
+
+.crumbs li + li::before {
+  content: "/" / "";
+  padding-inline: var(--gap-small);
+}
+
+h3 {
+  font-size: var(--text-action);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  font-weight: 800;
+}
+
+/* The words stay on one line, so on a phone it has the row for itself. */
+.ways > .long {
+  flex-basis: min(14rem, 100%);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap-big);
+}
+
+.hospital {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-content: start;
+}
+
+.hmos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  column-gap: var(--gap-big);
+}
+
+.hmos span {
+  display: inline-block;
+}
+
+.hmos li {
+  padding-block: var(--gap-small);
+  border-top: 1px solid var(--rule);
+}
+
+/* One hospital after another reads best down, not across. */
+.towns {
+  columns: 17rem;
+  column-gap: 2rem;
+}
+
+.towns section + section {
+  margin-top: var(--gap-big);
+}
+
+.towns h2 {
+  font-size: var(--text-brand);
+  scroll-margin-top: var(--gap);
+  break-after: avoid;
+}
+
+.towns li {
+  padding-block: var(--gap-small);
+  border-top: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+.towns h2 + ul li:first-child {
+  border-top: 0;
+}
+
+.towns a {
+  font-weight: 700;
+}
+
+.towns p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap);
+}
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap);
+}
+
+.nearest {
+  max-width: 24rem;
+}
+
+.provinces {
+  margin-top: var(--gap-small);
+  columns: 13rem;
+  column-gap: 2rem;
+}
+
+.provinces li {
+  break-inside: avoid;
+}
+
+@media (width >= 48rem) {
+  .hospital {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .hospital .crumbs {
+    grid-column: 1 / -1;
+  }
+
+  .hospital > .card:first-of-type {
+    position: sticky;
+    top: var(--gap);
+  }
+}
+
+/* The longest word in a name must fit on a line. */
+@container (width < 12rem) {
+  .card :is(h1, h2) {
+    font-size: var(--text-action);
+  }
+}

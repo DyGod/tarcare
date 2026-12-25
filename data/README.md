@@ -6,6 +6,17 @@
 - Coordinates come from OpenStreetMap, extracted on 22 December 2026. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - The file is shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
+`number` is ours, and it is in the address of the page. It began as the one in PhilHealth's list, which counts anew each time. `pnpm places` keeps the number that a place already has, and gives a new place a number that was never used.
+
+`place-numbers.json` is written by hand. When a place is no longer in PhilHealth's list as it was, `pnpm places` names it, writes nothing, and stops until this file says what became of its number:
+
+```json
+{ "number": 12, "listed": "OLD NAME", "now": "NEW NAME | STREET | TOWN | PROVINCE" }
+```
+
+- `now` is the same place under its new name, copied from what `pnpm places` printed after "New:". The page and the listings then go on with it.
+- `"now": null` says that the place is gone. Never delete such a line, or its number could be used again and an old link would show another hospital.
+
 `position` says how far to trust the coordinates:
 
 | Value     | Meaning                                                                                                    |
@@ -17,7 +28,7 @@
 
 `place-edits.json` holds what a person changed, laid over `places.json` by [`src/rules/listed.ts`](../src/rules/listed.ts). `pnpm places` never writes it, so making `places.json` again loses no edit. It is under the same licence.
 
-- An edit has the number and the listed name of the place, and only the fields that changed. If PhilHealth gives the number to another place, everything stops until someone looks.
+- An edit has the number and the listed name of the place, and only the fields that changed. If the number and the name are no longer together in `places.json`, everything stops until someone looks.
 - `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap and not from Google Maps, which does not allow it.
 - The first edits came from a search of the map extract on 23 December 2026. A pin found that way stays `check` until a person looks, and a pin on the wrong place is taken away. The admin counts what is left to do.
 
@@ -33,4 +44,4 @@
 - The pairs were drawn at random among places around Pasig, Metro Manila, Cebu City, Davao City and Baguio. The real data was not looked at. A pair can still be true by chance.
 - Every source is `https://example.com/made-up`. No place around Baguio lists ValuCare, so that the page for "none near" can be tested.
 - `place` is the `number` in `places.json`, and `hmo` is an id in [`src/rules/hmos.ts`](../src/rules/hmos.ts). [`src/rules/listings.ts`](../src/rules/listings.ts) says what else a listing has. The real file has the same shape.
-- `pnpm db:local` loads this file. `pnpm db:dev` loads the real one from `admin/`, and stops when it is not there.
+- `pnpm db:local` and `pnpm build` use this file. `pnpm db:dev` and `pnpm build:real` use the real one from `admin/`, and stop when it is not there. A build with this file cannot be deployed.

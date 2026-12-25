@@ -10,6 +10,8 @@ export interface Spot extends Point {
   kind: "hospital" | "place";
   /** Its number in data/places.json, when it is one of our places. */
   place?: number | null;
+  /** They came from the page of this hospital, so they want others and not this one again. */
+  others?: true;
 }
 export interface SpotsAnswer {
   spots: Spot[];

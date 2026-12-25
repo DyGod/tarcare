@@ -45,7 +45,8 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
               <span><small>Hospital</small> <b>Choose</b> <small data-area></small></span>
               <Icon name="next" size={24} /><Icon name="change" size={24} />
             </button>
-            <p class="problem" id="place-problem"></p>
+            <p class="problem" id="place-problem" role="status"></p>
+            <button type="button" class="act" id="place-again" hidden>Try again</button>
           </div>
           <div>
             <label for="report-hmo">HMO</label>

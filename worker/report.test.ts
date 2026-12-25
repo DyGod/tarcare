@@ -13,7 +13,6 @@ let database: DatabaseSync;
 const d1 = () => ({
   prepare: (text: string) => ({
     bind: (...values: SQLInputValue[]) => ({
-      first: () => Promise.resolve(database.prepare(text).get(...values) ?? null),
       run: () => Promise.resolve(database.prepare(text).run(...values)),
     }),
   }),
@@ -24,13 +23,17 @@ beforeEach(() => {
   database = new DatabaseSync(":memory:");
   for (const name of globSync("*.sql", { cwd: migrations }).sort())
     database.exec(readFileSync(`${migrations}/${name}`, "utf8"));
-  database.exec("INSERT INTO places VALUES (12, 'A', 'hospital', 1, 'B', NULL, NULL, 14.5, 121)");
 });
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 const allow = { limit: () => Promise.resolve({ success: true }) };
+/** The built site, where only one place has a page. */
+const ASSETS = {
+  fetch: ({ url }: Request) =>
+    Promise.resolve(new Response(null, { status: url.endsWith("/hospitals/12/") ? 200 : 404 })),
+};
 const today = manilaDay(new Date());
 const good = {
   place: 12,
@@ -44,7 +47,7 @@ const good = {
 };
 
 function send(body: unknown, change: object = {}, headers: Record<string, string> = {}) {
-  const env: object = { DB: d1(), LOOKS: allow, REPORTS: allow, ...change };
+  const env: object = { DB: d1(), ASSETS, LOOKS: allow, REPORTS: allow, ...change };
   return app.request(
     "/api/report",
     {

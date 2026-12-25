@@ -1,5 +1,8 @@
 import { isCovered } from "./area.ts";
-import { isObject, isPoint } from "./nearby.ts";
+import type { Point } from "./distance.ts";
+import { readableName } from "./names.ts";
+import { isObject, isPoint, type Place } from "./nearby.ts";
+import { phoneOf } from "./phone.ts";
 
 /** A place as data/places.json has it. */
 export interface ListedPlace {
@@ -18,6 +21,28 @@ export interface ListedPlace {
   osm: string | null;
   osmName: string | null;
   position: "sure" | "check" | "missing" | "no town";
+}
+
+export type MappedPlace = ListedPlace & Point;
+
+/**
+ * The places we can put on the map. A wrong pin could send someone the wrong way, so the likely
+ * positions that nobody has checked are added only when asked. Development only.
+ */
+export const isMapped = (place: ListedPlace, unchecked: boolean): place is MappedPlace =>
+  place.position === "sure" || (unchecked && place.position === "check");
+
+/** A place in our own words, the same in the database and on its page. */
+export function asShown(place: ListedPlace): Omit<Place, keyof Point | "checked"> {
+  const { number, name, kind, level, town, phone, region } = place;
+  return {
+    id: number,
+    name: readableName(name),
+    kind,
+    level,
+    town: readableName(town),
+    phone: phoneOf(phone ?? "", region.startsWith("NATIONAL")),
+  };
 }
 
 /** Where a pin came from. The file is public, so it never names a person. */
@@ -43,7 +68,7 @@ type Pin =
 /** What a person changed about a place. Only the fields that are here are changed. */
 export interface PlaceEdit {
   number: number;
-  /** The name in places.json when it was edited. PhilHealth may give the number to another place. */
+  /** The name in places.json when it was edited. A new list may have another one at this number. */
   listed: string;
   name?: string;
   /** Null is an infirmary. */
@@ -118,7 +143,7 @@ function at(pin: Pin) {
   return { position, lat, lon, osm, osmName };
 }
 
-/** Stops when PhilHealth gave a number to another place, or what we keep would move to that one. */
+/** Stops when a number has another name now, or what we keep could move to another place. */
 export function checkNumbers(
   places: Pick<ListedPlace, "number" | "name">[],
   kept: Pick<PlaceEdit, "number" | "listed">[],
