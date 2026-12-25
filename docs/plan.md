@@ -59,12 +59,10 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 13  | Send the page of a hospital, with Directions on top                                    | Done  |
 | 14  | See on a picture of the map where a hospital is                                        | Done  |
 | 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
-| 16  | Find which hospitals in one town list an HMO, on one page                              | Owner |
+| 16  | Find which hospitals in one town list an HMO, on one page                              | Done  |
 | 17  | Read the page for the nearest ER in Filipino                                           |       |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person |       |
 | 19  | Use the site at its own address                                                        | Owner |
-
-Step 16 is built, and no town has its page yet. Once the owner confirms the list of towns, [one command](#town-pages) adds them.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
