@@ -668,6 +668,18 @@ test("Nearest ER now goes to /er/ without loading a page, and Back leads home", 
   await isEr();
 });
 
+test("Back from a new visit to /er/ leads to the ER that was found before", async ({ page }) => {
+  await countLocating(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await expect(names(page)).toHaveText([PASIG_ER]);
+  await page.locator("footer").getByRole("link", { name: "Nearest ER" }).click();
+  await expect(erTitle(page)).toBeVisible();
+  await page.goBack();
+  await expect(names(page)).toHaveText([PASIG_ER]);
+  await expect(page).toHaveURL("/er/#near=here");
+});
+
 test("an ER on the map keeps its path through Back and refresh", async ({ page }) => {
   await allowLocation(page, PASIG);
   await page.goto("/");

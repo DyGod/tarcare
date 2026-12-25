@@ -821,7 +821,9 @@ onClick("#where-locate", () => {
   choosePlace("here");
 });
 
-addEventListener("popstate", ({ state }) => {
+addEventListener("popstate", () => {
+  // Back to an earlier visit of the same path, Safari leaves it out of the event.
+  const state: unknown = history.state;
   if (onBack) {
     onBack();
     onBack = null;
