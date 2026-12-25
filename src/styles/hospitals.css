@@ -142,14 +142,6 @@ h3 {
   }
 }
 
-/* On a lower screen the end of the card would stay out of view. */
-@media (width >= 48rem) and (height >= 45rem) {
-  .hospital > .card:first-of-type {
-    position: sticky;
-    top: var(--gap);
-  }
-}
-
 /* The longest word in a name, or on a button, must fit on a line. */
 @container (width < 12rem) {
   .card :is(h1, h2),
