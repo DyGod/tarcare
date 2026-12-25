@@ -179,8 +179,8 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 1. The owner changes which outside addresses [coding-standards.md](coding-standards.md) and [scorecard.md](scorecard.md) allow, and adds Turnstile to the terms page.
 2. The owner makes a widget for the site in Cloudflare, which gives a site key and a secret.
-3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
-4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env dev`. With the secret and no site key, every report is refused.
+3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:live`, or `deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
+4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env=`, or `--env dev`. With the secret and no site key, every report is refused.
 
 ## Addresses
 
@@ -216,7 +216,7 @@ Cloudflare Turnstile checks that a person sent a report. It is built and tested,
 
 To switch it off for everyone:
 
-1. Deploy with `OFFLINE=off pnpm deploy:dev`. Then `/sw.js` is `src/offline/off.ts`, which deletes the saved files and removes itself the next time someone opens the site with a signal.
+1. Deploy each site with it: `OFFLINE=off pnpm deploy:live`, and the same with `deploy:dev`. Then `/sw.js` is `src/offline/off.ts`, which deletes the saved files and removes itself the next time someone opens the site with a signal.
 2. Every later deploy needs `OFFLINE=off` too, or it is on again.
 
 Never remove `/sw.js` from the site. Phones that have it would then keep the old one.
