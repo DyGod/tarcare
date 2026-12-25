@@ -8,23 +8,32 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm knip && pnpm test && pnpm build && pnpm budget",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm lint:css && pnpm copies && pnpm knip && pnpm build:made-up && pnpm test && pnpm budget",
     "format": "prettier --write .",
     "format:check": "prettier --check --log-level warn .",
-    "typecheck": "wrangler types && tsc && astro check --tsconfig src/tsconfig.json --minimumFailingSeverity hint && tsc -p worker",
+    "typecheck": "wrangler types && tsc && astro check --tsconfig src/tsconfig.json --minimumFailingSeverity hint && tsc -p src/offline && tsc -p worker",
     "lint": "eslint --max-warnings 0 .",
+    "copies": "jscpd",
     "knip": "knip --no-progress",
     "test": "vitest run",
     "places": "node tools/places/build.ts",
+    "spots": "node tools/places/spots.ts",
+    "pictures": "node tools/pictures/draw.ts",
+    "looks": "node tools/looks/draw.ts",
+    "town": "FOR_SITE=${FOR_SITE:-dev} node tools/towns/add.ts",
     "prepare": "husky",
     "dev": "pnpm build && pnpm db:local && wrangler dev",
     "build": "astro build",
+    "build:made-up": "node tools/pictures/made-up.ts .cache/made-up-pictures && node tools/towns/made-up.ts .cache/made-up-towns.json && PICTURES=.cache/made-up-pictures TOWNS=.cache/made-up-towns.json astro build",
+    "build:real": "FOR_SITE=${FOR_SITE:-dev} PICTURES=pictures sh -c 'astro build && vitest run tools/built/pages.test.ts && pnpm budget'",
     "lint:css": "stylelint --max-warnings 0 \"src/**/*.css\"",
-    "budget": "node tools/budget/first-load.ts",
+    "budget": "node tools/built/first-load.ts",
     "e2e": "playwright test",
-    "deploy:dev": "pnpm check && pnpm db:dev && wrangler deploy --env dev",
-    "db:dev": "mkdir -p .cache && node tools/database/seed.ts --unchecked > .cache/places.sql && wrangler d1 migrations apply DB --remote --env dev && wrangler d1 execute DB --remote --env dev --yes --file .cache/places.sql",
-    "db:local": "mkdir -p .cache && node tools/database/seed.ts --unchecked > .cache/places.sql && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file .cache/places.sql"
+    "deploy:dev": "pnpm check && pnpm pictures && FOR_SITE=dev pnpm build:real && pnpm db:dev && wrangler deploy --env dev",
+    "deploy:live": "pnpm check && pnpm pictures && pnpm --dir admin listings:live && FOR_SITE=live pnpm build:real && pnpm db:live && wrangler deploy --env=",
+    "db:dev": "FOR_SITE=dev node tools/database/fill.ts",
+    "db:live": "FOR_SITE=live node tools/database/fill.ts",
+    "db:local": "FOR_SITE=local node tools/database/fill.ts"
   },
   "lint-staged": {
     "*.{ts,js}": [
@@ -38,6 +47,27 @@
       "prettier --write"
     ]
   },
+  "knip": {
+    "entry": [
+      "src/offline/{on,off}.ts"
+    ]
+  },
+  "jscpd": {
+    "path": [
+      "src",
+      "worker",
+      "tools",
+      "e2e"
+    ],
+    "minLines": 8,
+    "minTokens": 70,
+    "maxLines": 5000,
+    "reporters": [
+      "silent"
+    ],
+    "exitCode": 1,
+    "noTips": true
+  },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
@@ -50,6 +80,7 @@
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "husky": "^9.1.7",
+    "jscpd": "4.3.0",
     "knip": "^6.57.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
@@ -60,7 +91,7 @@
     "wrangler": "^4.176.2"
   },
   "dependencies": {
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
-    "hono": "^5.0.4"
+    "hono": "^5.0.4",
+    "maplibre-gl": "^6.23.1"
   }
 }

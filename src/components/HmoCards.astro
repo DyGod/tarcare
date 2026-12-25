@@ -1,0 +1,41 @@
+---
+import { HMOS } from "../rules/hmos.ts";
+
+// The HMOs' own colours, on cards we drew. These are not their logos.
+const LOOKS: Record<string, { letters: string; main: string; second: string; ink?: string }> = {
+  maxicare: { letters: "Mx", main: "#0c4fc0", second: "#7db8ff" },
+  intellicare: { letters: "In", main: "#4f9430", second: "#55595c" },
+  medicard: { letters: "MC", main: "#3a489c", second: "#b65cc0" },
+  philcare: { letters: "Ph", main: "#14209c", second: "#2c9a20" },
+  icare: { letters: "iC", main: "#f56a00", second: "#12b5c9" },
+  valucare: { letters: "VC", main: "#e2301a", second: "#ffb02e" },
+  cocolife: { letters: "Co", main: "#0060b4", second: "#43a848" },
+  etiqa: { letters: "Eq", main: "#ffc20e", second: "#1a1a1a", ink: "#1a1a1a" },
+};
+const cards = HMOS.filter(({ main }) => main).map(({ id }) => {
+  const look = LOOKS[id];
+  if (!look) throw new Error(`${id} has no card. Draw one in HmoCards.astro.`);
+  return { id, ink: "#fff", ...look };
+});
+---
+
+{/* Drawn once here, then shown with `use`. The last one is for every HMO without its own. */}
+<svg class="unseen" aria-hidden="true">
+  {
+    cards.map(({ id, letters, main, second, ink }) => (
+      <symbol id={`card-${id}`} viewBox="0 0 46 30">
+        <rect width="46" height="30" rx="5" fill={main} />
+        <path fill={second} d="M0 22c14-5 30 5 46-2v5a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5Z" />
+        <text x="14" y="17" font-size="14.5" font-weight="800" text-anchor="middle" fill={ink}>
+          {letters}
+        </text>
+        <rect x="32" y="6" width="8" height="6" rx="1.5" fill={ink} opacity=".75" />
+      </symbol>
+    ))
+  }
+  <symbol id="card-other" viewBox="0 2 34 30">
+    <rect class="f" x="6" y="9.5" width="25" height="18" rx="3.5"></rect>
+    <rect class="l" x="3" y="6.5" width="25" height="18" rx="3.5"></rect>
+    <path class="l" d="M3 12h25M8 19h6M18.5 19h4.5"></path>
+  </symbol>
+</svg>

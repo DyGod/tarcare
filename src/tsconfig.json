@@ -7,5 +7,6 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["astro/client"]
   },
-  "include": ["."]
+  "include": ["."],
+  "exclude": ["offline"]
 }

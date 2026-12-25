@@ -1,19 +1,22 @@
-h2 {
-  font-size: var(--text-title);
-  letter-spacing: -0.02em;
-}
-
 main {
-  align-self: end;
+  display: flex;
+  flex-direction: column;
 }
 
-main:has(#results:not([hidden])) {
-  align-self: start;
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+header .tap {
+  padding: var(--gap-small);
 }
 
 .perch {
   width: min(12rem, 100%);
-  margin: 0 auto -2px;
+  margin: auto auto -2px;
 }
 
 .perch svg {
@@ -21,30 +24,265 @@ main:has(#results:not([hidden])) {
   height: auto;
 }
 
-.card .small,
-.list > .small {
-  color: var(--soft);
+@media (max-height: 45rem) {
+  .perch {
+    width: min(9rem, 100%);
+  }
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
+.look {
+  transition: transform 0.25s;
+}
+
+main:has(#my-hmo.filled) .look {
+  transform: translate(-2px, 3px);
+}
+
+main:has(#my-hmo.filled):has(#my-place.filled) .look {
+  transform: translate(2px, 5px);
+}
+
+/* The title goes above the tarsier, who sits on the form. */
+#start {
+  display: contents;
+}
+
+.intro {
+  display: grid;
   gap: var(--gap-small);
-  min-height: 3rem;
+  margin-bottom: var(--gap-big);
+  padding: 0 var(--gap-small);
+  background: var(--land);
+  /* The drawing behind fades out around the words. */
+  box-shadow: 0 0 1rem 0.75rem var(--land);
+  order: -1;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.form > * {
+  box-shadow: var(--lift);
+}
+
+.form .act {
+  min-height: 3.75rem;
+}
+
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-small);
+  margin-top: var(--gap-small);
+}
+
+.cities a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--inset-act);
+  border: 2px solid var(--rule);
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.about {
+  margin-top: var(--gap);
+}
+
+.hmo-card {
+  width: min(2.5rem, 12vw);
+  height: 2.375rem;
+}
+
+/* What was asked, the nearest ER and other notices. */
+.side {
+  /* Its parts are parts of the page, so that the first can stay while all the rest goes by. */
+  display: contents;
+}
+
+.side > * {
   margin-bottom: var(--gap-small);
-  padding: 0 var(--gap-big) 0 var(--gap);
+}
+
+.stay {
+  display: grid;
+  gap: var(--gap-small);
+}
+
+/* They stay on screen, but never take more than half of it. */
+@media (height >= 30rem) {
+  @container (width >= 16rem) {
+    .stay {
+      position: sticky;
+      z-index: 3;
+      top: 0;
+      margin: calc(-1 * var(--gap-small)) calc(-1 * var(--gap)) 0;
+      padding: var(--gap-small) var(--gap);
+      background: var(--land);
+    }
+  }
+}
+
+/* What the keyboard or a tap scrolls to must not end up behind them. */
+.side > :not(.stay),
+.side > :not(.stay) *,
+.list *,
+footer * {
+  scroll-margin-top: calc(var(--stay, 0px) + var(--gap-small));
+}
+
+.asked {
+  display: flex;
+  align-items: center;
+  gap: var(--inset-act);
+  min-height: 3.25rem;
+  padding: var(--gap-small) var(--inset);
   border-radius: var(--round-small);
   background: var(--white);
   box-shadow: var(--lift);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.asked > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.asked b {
   font-weight: 800;
 }
 
-.risk {
-  margin-bottom: var(--gap-small);
-  padding: var(--gap) var(--gap-big);
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
+  padding: var(--gap) var(--inset);
   border-radius: var(--round-small);
+  background: var(--white);
+}
+
+.side .notice {
+  box-shadow: var(--lift);
+}
+
+.notice > .ways {
+  grid-column: 1 / -1;
+}
+
+.saved {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--gap);
+  background: var(--plum);
+  color: var(--white);
+}
+
+.saved strong {
+  font-weight: 800;
+}
+
+/* The button stands beside the first of the two texts. */
+#saved-text {
+  display: contents;
+}
+
+#saved-at {
+  display: block;
+}
+
+#saved-other {
+  grid-area: 2 / 1 / auto / -1;
+  margin-top: var(--gap-small);
+}
+
+.saved .act {
+  grid-area: 1 / 2;
+  width: auto;
+  border: 0;
+  color: var(--plum);
+}
+
+#offer {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+#offer .act {
+  grid-area: auto;
+  width: 100%;
+}
+
+#linked {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+#linked > p {
+  flex: 1 1 7.5rem;
+}
+
+#linked > .act {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 2.75rem;
+}
+
+.saved .tap {
+  grid-row: 3;
+  justify-self: start;
+}
+
+.saved :focus-visible {
+  outline-color: var(--white);
+}
+
+.risk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-small);
+  padding: var(--gap-small) var(--inset-act);
   background: var(--red);
   color: var(--white);
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+
+.small-ways {
+  display: flex;
+  gap: var(--gap-small);
+}
+
+.small-ways .act {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 0.75rem;
+}
+
+/* As the first of the list, the nearest ER has its buttons right below. On the map no row has any. */
+main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
+.with-map:not(.map-failed) .in-list {
+  display: none;
+}
+
+/* The buttons go under the text when a line would have no room for a word. */
+#risk-text {
+  flex: 1 1 7.5rem;
 }
 
 .risk strong {
@@ -52,17 +290,104 @@ main:has(#results:not([hidden])) {
   font-weight: 800;
 }
 
-.list h2,
-.list > .small {
+.risk > .icon {
+  border: 2px solid var(--white);
+  border-radius: 0.5rem;
+}
+
+[data-phone] {
+  white-space: nowrap;
+}
+
+/* A small screen has no room for the number of the nearest ER, and is most often a phone, which can
+   call it. */
+@media (width < 48rem) {
+  .risk [data-phone] {
+    display: none;
+  }
+}
+
+[data-checked]:not(:empty),
+[data-phone]:not(:empty),
+[data-page] {
+  margin-right: var(--gap-small);
+}
+
+.risk .act {
+  border-color: var(--white);
+  background: none;
+  color: var(--white);
+}
+
+.risk .act.solid {
+  background: var(--white);
+  color: var(--red);
+}
+
+.risk .act:focus-visible {
+  outline-color: var(--white);
+}
+
+.risk .act .f,
+.er li .act .f {
+  fill: none;
+}
+
+.list {
+  container-type: inline-size;
+}
+
+.inside > .title:not(.unseen),
+.inside > .small {
   padding: var(--gap-big) var(--inset);
 }
 
+.inside > .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.title > :first-child {
+  flex: 1 1 14rem;
+}
+
+.to-map {
+  display: flex;
+  flex: 0 1 21rem;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.to-map .act {
+  flex: none;
+  width: auto;
+}
+
+.inside > .to-map {
+  padding: var(--gap) var(--inset);
+  border-top: 1px solid var(--rule);
+}
+
+#results-note {
+  margin-top: 0.25rem;
+}
+
 #places li {
+  display: grid;
+  gap: var(--gap);
   padding: var(--gap) var(--inset) var(--gap-big);
   border-top: 1px solid var(--rule);
 }
 
-#places + .small {
+.er #places li {
+  border-top: 0;
+}
+
+.inside > .notice,
+.inside > .small {
   border-top: 1px solid var(--rule);
 }
 
@@ -73,9 +398,13 @@ h3 {
 .meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 var(--gap);
-  margin: 0.25rem 0 var(--gap);
+  margin-top: 0.25rem;
   color: var(--soft);
+  text-wrap: wrap;
+  /* With large text, the longest name of a town does not fit beside the number of its row. */
+  overflow-wrap: anywhere;
 }
 
 .meta > span {
@@ -84,14 +413,269 @@ h3 {
   gap: 0.25rem;
 }
 
-.ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-small);
+.er-mark {
+  color: var(--red);
+  font-weight: 800;
 }
 
-.ways .act {
-  flex: 1 1 min(8rem, 100%);
+.more {
+  display: inline-block;
+}
+
+.meta small {
+  flex-basis: 100%;
+  font-size: var(--text-small);
+}
+
+/* With room, the buttons stand beside the name, so that more hospitals fit. */
+@container (width >= 36rem) {
+  #places li {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: center;
+    padding-block: var(--gap);
+  }
+
+  .notice {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .notice > .ways {
+    grid-column: 3;
+    width: 18rem;
+  }
+
+  .ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* No room for a button beside the text. */
+@container (width < 16rem) {
+  .to-map {
+    flex-wrap: wrap;
+  }
+
+  .saved {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-small);
+  }
+
+  .saved .act,
+  .saved .tap,
+  #saved-other {
+    grid-area: auto;
+    margin: 0;
+  }
+}
+
+/* Large text on a small screen gets the whole width, under the signs. */
+@container (width < 12rem) {
+  .notice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* "Nearest ER now" comes up as high as it can. */
+  .perch,
+  .notice > .icon {
+    display: none;
+  }
+
+  .intro {
+    display: contents;
+  }
+
+  .intro h2 {
+    margin-bottom: var(--gap-small);
+    background: var(--land);
+    order: -1;
+  }
+
+  .intro p {
+    margin-top: var(--gap);
+    order: 1;
+  }
+
+  .about {
+    order: 2;
+  }
+
+  .form {
+    gap: var(--gap-small);
+  }
+
+  .asked {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .asked > :nth-child(2) {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  /* The longest word in an HMO's name must fit on a line. */
+  main h2 {
+    font-size: var(--text-action);
+  }
+}
+
+@media (width >= 48rem) {
+  main > .card {
+    width: min(30rem, 100%);
+    margin: 0 auto;
+  }
+
+  main:not(.no-match) > .side:not([hidden]) + .perch {
+    margin-top: 8vh;
+  }
+
+  .intro h2 {
+    font-size: var(--text-big);
+    line-height: 1.05;
+  }
+
+  .intro p {
+    font-size: var(--text-brand);
+  }
+}
+
+@media (width >= 48rem), (width >= 36rem) and (height <= 30rem) {
+  main:has(#start:not([hidden])) {
+    display: grid;
+    grid-template: 1fr auto 1fr / minmax(0, 1fr) minmax(0, 25rem);
+    column-gap: 3rem;
+  }
+
+  .intro {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    margin: 0;
+    box-shadow: 0 0 3rem 3rem var(--land);
+  }
+
+  /* The title then stands beside the tarsier, and this beside the form. */
+  .intro:has(~ .about) {
+    grid-row-end: 2;
+    align-self: end;
+    box-shadow: 0 0 1rem 0.75rem var(--land);
+  }
+
+  main > #start > .about {
+    grid-area: 2 / 1 / -1 / 2;
+    align-self: start;
+    width: auto;
+    margin: var(--gap-big) 0 0;
+  }
+}
+
+/* A phone on its side is wide too, and has no height to spare. */
+@media (height <= 30rem) {
+  .perch {
+    display: none;
+  }
+
+  main:has(#start:not([hidden])) {
+    grid-template-rows: auto;
+  }
+
+  #start:has(.about) > :is(.unstarted, noscript) {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  /* The ways out of a slow search then need no scrolling. */
+  #wait:has(.act:not([hidden])) {
+    display: flex;
+    flex-wrap: wrap;
+
+    .ghosts {
+      display: none;
+    }
+
+    h2 {
+      flex-basis: 100%;
+    }
+
+    .act {
+      flex: 1 1 9rem;
+    }
+  }
+}
+
+@media (width >= 64rem) {
+  main:not(.with-map, :has(#start:not([hidden]))) {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 42rem);
+    column-gap: var(--gap-big);
+    align-items: start;
+  }
+
+  main:not(.with-map) > .side {
+    position: sticky;
+    container-type: inline-size;
+    top: var(--gap);
+    display: block;
+    grid-area: 1 / 1 / -1 / 2;
+  }
+
+  main:not(.with-map) .stay {
+    position: static;
+    margin: 0 0 var(--gap-small);
+    padding: 0;
+    background: none;
+  }
+
+  main > .card,
+  main > .list {
+    grid-column: 2;
+  }
+}
+
+/*
+ * On a list without a match, the tarsier only takes height that is there: what the buttons under the
+ * nearest ER took before they stood beside it, and some of the room around the title.
+ */
+main.no-match:not(.with-map) > .perch {
+  width: 3.5rem;
+  margin: 0 var(--gap-big) -2px auto;
+  pointer-events: none;
+}
+
+.no-match .inside > .title {
+  padding-block: var(--gap);
+}
+
+@media (width < 48rem) {
+  main.no-match:not(.with-map) > .perch {
+    width: 4rem;
+  }
+
+  main.no-match:not(.with-map):has(.risk:not(.first)) > .perch {
+    width: 8.5rem;
+  }
+}
+
+@container (width < 16rem) {
+  main.no-match:not(.with-map) > .perch {
+    display: none;
+  }
+}
+
+/* A list that starts at the top has room above it, beside the name of the site. */
+@media (width >= 64rem) and (height >= 40rem) {
+  main.no-match:not(.with-map) {
+    position: relative;
+  }
+
+  main.no-match:not(.with-map) > .perch {
+    position: absolute;
+    top: calc(2px - 3.5rem);
+    right: var(--gap-big);
+    display: block;
+    width: 5.5rem;
+    margin: 0;
+  }
 }
 
 .ghosts li {
@@ -130,6 +714,10 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .look {
+    transition: none;
+  }
+
   .ghosts li,
   .looking .look {
     animation: none;

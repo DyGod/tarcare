@@ -1,4 +1,5 @@
-/* The only place for raw colours and sizes. Red is only for medical care. */
+/* The only place for our own colours and sizes. Red is only for medical care. The HMOs' colours are
+   in HmoCards.astro. */
 :root {
   --white: #fff;
   --mint: #bfe6d0;
@@ -9,14 +10,23 @@
   --road: #fffaf0;
   --sketch: #d9c79b;
   --ghost: #e4deec;
+  --map-land: #fdeecb;
+  --map-water: #74c6ee;
+  --map-park: #a3dc9f;
+  --map-edge: #ecd9ae;
+  --map-road: #ff9d66;
   --rule: #40204f29;
+  --veil: #40204f73;
   --lift: 0 2px 4px #40204f24, 0 16px 36px #40204f4d;
 
+  /* The credit of the map: on one line on a small phone, and on two with large text. */
+  --text-credit: clamp(0.6875rem, 4.4cqi, var(--text-small));
   --text-small: 0.9375rem;
   --text-body: 1.0625rem;
   --text-action: 1.125rem;
   --text-brand: 1.25rem;
   --text-title: 1.625rem;
+  --text-big: 2.75rem;
 
   --gap-small: 0.5rem;
   --gap: 0.75rem;

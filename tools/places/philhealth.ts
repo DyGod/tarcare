@@ -41,7 +41,7 @@ const columnAt = (left: number): Column =>
 const inReadingOrder = (a: Word, b: Word) =>
   Math.abs(a.top - b.top) > 2 ? a.top - b.top : a.left - b.left;
 
-/** Reads PhilHealth's list of accredited hospitals from word positions (`pdftotext -tsv`). */
+// Reads PhilHealth's list of accredited hospitals from word positions (`pdftotext -tsv`).
 export function readHospitalTable(words: Word[]): ListedPlace[] {
   const pages = Map.groupBy(words, (word) => word.page);
   const rows: ListedPlace[] = [];
@@ -60,7 +60,7 @@ export function readHospitalTable(words: Word[]): ListedPlace[] {
     const headingTops = starts.filter((word) => !/^\d+$/.test(word.text)).map((word) => word.top);
     const onHeading = (word: Word) => headingTops.some((top) => Math.abs(top - word.top) <= 2);
     const numbers = starts.filter((word) => /^\d+$/.test(word.text));
-    const cells = new Map(numbers.map((number) => [number, [] as Word[]]));
+    const cells = new Map<Word, Word[]>(numbers.map((number) => [number, []]));
 
     for (const word of page) {
       if (word.left < NUMBER_COLUMN_END || onHeading(word)) continue;

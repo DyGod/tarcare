@@ -2,13 +2,14 @@
 import Layout from "../components/Layout.astro";
 ---
 
-<Layout title="Page not found: TarCare" description="This page does not exist.">
+<Layout title="Page not found: TarCare" description="This page does not exist." noPreview>
   <header><a class="brand" href="/">TarCare</a></header>
   <main>
     <div class="card">
       <h1>We cannot find that page</h1>
       <p>The address may be wrong, or the page may have moved.</p>
       <a class="act solid" href="/">Find the nearest hospital</a>
+      <a class="act" href="/hospitals/">See all hospitals</a>
     </div>
   </main>
 </Layout>

@@ -1,0 +1,34 @@
+---
+import NearestEr from "../components/NearestEr.astro";
+import { FAR_ER_KM } from "../rules/nearby.ts";
+
+// Says what er.astro says, as people in Metro Manila speak. The project owner checks each change.
+---
+
+<NearestEr
+  lang="fil"
+  title="Hanapin ang pinakamalapit na ER o ospital: TarCare"
+  description="Alamin ang pinakamalapit na ospital o ER mula sa lokasyon ninyo o sa lugar na ita-type ninyo, kahit ano ang HMO ninyo. Sa Luzon, Cebu at Davao, may directions at phone number."
+  heading="Hanapin ang pinakamalapit na ER"
+  risk="Kung nasa panganib ang buhay, pumunta agad sa pinakamalapit na ER. Huwag nang hintayin ang site na ito."
+  locate="Gamitin ang lokasyon ko"
+  type="Mag-type ng lugar"
+  mixed="Nasa English ang mga resulta at ang iba pang bahagi ng TarCare."
+  privacy="Isang beses lang namin gagamitin ang lokasyon ninyo para hanapin ang ER. Hindi namin ito sine-save."
+  near="O tingnan ang ER na pinakamalapit sa sentro ng:"
+  allPlaces="Lahat ng lugar"
+  levels={{
+    title: "Ano ang ibig sabihin ng Level 1 hanggang 3",
+    about:
+      "May Level 1, 2 o 3 ang bawat ospital sa listahan ng PhilHealth. Pinakamarami ang kayang gamutin sa Level 3, at pinakakaunti sa Level 1. Ipinapakita namin ang pinakamalapit, kahit anong Level at kahit ano ang HMO ninyo.",
+    infirmaries: `Mas maliit ang infirmary at baka wala itong ER, kaya hindi namin ito ipinapakita bilang pinakamalapit na ER. Kung lampas ${FAR_ER_KM} km ang layo ng pinakamalapit na ER at may mas malapit na infirmary, pareho naming ipinapakita.`,
+    limits:
+      "May mga ospital na wala sa listahan namin, at puwedeng mali ang phone number o ang lugar sa mapa. Tuwid na linya ang sukat ng layo, kaya mas mahaba ang mismong daan.",
+  }}
+  forHmo="Hanapin ang pinakamalapit na ospital na may HMO ninyo sa listahan"
+  withoutScript={{
+    why: "Kailangan ng TarCare ng JavaScript para mahanap ang mga ospital na malapit sa inyo. Nasa English ang iba pang bahagi ng TarCare.",
+    maps: "Maghanap sa Google Maps",
+    all: "Tingnan ang lahat ng ospital at ang mga HMO na nasa listahan nila",
+  }}
+/>

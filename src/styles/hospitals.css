@@ -1,0 +1,231 @@
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 var(--gap-small) var(--gap-small);
+}
+
+.crumbs li + li::before {
+  content: "/" / "";
+  padding-inline: var(--gap-small);
+}
+
+h3 {
+  font-size: var(--text-action);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  font-weight: 800;
+}
+
+.ways > .long {
+  flex-basis: 100%;
+  min-height: 4rem;
+  font-size: var(--text-brand);
+}
+
+/* Two still fit beside each other on the smallest phone. */
+.hospital .ways > :not(.long) {
+  flex-basis: min(7.5rem, 100%);
+}
+
+/* It has its place from the start, but shows only once it works. */
+[data-share]:not(.ready) {
+  visibility: hidden;
+}
+
+/* The distance comes later, or never. Its room is there from the start, so that nothing moves. */
+[data-away] {
+  min-height: 1lh;
+}
+
+@container (width < 18rem) {
+  [data-away] {
+    min-height: 2lh;
+  }
+}
+
+.picture {
+  margin-inline: calc(-1 * var(--inset));
+}
+
+/* The room is here too, because Safari takes it away from a picture that fails. */
+.picture > a {
+  display: block;
+  aspect-ratio: 7 / 4;
+  background: var(--map-land);
+}
+
+.picture > a:focus-visible {
+  outline-offset: -4px;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.picture > .small {
+  padding-inline: var(--inset);
+  font-size: var(--text-credit);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap-big);
+}
+
+.hospital,
+.town {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-content: start;
+}
+
+.hmos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  column-gap: var(--gap-big);
+}
+
+.hmos span {
+  display: inline-block;
+}
+
+.hmos li {
+  padding-block: var(--gap-small);
+  border-top: 1px solid var(--rule);
+}
+
+/* One hospital after another reads best down, not across. */
+.towns {
+  columns: 17rem;
+  column-gap: 2rem;
+}
+
+.towns section + section {
+  margin-top: var(--gap-big);
+}
+
+.towns h2 {
+  font-size: var(--text-brand);
+  scroll-margin-top: var(--gap);
+  break-after: avoid;
+}
+
+.towns li {
+  padding-block: var(--gap-small);
+  border-top: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+.towns h2 + ul li:first-child {
+  border-top: 0;
+}
+
+.towns a {
+  font-weight: 700;
+}
+
+.towns p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--gap);
+}
+
+.town section {
+  scroll-margin-top: var(--gap);
+}
+
+.by-hmo section {
+  break-inside: avoid;
+}
+
+/* So that the eye finds it among the columns. */
+.by-hmo section:target h3 {
+  background: var(--mint);
+}
+
+.by-hmo li {
+  padding-block: 0;
+  border-top: 0;
+}
+
+.by-hmo li a {
+  font-weight: 500;
+}
+
+.by-hmo li span {
+  display: inline-block;
+}
+
+/* Leaves the page, so it must not look like one more hospital. */
+.near {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.25rem var(--gap);
+  border: 2px solid var(--plum);
+  border-radius: var(--round-small);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25em;
+}
+
+.names li {
+  padding: 0;
+  border: 0;
+}
+
+.names li:not(:last-child)::after {
+  content: ",";
+}
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap);
+}
+
+.nearest {
+  max-width: 24rem;
+}
+
+.provinces {
+  margin-top: var(--gap-small);
+  columns: 13rem;
+  column-gap: 2rem;
+}
+
+.provinces li {
+  break-inside: avoid;
+}
+
+@media (width >= 48rem) {
+  .hospital {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .hospital .crumbs {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The longest word in a name, or on a button, must fit on a line. */
+@container (width < 12rem) {
+  .card :is(h1, h2),
+  .ways > .long {
+    font-size: var(--text-action);
+  }
+}

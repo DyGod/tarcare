@@ -4,7 +4,7 @@ dist/
 .wrangler/
 worker-configuration.d.ts
 test-results/
-.dev.vars
+.dev.vars*
 .env
 .env.*
 !.env.example
@@ -12,6 +12,7 @@ test-results/
 *.log
 
 /admin/
+/pictures/
 .venv/
 /.cache/
 __pycache__/

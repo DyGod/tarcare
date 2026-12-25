@@ -9,10 +9,20 @@ export default defineConfig({
   projects: [
     { name: "phone", use: { viewport: { width: 360, height: 740 }, hasTouch: true } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+    // These lean on the browser more than the rest of the site, and every iPhone has this one.
+    {
+      name: "iphone",
+      testMatch: ["map.spec.ts", "addresses.spec.ts", "hospital-link.spec.ts", "taps.spec.ts"],
+      use: {
+        browserName: "webkit",
+        viewport: { width: 390, height: 664 },
+        hasTouch: true,
+      },
+    },
   ],
   // The built site and the real API, on a local database.
   webServer: {
-    command: "pnpm build && pnpm db:local && pnpm exec wrangler dev --port 8788",
+    command: "pnpm build:made-up && pnpm db:local && pnpm exec wrangler dev --port 8788",
     url,
     reuseExistingServer: false,
     timeout: 120_000,

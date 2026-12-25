@@ -1,0 +1,7 @@
+---
+import { SUPPORT } from "../rules/report.ts";
+const [name, host] = SUPPORT.split("@");
+---
+
+{/* When large text leaves no room for it, it breaks after the "@" and not in a word. */}
+<a href={`mailto:${SUPPORT}`}>{name}@<wbr />{host}</a>

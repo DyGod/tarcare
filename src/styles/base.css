@@ -1,8 +1,11 @@
+/* Half the size of the full font: only the weights we use, and only the letters and signs in our
+   words and in the names of places. To add some, get HankenGrotesk[wght].ttf and run:
+   fonttools varLib.instancer "HankenGrotesk[wght].ttf" wght=500:800 -o cut.ttf
+   pyftsubset cut.ttf --flavor=woff2 --layout-features=kern,liga,ccmp,mark,mkmk --unicodes=20-7E,A0,A9,B0,B7,C0-FF,300-304,308,2013,2014,2018,2019,201C,201D,2026 */
 @font-face {
   font-family: "Hanken Grotesk";
-  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
+  src: url("./hanken-grotesk.woff2") format("woff2");
+  font-weight: 500 800;
   font-display: swap;
 }
 
@@ -36,12 +39,14 @@ h1,
 h2,
 h3,
 p,
-ol {
+ol,
+ul {
   margin: 0;
   padding: 0;
 }
 
-ol {
+ol,
+ul {
   list-style: none;
 }
 
@@ -63,11 +68,20 @@ h3 {
   line-height: 1.15;
 }
 
-button {
+/* Keeps a last word from standing alone. */
+p {
+  text-wrap: pretty;
+}
+
+button,
+input {
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
+}
+
+button {
   cursor: pointer;
 }
 
@@ -89,12 +103,17 @@ svg {
   outline-offset: 3px;
 }
 
+/* A new sheet or screen takes no taps yet. See settle() in page.ts. */
+.settling {
+  pointer-events: none;
+}
+
 /* Titles take focus when a screen changes so that screen readers start there. */
 [tabindex="-1"]:focus {
   outline: none;
 }
 
-/* Drawing: pen line, solid, white, fur, land, tint, red, road */
+/* Drawing: pen line, solid, white, fur, land, tint, red, white pen line, road */
 .l {
   fill: none;
   stroke: currentcolor;
@@ -124,14 +143,53 @@ svg {
   fill: var(--sketch);
 }
 
+.red {
+  fill: var(--red);
+}
+
+.red-line {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pen {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .road {
   fill: none;
   stroke: var(--road);
   stroke-linecap: round;
 }
 
+/* Only for screen readers. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .small {
   font-size: var(--text-small);
+}
+
+/* A link in small text that is tall enough to tap. */
+.tap {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+footer .tap {
+  margin-right: var(--gap);
 }
 
 .act {
@@ -162,8 +220,24 @@ svg {
   fill: none;
 }
 
+.act.er,
+.er li .act {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.act.er.solid,
+.er li .act.solid {
+  background: var(--red);
+  color: var(--white);
+}
+
+.solid .red-line {
+  stroke: currentcolor;
+}
+
 @media (scripting: none) {
   .needs-script {
-    display: none;
+    display: none !important;
   }
 }

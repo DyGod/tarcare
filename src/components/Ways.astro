@@ -1,0 +1,41 @@
+---
+import type { Point } from "../rules/distance.ts";
+import { directionsTo, mapSearchFor } from "../rules/hospital.ts";
+import type { Place } from "../rules/nearby.ts";
+import Icon from "./Icon.astro";
+
+interface Props {
+  // Without it, the page's script fills these in.
+  place?: Pick<Place, "name" | "phone"> & { area: string; at: Point | null };
+}
+const { place } = Astro.props;
+---
+
+<div class="ways">
+  {
+    place && !place.at ? (
+      <a class="act solid long" href={mapSearchFor(place)} target="_blank" rel="noopener">
+        <Icon name="search" size={24} />Search Google Maps
+      </a>
+    ) : (
+      <a
+        class:list={["act solid", { long: place }]}
+        data-directions
+        href={place?.at ? directionsTo(place.at) : "https://www.google.com/maps/dir/"}
+        target="_blank"
+        rel="noopener"
+      >
+        <Icon name="route" size={24} />Directions
+      </a>
+    )
+  }
+  {
+    (!place || place.phone) && (
+      <a class="act" data-call href={`tel:${place?.phone?.dial ?? ""}`}>
+        <Icon name="phone" size={24} />Call
+      </a>
+    )
+  }
+  {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
+  <slot />
+</div>

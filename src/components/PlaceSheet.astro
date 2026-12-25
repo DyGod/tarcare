@@ -1,0 +1,48 @@
+---
+import { MOST_TYPED } from "../rules/spots.ts";
+import Icon from "./Icon.astro";
+import Sheet from "./Sheet.astro";
+
+// Finds a place by name. The page adds its own way out for when nothing is found, as #where-else.
+interface Props {
+  title: string;
+  label: string;
+  hint: string;
+}
+const { title, label, hint } = Astro.props;
+---
+
+<Sheet id="where" title={title}>
+  <p class="note" id="where-note" hidden></p>
+  <slot name="first" />
+  <label class="field">
+    <span class="unseen">{label}</span>
+    <Icon name="search" size={26} />
+    <input
+      id="where-input"
+      type="text"
+      placeholder={label}
+      maxlength={MOST_TYPED}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="search"
+      aria-describedby="where-note where-hint"
+    />
+  </label>
+  <p class="small idle" id="where-hint">{hint}</p>
+  <p id="where-status" role="status"></p>
+  <ol id="spots"></ol>
+  <button type="button" class="act solid" id="where-again" hidden>Try again</button>
+  <button type="button" class="act" id="where-last" hidden>Show the last results</button>
+  <slot />
+</Sheet>
+<template id="spot">
+  <li>
+    <button type="button">
+      <Icon name="pin" size={28} data-pin />
+      <Icon name="hospital" size={28} data-hospital />
+      <span><span data-name></span><small data-area></small></span>
+    </button>
+  </li>
+</template>

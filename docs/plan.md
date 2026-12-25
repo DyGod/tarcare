@@ -6,33 +6,36 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 
 ## What people see
 
-1. Eight HMO buttons and a search for the rest. The phone remembers the choice.
+1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark.
-3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call.
-4. The nearest ER, pinned on top when it is closer than the first match.
+3. A list of the nearest matches. Each card shows the name, the level or an "Infirmary" label, the straight-line distance, the date we checked, Directions and Call. When nothing matches, the tarsier sits on the list, and the list has the nearest hospitals of any kind.
+4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. So does `/er/`, a page of its own that someone can save or send. It needs one tap, and none when the phone already allows the location. It also says what the levels mean. The same page is there in Filipino, at `/pinakamalapit-na-er/`. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
 5. A form to report a change. It does not ask for a name.
-6. A map, loaded only when tapped.
-7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages.
+6. A map, loaded only when tapped. It fills the window, and everything else lies on it. On a phone, the list is a drawer that a tap or a drag pulls up over the map. With room, it is a column on the left. Its pins have the numbers of the list, and the nearest ER is a red square. A tap on a pin or a row shows that hospital on a card, with its number. The nearest ER stays in view all the time.
+7. A page for each hospital, with its details and the HMOs it lists. Each HMO shows its source and the date we checked. Search engines can find these pages. Directions and Call come first, because people send each other this page, and Share sends its short link. Someone who already allows their location also sees how far it is, in a straight line.
+8. A page for some towns: which of its hospitals list which HMO, on one page, and the nearest ERs just outside it. It works without JavaScript.
 
-When a request fails, the page shows the last results saved on the phone and a link that searches Google Maps for hospitals nearby.
+When a request fails, the page shows the last results saved on the phone, with when they were saved and what they are for, and a link that searches Google Maps for hospitals nearby. The site itself opens without a signal after a first visit.
 
 ## Rules
 
 - The terms page says that a missing HMO means we do not know. No page ever says a hospital refuses an HMO.
-- The nearest ER is always a Level 1 to 3 hospital.
-- The server uses a location to answer one request. It does not store or log it.
+- The nearest ER is always a Level 1 to 3 hospital, however far it is.
+- The server uses a location to answer one request. It does not store or log it. We keep only [totals](#totals), which say nothing about a person.
 - Nobody can pay for a higher position.
-- There is one page for each hospital, and none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
+- There is one page for each hospital, and one for each town where we know enough. See [Town pages](#town-pages). There is none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
 
 ## How it is built
 
-| Part            | Choice                                                        |
-| --------------- | ------------------------------------------------------------- |
-| Page            | Astro, static, with plain TypeScript                          |
-| API             | One Cloudflare Worker with Hono: nearby, place search, report |
-| Data            | Cloudflare D1                                                 |
-| Map             | MapLibre with OpenFreeMap                                     |
-| Spam protection | Cloudflare Turnstile and rate limits                          |
+| Part            | Choice                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Page            | Astro, static, with plain TypeScript                                                                                                  |
+| API             | One Cloudflare Worker with Hono: nearby, place search, report, tap                                                                    |
+| Data            | Cloudflare D1. A published change can take 5 minutes to show, because the API keeps the places and listings in memory                 |
+| Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                                 |
+| Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap. The page of a hospital has a picture of it, which we draw ourselves |
+| Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                                               |
+| Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                                             |
 
 First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
 
@@ -43,25 +46,182 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 0   | See how many places we can put on a map, and how many hospitals list their HMOs online | Done  |
 | 1   | Compare five phone prototypes                                                          | Done  |
 | 2   | Allow GPS and see the nearest places, at dev.tarcare.com                               | Done  |
-| 3   | Type a place instead of using GPS                                                      | Next  |
-| 4   | Pick an HMO and see matches with dates, Directions and Call                            |       |
-| 5   | See the nearest ER whatever the HMO                                                    |       |
-| 6   | Edit and publish listings from the admin                                               |       |
-| 7   | Report a change                                                                        |       |
-| 8   | Still get help when the signal drops                                                   |       |
-| 9   | Open the map                                                                           |       |
-| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                |       |
-| 11  | Use the site at its own address                                                        | Owner |
+| 3   | Type a place instead of using GPS                                                      | Done  |
+| 4   | Pick an HMO and see matches with dates, Directions and Call                            | Done  |
+| 5   | See the nearest ER whatever the HMO                                                    | Done  |
+| 6   | Edit and publish listings from the admin                                               | Done  |
+| 7   | Report a change                                                                        | Done  |
+| 8   | Still get help when the signal drops                                                   | Done  |
+| 9   | Open the map                                                                           | Done  |
+| 10  | Find a hospital's own page from a search engine, with the HMOs it lists                | Done  |
+| 11  | Save or send the address of any results, and open the same again                       | Done  |
+| 12  | Open `/er/`, and see the nearest ER after one tap                                      | Done  |
+| 13  | Send the page of a hospital, with Directions on top                                    | Done  |
+| 14  | See on a picture of the map where a hospital is                                        | Done  |
+| 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
+| 16  | Find which hospitals in one town list an HMO, on one page                              | Done  |
+| 17  | Read the page for the nearest ER in Filipino                                           | Owner |
+| 18  | Know which HMOs and towns people look for, from totals that say nothing about a person | Owner |
+| 19  | Use the site at its own address                                                        | Owner |
 
-Update the state in the pull request that changes it. Steps 3 to 10 can be built without the owner. Step 6 comes after 7, because the admin reads reports.
+Step 17 is built. The owner checks the words in `src/pages/pinakamalapit-na-er.astro` before it goes live.
+
+Step 18 is built. The owner agrees to [what we count](#totals), and to those words on the terms page, before it goes to tarcare.com.
+
+Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
 ## Before launch
 
-- Check the 232 map positions marked `check`, or leave them out.
-- Limit how often one person can call the API.
-- Have the terms and the emergency wording checked by someone qualified.
+- Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
+- Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. The database of tarcare.com still has to be made: run `pnpm exec wrangler d1 create tarcare`, and put its id in `wrangler.jsonc`. The command stops before it deploys only while there is no such database. Once there is one, it deploys, also when the id is missing, because wrangler finds a database by its name. The domain must be in the same Cloudflare account.
+- Decide about [Turnstile](#turnstile).
+- Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day. It also allows 100,000 row writes a day for the whole account, and when either is used up, no search works until 8 in the morning. See [Totals](#totals) for what a flood can write.
+- Have the terms and the emergency wording checked by someone qualified, in Filipino too.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
+
+## Hospital pages
+
+- `/hospitals/652/` is the page of place 652. A corrected name does not change it. Neither does a new list from PhilHealth, because `pnpm places` keeps the number that a place has and never uses one again.
+- Every place has a page, also one that is not on the map yet. That page says so, and offers a search on Google Maps in place of directions. A place whose position nobody has checked gets directions, and the page says that nobody checked it.
+- Under the buttons, a picture of the map shows where the place is, with the names of the towns around it. It leads to directions too. Only a place whose position is checked has one, because a pin looks certain. `src/browser/drawn-map.ts` and the pictures share their colours and layers, in `src/rules/map-layers.ts`. [tools/pictures/README.md](../tools/pictures/README.md) says how to draw them. They are not in Git, and a build without them has pages without a picture.
+- The name of a picture has a hash of the position and the look it was drawn from. So a page never shows an old one, and phones can keep it for a year. The service worker keeps none.
+- `/hospitals/` lists the provinces, and each province has a page with its places by town. Metro Manila counts as one province, and so does each city that is in none. These pages name no HMO, except that of a city in no province that also has a [town page](#town-pages).
+- `src/browser/hospital.ts` does two things on the page of a place: Share and the distance. Share opens the share menu of the phone with the short link. Without such a menu it copies the link, and when that fails too, it shows the link. The distance has its room from the start and stays empty when we may not look, so nothing moves.
+
+The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, draws the pictures that are missing, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
+
+- the sample
+- pages for another site
+- without the picture of a checked place, as its position and our look are now
+- not what the listings and `data/` say now, down to a street and the list of town pages
+- with the made-up list of town pages
+- other code than what is here now, in the commit or not yet in one
+- not the data of the database. This is worked out from what the pages show, so pages with a position that the database leaves out are refused too
+
+To go back to an older version, check out its commit and run the deploy of that site. `wrangler rollback` is faster, but it skips these checks and brings back the old pages with the new database. Use it only until the real deploy is done.
+
+## What each site shows
+
+`src/data/site.ts` says it once, and the pages, the database and the check before a deploy all follow it. `FOR_SITE` names the site. Without it, that is `local`.
+
+| `FOR_SITE` | Site               | Listings                                                                      | Positions nobody has checked | Command            |
+| ---------- | ------------------ | ----------------------------------------------------------------------------- | ---------------------------- | ------------------ |
+| `live`     | tarcare.com        | `admin/data/live-listings.json`, without the lists of HMOs that did not agree | Left out                     | `pnpm deploy:live` |
+| `dev`      | dev.tarcare.com    | `admin/data/listings.json`                                                    | Shown, and the page says so  | `pnpm deploy:dev`  |
+| `local`    | This Mac and tests | The made-up `data/sample-listings.json`                                       | Shown, and the page says so  | `pnpm dev`         |
+
+- A position that a site may not show is taken out when the places are read, so nothing after that can show it.
+- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it.
+
+## Town pages
+
+A town gets a page when at least 3 of its Level 1 to 3 hospitals list an HMO that we know of. A listing from an HMO's own list does not count, because we may have to take it off. The page then stays, also when listings go later, so that its address keeps working. To add towns, with the real listings in `admin/`:
+
+```sh
+pnpm town "Quezon City" "San Jose, Batangas"
+```
+
+- It checks each town against the listings of dev, or of the site that `FOR_SITE` names, and writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
+- The build does not check the rule again, because it cannot tell a town that lost listings from one that never had them. Each line has a seal that only `pnpm town` writes. A line that is typed or changed by hand has a wrong one, and then every build and `pnpm check` stop. Never delete a line, because people and search engines keep its address.
+- `/hospitals/metro-manila/quezon-city/` is the page of a town, and `#icare` its part for one HMO. A city that is in no province, such as Davao City, keeps the address that it has as a province, and that page then has all of this. `src/components/Town.astro` is the page of both.
+- The page never counts an infirmary as a hospital, and has no part for an HMO that no place there lists. It says that we do not know about a missing HMO, and never that a list is complete.
+- The large button goes to `/er/`, because someone in a large city can be far from its center.
+- The nearest ERs outside the town are measured from the point that the search uses for its name.
+- `pnpm check` and `pnpm e2e` use a made-up list from `tools/towns/made-up.ts`, which `TOWNS` names. One town in it has no listings, as if they went later. A build with it cannot be deployed.
+
+## On Google and in a chat
+
+- `src/components/Layout.astro` puts the same words in the tags for a chat as in the title and description of the page, with one picture for the whole site. The picture is for robots only: no page shows it and no phone loads it. The page for a wrong address has no such tags.
+- `pnpm looks` draws that picture and the two icons from our own tarsier, colours and font. After a change of any of these, run it, look at the files and commit them. `tools/looks/icon.svg` is the tarsier with less in it, because an icon can be 16 pixels wide.
+- `src/components/icon.png` is in each first load. `public/apple-touch-icon.png` is not: an iPhone asks for it by that name when someone puts the site on their home screen, so no page names it.
+- The tags always name tarcare.com, as the canonical address does, also at dev.tarcare.com. So until tarcare.com has the site, a chat app finds no picture, also for a link to dev.
+- `src/pages/index.astro` tells search engines the name of the site. They read it only on the start.
+- The data of a hospital has its point on the map only when its page shows the picture of the map.
+- The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+
+## In Filipino
+
+- Only the page for the nearest ER is there in Filipino. `/er/` and `/pinakamalapit-na-er/` are one component, `src/components/NearestEr.astro`, and each page holds only its words. So both have the same parts, except the line in Filipino that says what is in English. A change to the words of one also belongs in the other, and the project owner checks each Filipino sentence.
+- The words are those of everyday talk in Metro Manila, also when they are English: ER, HMO, directions. They say "kayo" and "ninyo", without "po", as the English page is polite but short.
+- The results, the sheets and the messages stay in English, and the page says so. In the HTML they have `lang="en"`, so that a screen reader does not read them as Filipino.
+- Each page is its own canonical, keeps its own path and title through Back and refresh, and links to the other one. "Nearest ER now" on the start goes to `/er/`.
+- `ER_VERSIONS` in `src/rules/address.ts` tells search engines about both pages, on each of them. [Google](https://developers.google.com/search/docs/specialty/international/localized-versions) reads only codes of two letters there, so Filipino is `tl` for it, and `fil` everywhere else. `x-default` gives people with any other language the page in English.
+
+## Totals
+
+We count what people look for, so that we know which HMOs and towns to collect first, and whether they get help. This is all of it, in two tables:
+
+| Table      | One row is                                                              | Adds 1 for                                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `searches` | A day, an HMO or `none`, the town of the nearest ER or `none`, a number | Each search that we answer                                                                                                                                         |
+| `taps`     | A day, a kind, a number                                                 | Each tap on Directions, Call or Share, in the results, on the map or on the page of a hospital. The picture of the map there leads to directions, so it counts too |
+
+- One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot, because to tell these apart we would have to know who asked. The last results on the phone count for nothing.
+- The day is the one in Manila. The town is that of a hospital, with its province, and never that of the person or what they typed. Outside our area it is `none`.
+- Nothing ties two searches together, or a tap to a search. We keep no time, IP address, browser, position, typed words or name of a hospital. The body of a tap is only its kind, and it is sent without cookies and without the address of the page.
+- Counting comes after the answer. When it fails, that 1 is lost, the log says only the kind of error, and nobody notices.
+- Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, which leaves room for a deploy on the free plan. The limit is not exact, and a flood through two locations can write 115,200 a day, more than the free plan allows. Reports have no limit for everyone together, only one for each network, and a flood of them can use up the writes too. In a busier minute the totals are too low. Raise the limit once the plan allows more.
+- Anyone can send searches, so the totals are a hint and no proof.
+- A page of a town has no script, so a tap on a phone number there is not counted. Nor is a link that someone opens with the middle button of a mouse, or from the menu of the browser.
+- A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as these do. The admin does the same.
+
+```sh
+pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT hmo, town, sum(number) AS total FROM searches WHERE day >= date('now', '-30 days') GROUP BY hmo, town HAVING total >= 5 ORDER BY total DESC LIMIT 50"
+pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT kind, sum(number) AS total FROM taps WHERE day >= date('now', '-30 days') GROUP BY kind HAVING total >= 5"
+```
+
+`pnpm town` takes a town as it is written there.
+
+## Turnstile
+
+Cloudflare Turnstile checks that a person sent a report. It is built and tested, but off, because it loads a script from another site and needs keys that only the owner can make. Without the keys, no page may load anything from it. To turn it on:
+
+1. The owner changes which outside addresses [coding-standards.md](coding-standards.md) and [scorecard.md](scorecard.md) allow, and adds Turnstile to the terms page.
+2. The owner makes a widget for the site in Cloudflare, which gives a site key and a secret.
+3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:live`, or `deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
+4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env=`, or `--env dev`. With the secret and no site key, every report is refused.
+
+## Addresses
+
+| Address                                  | Opens                                                                |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `/#hmo=icare&near=here`                  | Results near the person                                              |
+| `/#hmo=icare&near=pasig`                 | Results near a city or town                                          |
+| `/#hmo=icare&near=san-fernando,pampanga` | The same, for a name that several share                              |
+| `/#hmo=icare&near=cubao,quezon-city`     | Results near a smaller place                                         |
+| `/#hmo=icare&near=652`                   | Results near hospital 652. `&others=1` leaves that one out           |
+| `/#hmo=icare&near=pasig&map=1&at=652`    | The same results on the map, with hospital 652 chosen                |
+| `/er/`                                   | The first screen for the nearest ER, or that ER when we may look     |
+| `/er/#near=here`                         | Only the nearest ER. Also takes a place, and `map=1`                 |
+| `/pinakamalapit-na-er/`                  | `/er/` in Filipino. Takes the same after the `#`                     |
+| `/map/`                                  | Sends to `/#near=here&map=1`                                         |
+| `/h/652`                                 | Sends to `/hospitals/652/`                                           |
+| `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
+| `/report/#at=652`                        | The form, for hospital 652                                           |
+| `/hospitals/metro-manila/quezon-city/`   | A town, when it has a page. `#icare` goes to one HMO                 |
+
+- `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
+- `/`, `/er/` and `/pinakamalapit-na-er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of the HMO and of the ER. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
+- `public/_redirects` has the short links. `/h/652` is a 301, which phones and search engines may remember, because a hospital keeps its number. `/map/` is a 302, because what it opens can change.
+- A name that several spots share opens the sheet to pick one. An HMO or a place that we do not know stays empty, and the page says so. It is never turned into another one. The start never shows the words of a link as the name of a place.
+- What comes after a `?` does reach the server. Only people type that, and none of our links has it. The page changes it to a `#` at once.
+- The HMO of a link is used, but does not become the one someone picked. Only the last results name it. Someone who picked another one can take that with one tap.
+- A link never makes the browser ask for the location. The start then shows what the link says, and one tap goes on.
+- A link that is opened, or an address that is changed by hand, is a new visit. The start comes before it, so that Back leads there.
+
+## Offline
+
+`src/offline/on.ts` is the service worker. It keeps the start, `/er/` in both languages, report and terms pages with their files, as one version. The page in Filipino adds about 7 KB to the 65 KB that each phone gets after its first page. Without it, those who read Filipino would be the only ones whose page for an emergency does not open. The build puts a mark in each page, so that a page from another version is never saved as part of it. A page comes from the network first, and from the phone when that fails or takes longer than 3 seconds. The API always needs the network, and so do the pages of hospitals and towns and the short links, which the service worker leaves to the browser. The page itself keeps the last results (`src/rules/last.ts`). A place in a link cannot be looked up without a signal, so the page then shows the last results too, and what they are for.
+
+To switch it off for everyone:
+
+1. Deploy each site with it: `OFFLINE=off pnpm deploy:live`, and the same with `deploy:dev`. Then `/sw.js` is `src/offline/off.ts`, which deletes the saved files and removes itself the next time someone opens the site with a signal.
+2. Every later deploy needs `OFFLINE=off` too, or it is on again.
+
+Never remove `/sw.js` from the site. Phones that have it would then keep the old one.
+
+Safari deletes all of this when someone uses it for 7 days without opening the site.
 
 ## Not in the first version
 

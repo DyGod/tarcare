@@ -26,12 +26,27 @@
     max(var(--gap), env(safe-area-inset-bottom));
 }
 
+@media (width >= 48rem), (height <= 30rem) {
+  .page.wide {
+    max-width: 70rem;
+    padding-inline: var(--gap-big);
+  }
+}
+
+main {
+  container-type: inline-size;
+}
+
 .brand {
   display: inline-block;
   padding: var(--gap-small);
   font-size: var(--text-brand);
   font-weight: 800;
   text-decoration: none;
+}
+
+header h1 {
+  font-size: var(--text-brand);
 }
 
 .card h1 {
@@ -56,4 +71,85 @@ footer {
   padding: var(--gap-small) var(--gap);
   border-radius: var(--round-small);
   background: var(--land);
+}
+
+h2 {
+  font-size: var(--text-title);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.card .card {
+  padding: 0;
+  box-shadow: none;
+}
+
+.points {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.points li + li {
+  margin-top: var(--gap-small);
+}
+
+/* Takes no room, but stays there, because a screen reader may miss text in a part that just came. */
+#cleared:empty,
+[data-shared]:empty {
+  position: absolute;
+}
+
+.card .small,
+.list .small {
+  color: var(--soft);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-small);
+}
+
+.ways > .small {
+  align-self: center;
+  text-align: center;
+}
+
+.ways > * {
+  flex: 1 1 min(8rem, 100%);
+}
+
+/* Shows the message in place of the dead buttons. See Unstarted.astro. */
+.unstarted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.unstarted > * {
+  grid-area: 1 / 1;
+}
+
+#unstarted {
+  align-self: start;
+  visibility: hidden;
+  animation: come 0s 5s forwards;
+}
+
+#unstarted:not([hidden]) + * {
+  animation: go 0s 5s forwards;
+}
+
+@keyframes come {
+  to {
+    visibility: visible;
+  }
+}
+
+/* Without its height too, or a long form would leave a long empty card. */
+@keyframes go {
+  to {
+    overflow: hidden;
+    height: 0;
+    visibility: hidden;
+  }
 }

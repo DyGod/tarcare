@@ -1,0 +1,29 @@
+---
+import NearestEr from "../components/NearestEr.astro";
+import { ER } from "../rules/address.ts";
+import { FAR_ER_KM } from "../rules/nearby.ts";
+
+// The page in Filipino says the same. A change here also belongs there.
+---
+
+<NearestEr
+  lang="en"
+  title={ER.title}
+  description="See the nearest ER to you or to a place you type, whatever your HMO. In Luzon, Cebu and Davao, with directions and a phone number."
+  heading="Find the nearest ER"
+  risk="If a life is at risk, go to the nearest ER first. Do not wait for this site."
+  locate="Use my location"
+  type="Type a place"
+  privacy="We use your location once to find the ER. We do not store it."
+  near="Or see the nearest ER to the city center of:"
+  allPlaces="All places"
+  levels={{
+    title: "What Level 1 to 3 means",
+    about:
+      "PhilHealth lists each hospital as Level 1, 2 or 3. Level 3 hospitals can treat the most, and Level 1 the least. We show the nearest one of any level, whatever your HMO.",
+    infirmaries: `An infirmary is smaller and may not have an ER, so it is never our nearest ER. When that is more than ${FAR_ER_KM} km away and an infirmary is closer, we show both.`,
+    limits:
+      "Some hospitals are missing, and a phone number or map position can be wrong. Distances are in a straight line, so the road is longer.",
+  }}
+  forHmo="Find the nearest hospital that lists your HMO"
+/>

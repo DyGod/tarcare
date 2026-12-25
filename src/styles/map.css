@@ -1,0 +1,131 @@
+/* Comes with the map library, after a tap. What lies on the map is in open-map.css. */
+@import url("maplibre-gl/dist/maplibre-gl.css");
+
+.maplibregl-map {
+  font: inherit;
+}
+
+/* The buttons stay above every pin. */
+.maplibregl-canvas-container {
+  isolation: isolate;
+}
+
+.maplibregl-ctrl-group {
+  display: flex;
+  border-radius: var(--round-small);
+}
+
+.maplibregl-ctrl-group:not(:empty) {
+  box-shadow: var(--lift);
+}
+
+.maplibregl-ctrl-group button {
+  width: 3rem;
+  height: 2.75rem;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 0;
+  border-left: 1px solid var(--rule);
+}
+
+.maplibregl-ctrl-group button:focus-visible,
+.maplibregl-canvas:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: -4px;
+  box-shadow: none;
+}
+
+.pin {
+  z-index: var(--above);
+  min-width: 2.125rem;
+  height: 2.125rem;
+  padding: 0 0.375rem;
+  border: 2px solid var(--white);
+  border-radius: 1rem;
+  background: var(--plum);
+  box-shadow: 0 2px 6px var(--veil);
+  color: var(--white);
+  font-size: var(--text-small);
+  font-weight: 800;
+}
+
+/* The sharp corner points at the place. The library names it. */
+.pin.maplibregl-marker-anchor-bottom-left {
+  border-bottom-left-radius: 0.25rem;
+}
+
+.pin.maplibregl-marker-anchor-bottom-right {
+  border-bottom-right-radius: 0.25rem;
+}
+
+.pin.maplibregl-marker-anchor-top-left {
+  border-top-left-radius: 0.25rem;
+}
+
+.pin.maplibregl-marker-anchor-top-right {
+  border-top-right-radius: 0.25rem;
+}
+
+/* A bigger red square, as in the box at the top. Its number stands beside it, as on the other pins. */
+.pin.er {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  height: 2.375rem;
+  padding: 0;
+  border-radius: 0.5rem;
+}
+
+.pin.er b {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 100%;
+  min-width: 2.125rem;
+  padding: 0 0.25rem;
+  background: var(--red);
+  font-size: var(--text-body);
+}
+
+.pin.er span {
+  padding: 0 0.375rem 0 0.5rem;
+}
+
+.pin:hover,
+.pin:focus-visible {
+  z-index: 100;
+}
+
+.pin[aria-current="true"] {
+  z-index: 101;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  border-width: 3px;
+  font-size: var(--text-brand);
+}
+
+/* Where the person is, or the place they typed. Pins lean away from the dot, and the word goes where
+   none stands. */
+.you {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--plum);
+  border-radius: 50%;
+  background: radial-gradient(var(--plum) 40%, var(--white) 45%);
+  pointer-events: none;
+}
+
+.you-name {
+  z-index: 98;
+  overflow: hidden;
+  max-width: 10rem;
+  padding: 0 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--white);
+  font-weight: 800;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}

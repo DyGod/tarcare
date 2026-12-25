@@ -1,0 +1,112 @@
+---
+import Crumbs from "../../components/Crumbs.astro";
+import Layout from "../../components/Layout.astro";
+import { hospitals } from "../../data/hospitals.ts";
+import { towns as townPages } from "../../data/towns.ts";
+import { aboutProvince, pageOf } from "../../rules/hospital.ts";
+import { kindLabel } from "../../rules/nearby.ts";
+import { AROUND, pageOfProvince } from "../../rules/province.ts";
+import { pageOfTown } from "../../rules/town.ts";
+import { slugOf } from "../../rules/words.ts";
+import "../../styles/hospitals.css";
+
+export function getStaticPaths() {
+  return [...Map.groupBy(hospitals, ({ province }) => province)]
+    .map(([province, places]) => ({
+      params: { province: slugOf(province) },
+      props: {
+        ...{ province, places },
+        withPage: townPages
+          .filter((one) => one.province === province)
+          .sort((a, b) => a.town.localeCompare(b.town)),
+      },
+    }))
+    // Those have [city].astro at the same address.
+    .filter(({ props }) => !props.withPage.some(({ town }) => town === props.province));
+}
+
+const { province, places, withPage } = Astro.props;
+const towns = [...Map.groupBy(places, ({ town }) => town)].sort(([a], [b]) => a.localeCompare(b));
+const about = aboutProvince(province, places);
+const around = AROUND[province];
+const cities = Object.keys(AROUND).filter((city) => AROUND[city] === province);
+const beside = around ? [around] : cities;
+// With fewer, all of them are in view soon enough.
+const MANY_TOWNS = 6;
+---
+
+<Layout
+  title={`Hospitals in ${province}: levels and phone numbers`}
+  description={about}
+  wide
+>
+  <header><a class="brand" href="/">TarCare</a></header>
+  <main>
+    <Crumbs above={[{ name: "All hospitals", href: "/hospitals/" }]} here={province} />
+    <div class="card">
+      <h1>Hospitals in {province}</h1>
+      <p>{about}</p>
+      {
+        beside.length > 0 && (
+          <p>
+            {around ? "Around this city: " : beside.length > 1 ? "On their own pages: " : "On its own page: "}
+            {beside.map((name, i) => (
+              <Fragment>
+                {i > 0 && ", "}
+                <a href={pageOfProvince(name)}>{name}</a>
+              </Fragment>
+            ))}
+          </p>
+        )
+      }
+      {
+        withPage.length > 0 && (
+          <p>
+            See which hospitals list your HMO in{" "}
+            {withPage.map((town, i) => (
+              <Fragment>
+                {i > 0 && ", "}
+                <a href={pageOfTown(town)}>{town.town}</a>
+              </Fragment>
+            ))}
+          </p>
+        )
+      }
+      <p>
+        Level 3 hospitals can treat the most, and Level 1 the least. An infirmary is smaller and may
+        not have an ER.
+      </p>
+      {
+        towns.length > MANY_TOWNS && (
+          <nav aria-label="Cities and towns">
+            <ul class="jump">
+              {towns.map(([town]) => (
+                <li><a class="tap" href={`#${slugOf(town)}`}>{town}</a></li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+      <div class="towns">
+        {
+          towns.map(([town, all]) => (
+            <section>
+              {towns.length > 1 && <h2 id={slugOf(town)}>{town}</h2>}
+              <ul>
+                {all.map((place) => (
+                  <li>
+                    <a class="tap" href={pageOf(place.id)}>{place.name}</a>
+                    <p class="small">
+                      {kindLabel(place)}
+                      {place.phone && <span>{place.phone.show}</span>}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+    </div>
+  </main>
+</Layout>
