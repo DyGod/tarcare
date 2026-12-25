@@ -1,6 +1,5 @@
-// Opened over plain HTTP, the browser gives no location, and others on the same Wi-Fi could read what
-// is typed. Localhost counts as secure.
-if (!isSecureContext) location.replace(location.href.replace(/^http:/, "https:"));
+// Every page with a script moves to HTTPS.
+import "./here.ts";
 
 export const SLOW_MS = 5_000;
 export const GIVE_UP_MS = 15_000;
