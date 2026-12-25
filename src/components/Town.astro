@@ -173,6 +173,7 @@ const parts = [
                 <span>{formatKm(place.km)}</span>
                 <span>{kindLabel(place)}</span>
                 <span>{place.town}</span>
+                {!place.isSure && <span>Nobody has checked its place on the map</span>}
               </p>
             </li>
           ))

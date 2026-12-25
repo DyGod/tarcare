@@ -277,7 +277,9 @@ test("the ERs outside a town are hospitals of other towns, with a distance from 
     expect(outside.size, address).toBe(3);
     for (const [id, said] of outside) {
       expect(places.map((place) => place.id)).not.toContain(id);
-      expect(hospitals.find((place) => place.id === id)?.kind).toBe("hospital");
+      const place = hospitals.find((one) => one.id === id);
+      expect(place?.kind).toBe("hospital");
+      expect(said.includes("Nobody has checked its place on the map")).toBe(!place?.isSure);
       expect(said).toMatch(/\d\s(km|m)</);
     }
   }
