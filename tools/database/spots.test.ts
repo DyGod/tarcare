@@ -1,11 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "vitest";
+import { everyPlace } from "../../src/data/places.ts";
 import { hashOf, isSlug, numberIn, readAddress } from "../../src/rules/address.ts";
 import { findSlug, findTyped, type RunQuery } from "../../src/rules/find-spots.ts";
 import { readableName } from "../../src/rules/names.ts";
+import { isPoint } from "../../src/rules/nearby.ts";
 import { spotKeys, TIER } from "../../src/rules/spots.ts";
 import { CALLED } from "./called.ts";
-import { insertInto, mappedPlaces, readData } from "./listed.ts";
+import { mappedPlaces, readData, sql } from "./listed.ts";
 import { hospitalSpots, mapSpots, spotRows } from "./spots.ts";
 
 const all = spotRows(mappedPlaces(true));
@@ -71,8 +73,9 @@ test("a slug in an address has room for the longest one, and for little else", (
 // What `pnpm dev` searches, without the server.
 const database = new DatabaseSync(":memory:");
 database.exec(mapSpots().fill);
-const { columns, rows } = hospitalSpots(mappedPlaces(true));
-for (const row of rows) database.exec(insertInto("spots", columns, row));
+const { columns, rows } = hospitalSpots(everyPlace().filter((place) => isPoint(place)));
+for (const row of rows)
+  database.exec(`INSERT INTO spots (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")})`);
 let read = 0;
 const run: RunQuery = (query, value) => {
   const found = database.prepare(query).all(value);

@@ -7,7 +7,7 @@ import { expect, test, vi } from "vitest";
 import { listings } from "../../src/data/hospitals.ts";
 import { everyPlace } from "../../src/data/places.ts";
 import { TOWN_LIST, withPlaces } from "../../src/data/towns.ts";
-import { insertInto } from "../database/listed.ts";
+import { sql } from "../database/listed.ts";
 import { markOf } from "../database/tables.ts";
 import { builtFrom, codeIn, isMadeUp, markOfPages, tablesWith, whyNot } from "./data.ts";
 
@@ -133,7 +133,10 @@ test("a database that was filled from the same files has the same mark, until a 
     database.exec(readFileSync(`${root}migrations/${name}`, "utf8"));
   const tables = tablesWith(listings);
   for (const { name, columns, rows } of tables)
-    for (const row of rows) database.exec(insertInto(name, columns, row));
+    for (const row of rows)
+      database.exec(
+        `INSERT INTO ${name} (${columns.join(", ")}) VALUES (${row.map(sql).join(", ")})`,
+      );
   const read = () =>
     markOf(
       tables.map(({ name, columns }) =>
