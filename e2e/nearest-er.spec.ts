@@ -505,7 +505,6 @@ test.describe("without JavaScript", () => {
       await expect(page.getByText(text)).toBeVisible();
     await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^See all hospitals/ })).toBeVisible();
-    // Nothing that needs the script.
     await expect(page.locator("main").getByRole("button")).toHaveCount(0);
     await expect(page.locator(".cities")).toBeHidden();
   });

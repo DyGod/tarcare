@@ -862,7 +862,6 @@ addEventListener("popstate", () => {
       "replaceState",
     );
   }
-  // This page has not the first screen of the other one.
   if (now.step !== "near" && isElsewhere()) {
     // Until it is there, a late answer must not change this step.
     latest += 1;

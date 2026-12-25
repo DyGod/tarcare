@@ -808,7 +808,6 @@ test("a short link never leads off the site, whatever comes after it", async ({
     expect(new URL(location, here).origin, path).toBe(here);
     if (path.startsWith("/h/")) expect((await request.get(here + path)).status(), path).toBe(404);
   }
-  // A hospital keeps its number, so a phone may remember where that leads. What /map/ opens can change.
   for (const [path, status, to] of [
     ["/h/652", 301, "/hospitals/652/"],
     ["/map", 302, "/#near=here&map=1"],
