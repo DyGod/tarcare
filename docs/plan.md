@@ -60,13 +60,11 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 14  | See on a picture of the map where a hospital is                                        | Done  |
 | 15  | See our name and a picture with a link, on Google and in a chat                        | Done  |
 | 16  | Find which hospitals in one town list an HMO, on one page                              | Done  |
-| 17  | Read the page for the nearest ER in Filipino                                           | Owner |
-| 18  | Know which HMOs and towns people look for, from totals that say nothing about a person | Owner |
+| 17  | Read the page for the nearest ER in Filipino                                           | Done  |
+| 18  | Know which HMOs and towns people look for, from totals that say nothing about a person | Done  |
 | 19  | Use the site at its own address                                                        | Owner |
 
-Step 17 is built. The owner checks the words in `src/pages/pinakamalapit-na-er.astro` before it goes live.
-
-Step 18 is built. The owner agrees to [what we count](#totals), and to those words on the terms page, before it goes to tarcare.com.
+On 26 December 2026 the owner approved the words of 17, in `src/pages/pinakamalapit-na-er.astro`, and for 18 [what we count](#totals) and the terms page.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
