@@ -386,21 +386,12 @@ test("the map fits a small screen with text at twice the size", async ({ page })
   }
 });
 
-test("roads and towns are drawn, and every pin is at its own place", async ({ page }) => {
-  const fonts: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/fonts/")) fonts.push(decodeURI(request.url()));
-  });
-  // On a phone, too little of the map is free to count its roads.
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await openMap(page);
-  // Letters are only asked for when there is a town to name.
-  expect(fonts).toEqual([`${TILES}/fonts/Noto Sans Bold/0-255.pbf`]);
-  const colors = await page.evaluate(() => {
+// How many dots of a picture have each of our colours, as it is on the screen.
+async function countColors(page: Page, picture: Buffer, names: string[]) {
+  const colors = await page.evaluate((all) => {
     const tokens = getComputedStyle(document.documentElement);
-    return ["--map-road", "--map-water"].map((name) => tokens.getPropertyValue(name).trim());
-  });
-  const png = (await map(page).screenshot()).toString("base64");
+    return all.map((name) => tokens.getPropertyValue(name).trim());
+  }, names);
   // Our own rules for the site do not let it read a picture like this.
   const blank = await page.context().newPage();
   const counts = await blank.evaluate(
@@ -418,8 +409,55 @@ test("roads and towns are drawn, and every pin is at its own place", async ({ pa
         return count;
       });
     },
-    [png, colors] as const,
+    [picture.toString("base64"), colors] as const,
   );
+  await blank.close();
+  return counts;
+}
+
+test("a line leads from the person to the chosen hospital, also after the map opens again", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMap(page);
+  // Halfway between the two. Nothing else on the map of the tests is plum there.
+  const plumHalfway = async (pin: Locator) => {
+    await isStill(pin);
+    const [from, to] = [await box(dot(page)), await box(pin)];
+    const x = (from.left + from.right + to.left + to.right) / 4;
+    const y = (from.top + from.bottom + to.top + to.bottom) / 4;
+    const clip = { x: x - 30, y: y - 30, width: 60, height: 60 };
+    const [count = 0] = await countColors(page, await page.screenshot({ clip }), ["--plum"]);
+    return count;
+  };
+  const pin = pins(page).nth(2);
+  await chooseRow(page, 2);
+  await expect.poll(() => plumHalfway(pin)).toBeGreaterThan(25);
+  await page.getByRole("button", { name: "Close map" }).click();
+  await settled(page);
+  await show(page).click();
+  await isDrawn(page);
+  await expect.poll(() => plumHalfway(pin)).toBe(0);
+  await chooseRow(page, 2);
+  await expect.poll(() => plumHalfway(pin)).toBeGreaterThan(25);
+  await page.getByRole("button", { name: "Close this hospital" }).click();
+  await expect.poll(() => plumHalfway(pin)).toBe(0);
+});
+
+test("roads and towns are drawn, and every pin is at its own place", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/fonts/")) fonts.push(decodeURI(request.url()));
+  });
+  // On a phone, too little of the map is free to count its roads.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMap(page);
+  // Letters are only asked for when there is a town to name.
+  expect(fonts).toEqual([`${TILES}/fonts/Noto Sans Bold/0-255.pbf`]);
+  const counts = await countColors(page, await map(page).screenshot(), [
+    "--map-road",
+    "--map-water",
+  ]);
   for (const count of counts) expect(count).toBeGreaterThan(500);
 
   const placeOf = async (within: Locator) => {
