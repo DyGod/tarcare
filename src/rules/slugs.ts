@@ -22,15 +22,14 @@ function waysToCall({ name, area, tier }: Called): string[] {
 
 // The rows whose name says too little. A barangay that is called like a city does not count for the city.
 export function sharedNames(rows: Called[]): Set<number> {
-  const twice = (some: Called[]) =>
-    [...Map.groupBy(some, ({ name }) => slugOf(name)).values()].filter(({ length }) => length > 1);
+  const sharing = (some: Called[]) =>
+    [...Map.groupBy(some, ({ name }) => slugOf(name)).values()]
+      .filter(({ length }) => length > 1)
+      .flat();
   return new Set(
-    [
-      ...twice(rows.filter(isTown)).flat(),
-      ...twice(rows)
-        .flat()
-        .filter((row) => !isTown(row)),
-    ].map(({ id }) => id),
+    [...sharing(rows.filter(isTown)), ...sharing(rows).filter((row) => !isTown(row))].map(
+      ({ id }) => id,
+    ),
   );
 }
 
