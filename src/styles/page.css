@@ -38,15 +38,21 @@ main {
 }
 
 .brand {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   padding: var(--gap-small);
   font-size: var(--text-brand);
   font-weight: var(--weight-firm);
   text-decoration: none;
 }
 
-header h1 {
-  font-size: var(--text-brand);
+.brand img {
+  display: block;
+  /* Or the edge of .intro, which fades out the drawing, also fades the logo. */
+  position: relative;
+  width: 8.75rem;
+  max-width: 100%;
+  height: auto;
 }
 
 .card h1 {

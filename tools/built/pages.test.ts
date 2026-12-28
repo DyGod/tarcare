@@ -492,22 +492,48 @@ test("the other pages say the main thing before a chat cuts it off", () => {
   }
 });
 
-test("all pages have one icon, square and large enough for Google, and the budget counts it", () => {
+test("all pages have the same two icons, one of them a square PNG large enough for Google, and the budget counts both", () => {
   const icons = new Set(
-    [...pages.values()].map(({ html }) => {
-      const [link = "", ...more] = html.match(/<link [^>]*rel="[^"]*icon[^>]*>/g) ?? [];
-      expect(more).toEqual([]);
-      return /^<link rel="icon" type="image\/png" href="\/([^"]*)">$/.exec(link)?.[1] ?? "";
-    }),
+    [...pages.values()].map(({ html }) =>
+      (html.match(/<link [^>]*rel="[^"]*icon[^>]*>/g) ?? []).join("\n"),
+    ),
   );
-  const [icon = "", ...more] = icons;
+  const [links = "", ...more] = icons;
   expect(more).toEqual([]);
+  const [, icon = "", drawing = "", ...others] =
+    /^<link rel="icon" type="image\/png" sizes="96x96" href="\/([^"]*)">\n<link rel="icon" type="image\/svg\+xml" sizes="any" href="\/([^"]*)">$/.exec(
+      links,
+    ) ?? [];
+  expect(others).toEqual([]);
+  expect(filesOf("index.html", dist)).toContain(drawing);
   const [width = 0, height] = pngSizeOf(icon);
+  expect(width).toBe(96);
   expect(height).toBe(width);
   expect(width).toBeGreaterThan(48);
   expect(width % 48).toBe(0);
   expect(filesOf("index.html", dist)).toContain(icon);
   expect(pngSizeOf("apple-touch-icon.png")).toEqual([180, 180]);
+});
+
+test("the header of every page has the logo with its name, which leads home from all others", () => {
+  const logos = new Set(
+    [...pages].map(([address, { html }]) => {
+      const [, header = ""] = /<header>([^]*?)<\/header>/.exec(html) ?? [];
+      const [, tag, logo = ""] =
+        /<(a|span) class="brand"[^>]*>\s*(<img [^>]*>)\s*<\/\1>/.exec(header) ?? [];
+      expect(tag, address).toBe(address === "/" ? "span" : "a");
+      if (tag === "a") expect(header, address).toContain('<a class="brand" href="/">');
+      return logo;
+    }),
+  );
+  const [logo = "", ...more] = logos;
+  expect(more).toEqual([]);
+  expect(logo).toContain('alt="TarCare"');
+  // So that nothing jumps when it arrives.
+  expect(logo).toMatch(/ width="\d+"/);
+  expect(logo).toMatch(/ height="\d+"/);
+  const file = /src="\/([^"]*)"/.exec(logo)?.[1];
+  expect(filesOf("index.html", dist)).toContain(file);
 });
 
 test("every public page can be reached by links from the first page, and no link is dead", () => {

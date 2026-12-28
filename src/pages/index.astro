@@ -1,4 +1,5 @@
 ---
+import Brand from "../components/Brand.astro";
 import Data from "../components/Data.astro";
 import Finder from "../components/Finder.astro";
 import Icon from "../components/Icon.astro";
@@ -9,7 +10,7 @@ import { HOME } from "../rules/address.ts";
   title={HOME.title}
   description="Pick your HMO and see the nearest hospitals that list it in Luzon, Cebu and Davao, with directions and phone numbers."
 >
-  <h1 class="brand" slot="header">TarCare</h1>
+  <h1 slot="header"><Brand /></h1>
   <Fragment slot="intro">
     <h2 id="start-title" tabindex="-1">Locate your nearest ER Now!</h2>
     <p>Find any HMO-accredited hospital in the Philippines here</p>

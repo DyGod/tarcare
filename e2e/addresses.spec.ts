@@ -806,9 +806,7 @@ test("on the page in Filipino, all that is in English says so to a screen reader
   await expect(page.getByText("Nasa English ang mga resulta")).toBeVisible();
   const filipino = await saidIn(page, "fil");
   const same = filipino.filter((text) => english.has(text));
-  expect(same.filter((text) => !/^(TarCare|.* City|Manila|Caloocan|Baguio)$/.test(text))).toEqual(
-    [],
-  );
+  expect(same.filter((text) => !/^(.* City|Manila|Caloocan|Baguio)$/.test(text))).toEqual([]);
   await page.getByRole("button", { name: ER_PAGES.fil.type }).click();
   await expect(input(page)).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveAttribute("lang", "en");

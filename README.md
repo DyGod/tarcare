@@ -1,6 +1,6 @@
 # TarCare
 
-Find the nearest hospital that lists your HMO, in Luzon, Cebu and Davao.
+Locate your nearest ER now, and find the hospitals that list your HMO, in Luzon, Cebu and Davao.
 
 TarCare is for someone who needs a hospital soon and has an HMO card in their hand. They pick the HMO, share or type a location, and get a list sorted by distance with buttons for directions and calling.
 

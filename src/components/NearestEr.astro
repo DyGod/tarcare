@@ -1,5 +1,6 @@
 ---
 import { ER, ER_VERSIONS, hashOf } from "../rules/address.ts";
+import Brand from "./Brand.astro";
 import Finder from "./Finder.astro";
 import Icon from "./Icon.astro";
 
@@ -43,7 +44,7 @@ const CITIES = [
 
 <Finder {lang} {title} {description} versions={ER_VERSIONS} {withoutScript}>
   <Fragment slot="header">
-    <h1><a class="brand" href="/">TarCare</a></h1>
+    <h1><Brand /></h1>
     <a class="tap" href={other.path} lang={other.lang} hreflang={other.lang}>{other.words}</a>
   </Fragment>
   <Fragment slot="intro">

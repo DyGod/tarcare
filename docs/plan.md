@@ -134,8 +134,9 @@ pnpm town "Quezon City" "San Jose, Batangas"
 ## On Google and in a chat
 
 - `src/components/Layout.astro` puts the same words in the tags for a chat as in the title and description of the page, with one picture for the whole site. The picture is for robots only: no page shows it and no phone loads it. The page for a wrong address has no such tags.
-- `pnpm looks` draws that picture and the two icons from our own tarsier, colours and font. After a change of any of these, run it, look at the files and commit them. `tools/looks/icon.svg` is the tarsier with less in it, because an icon can be 16 pixels wide.
-- `src/components/icon.png` is in each first load. `public/apple-touch-icon.png` is not: an iPhone asks for it by that name when someone puts the site on their home screen, so no page names it.
+- `src/components/logo.svg` is the logo, and `src/components/Brand.astro` puts it in the header of every page. `src/components/icon.svg` is its mark without the word, for the tab of a browser.
+- `pnpm looks` draws that picture, `src/components/icon.png` and `public/apple-touch-icon.png` from the two, our tarsier, colours and font. After a change of any of these, run it, look at the files and commit them.
+- The two icons for a tab are in each first load: `icon.svg`, and `icon.png` for a browser that shows no SVG there and for Google. `public/apple-touch-icon.png` is not: an iPhone asks for it by that name when someone puts the site on their home screen, so no page names it.
 - The tags always name tarcare.com, as the canonical address does, also at dev.tarcare.com. So until tarcare.com has the site, a chat app finds no picture, also for a link to dev.
 - `src/pages/index.astro` tells search engines the name of the site. They read it only on the start.
 - The data of a hospital has its point on the map only when its page shows the picture of the map. Its own website is there too, as `sameAs`, when the page links to it.

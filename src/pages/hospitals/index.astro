@@ -1,4 +1,5 @@
 ---
+import Brand from "../../components/Brand.astro";
 import End from "../../components/End.astro";
 import ErLine from "../../components/ErLine.astro";
 import Group from "../../components/Group.astro";
@@ -25,7 +26,7 @@ const infirmaries = hospitals.filter(({ kind }) => kind === "infirmary").length;
   description="Every hospital and infirmary that TarCare knows, by province and city. Each has a page with its phone number, directions and the HMOs we know it lists."
   wide
 >
-  <header><a class="brand" href="/">TarCare</a></header>
+  <header><Brand /></header>
   <main class="groups">
     <div class="card">
       <h1>All hospitals</h1>

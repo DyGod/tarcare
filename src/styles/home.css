@@ -10,6 +10,11 @@ header {
   justify-content: space-between;
 }
 
+/* On the smallest phones the logo gives way, so that the link beside it stays on its line. */
+header h1 {
+  flex: 1 1 8.5rem;
+}
+
 header .tap {
   padding: var(--gap-small);
 }

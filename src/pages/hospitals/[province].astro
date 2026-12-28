@@ -1,5 +1,6 @@
 ---
 import Beside from "../../components/Beside.astro";
+import Brand from "../../components/Brand.astro";
 import Crumbs from "../../components/Crumbs.astro";
 import End from "../../components/End.astro";
 import ErLine from "../../components/ErLine.astro";
@@ -44,7 +45,7 @@ const MANY_TOWNS = 6;
   description={about}
   wide
 >
-  <header><a class="brand" href="/">TarCare</a></header>
+  <header><Brand /></header>
   <main class="groups">
     <Crumbs above={[{ name: "All hospitals", href: "/hospitals/" }]} here={province} />
     <div class="card">

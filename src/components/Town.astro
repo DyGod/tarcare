@@ -12,6 +12,7 @@ import {
   type Town,
 } from "../rules/town.ts";
 import Beside from "./Beside.astro";
+import Brand from "./Brand.astro";
 import Crumbs from "./Crumbs.astro";
 import End from "./End.astro";
 import ErLine from "./ErLine.astro";
@@ -65,7 +66,7 @@ const parts = [
 ---
 
 <Layout title={titleOfTown(page, places)} description={descriptionOfTown(page, places)} wide>
-  <header><a class="brand" href="/">TarCare</a></header>
+  <header><Brand /></header>
   <main class="groups">
     <Crumbs
       above={[
