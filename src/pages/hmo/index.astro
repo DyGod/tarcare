@@ -1,0 +1,48 @@
+---
+import Brand from "../../components/Brand.astro";
+import End from "../../components/End.astro";
+import ErLine from "../../components/ErLine.astro";
+import Group from "../../components/Group.astro";
+import HmoCards from "../../components/HmoCards.astro";
+import Jump from "../../components/Jump.astro";
+import Layout from "../../components/Layout.astro";
+import { hospitals } from "../../data/hospitals.ts";
+import { entriesOf, MAIN_HMOS, pageOfHmo } from "../../rules/hmo-pages.ts";
+import "../../styles/hospitals.css";
+
+const hmos = MAIN_HMOS.map((hmo) => ({
+  name: hmo.name,
+  hmo,
+  href: pageOfHmo(hmo),
+  many: entriesOf(hmo, hospitals).length,
+}));
+---
+
+<Layout
+  title="Accredited hospitals by HMO: TarCare"
+  description="Pick one of 8 HMOs to see the hospitals and infirmaries that list it, by province and city, with the day we checked each. TarCare is not an HMO."
+  wide
+>
+  <header><Brand /></header>
+  <main class="groups">
+    <div class="card">
+      <h1>Hospitals by HMO</h1>
+      <p>
+        Pick an HMO to see every hospital and infirmary we know that lists it, by province and city,
+        with the day we checked each. The list is not complete, and a plan can still exclude a
+        hospital. <strong>Call first.</strong> If your HMO is missing at a hospital, we do not know
+        if it is accepted there.
+      </p>
+    </div>
+    <ErLine />
+    <Group title="The 8 main HMOs">
+      <p class="small">The number is how many places we know for each.</p>
+      <nav aria-label="HMOs"><Jump to={hmos} /></nav>
+    </Group>
+    <div class="card">
+      <p>Another HMO? <a href="/">Choose it on the start page</a> to see the hospitals nearest to you.</p>
+    </div>
+    <End />
+  </main>
+  <HmoCards />
+</Layout>

@@ -8,6 +8,7 @@ import { pictureOf, PICTURES } from "./src/data/pictures.ts";
 import { siteKey } from "./src/data/site.ts";
 import { TOWNS, towns } from "./src/data/towns.ts";
 import { ER_VERSIONS } from "./src/rules/address.ts";
+import { entriesOf, MAIN_HMOS, newestDayOfHmo, pageOfHmo } from "./src/rules/hmo-pages.ts";
 import { newestDay, pageOf } from "./src/rules/hospital.ts";
 import { pageOfTown } from "./src/rules/town.ts";
 import { builtFrom, picturesNow } from "./tools/built/data.ts";
@@ -109,6 +110,9 @@ const forSearch: AstroIntegration = {
           const all = town.places.flatMap(({ listings }) => listings);
           return [pageOfTown(town), newestDay(all)] as const;
         }),
+        ...MAIN_HMOS.map(
+          (hmo) => [pageOfHmo(hmo), newestDayOfHmo(entriesOf(hmo, hospitals))] as const,
+        ),
       ]);
       const addresses = pages
         .filter(({ pathname }) => !pathname.startsWith("404"))

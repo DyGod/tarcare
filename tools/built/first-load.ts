@@ -30,6 +30,7 @@ const towns = new Set(townsIn(townList).map((town) => `${pageOfTown(town).slice(
 
 function kindOf(page: string) {
   if (/^hospitals\/\d/.test(page)) return "a hospital";
+  if (/^hmo\/[^/]+\//.test(page)) return "an HMO";
   if (towns.has(page)) return "a town";
   return /^hospitals\/\D+\//.test(page) ? "a province" : page;
 }
