@@ -157,8 +157,31 @@ h3 {
 }
 
 .place {
+  position: relative;
   margin-inline: calc(-1 * var(--gap-small));
   padding-inline: var(--gap-small);
+}
+
+/* The link of the name covers all of the place. A click works as on any link, with every button. */
+.place > .tap::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.place > .tap:focus-visible {
+  outline: none;
+}
+
+.place > .tap:focus-visible::after {
+  outline: 3px solid var(--plum);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .place:hover {
+    background: var(--land);
+  }
 }
 
 .place [data-phone] {
@@ -167,8 +190,10 @@ h3 {
   gap: 0.25rem;
 }
 
-/* With room around it for a finger that misses. */
+/* Above the link of the place, with room around it for a finger that misses. */
 .place a[data-phone] {
+  position: relative;
+  z-index: 1;
   margin: -0.25rem;
   padding: 0.5rem 0.25rem;
 }

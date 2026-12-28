@@ -4,7 +4,7 @@ import { pageOf, type Hospital } from "../rules/hospital.ts";
 import Icon from "./Icon.astro";
 import Kind from "./Kind.astro";
 
-// One place in a list of them.
+// One place in a list of them. All of it leads to its page, though the name is the only link to it.
 interface Props {
   place: Hospital & { km?: number };
   // Makes the phone number a link of its own.

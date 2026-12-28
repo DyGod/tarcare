@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   chooseHmo,
   comeBack,
@@ -20,6 +20,7 @@ const LONE = "/hospitals/127/";
 const NO_POINT = "/hospitals/2/";
 const INFIRMARY = "/hospitals/337/";
 const PROVINCE = "/hospitals/metro-manila/";
+const TOWN = "/hospitals/metro-manila/quezon-city/";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const link = (page: Page, name: string) => page.getByRole("main").getByRole("link", { name });
@@ -135,6 +136,64 @@ test("a list by town shows a few HMOs of a hospital, and the name of the town st
     if (!name || !focused) throw new Error("Nothing has the focus.");
     const isBehind = focused.y < name.y + name.height && focused.y + focused.height > name.y;
     expect(isBehind).toBe(false);
+  }
+});
+
+test("a tap anywhere on a hospital in a list opens its page, but one on its number calls it", async ({
+  page,
+}) => {
+  const place = page.locator(".place").filter({ has: page.locator(`> a[href="${MANY.address}"]`) });
+  const tapOn = async (part: Locator, x: number, y: number) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error("There is nothing to tap.");
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+  };
+  for (const [address, part] of [
+    [PROVINCE, ".preview"],
+    [TOWN, ".names"],
+  ] as const) {
+    await page.goto(address);
+    // Whoever cannot see it hears of one link, with the name.
+    await expect(place.locator('a[href^="/"]')).toHaveCount(1);
+    for (const [on, x, y] of [
+      [place, 0.97, 0.5],
+      [place, 0.03, 0.96],
+      [place.locator(part), 0.05, 0.5],
+    ] as const) {
+      await place.scrollIntoViewIfNeeded();
+      await tapOn(on, x, y);
+      await expect(page).toHaveURL(MANY.address);
+      await page.goBack();
+      await expect(page).toHaveURL(address);
+    }
+    await place.scrollIntoViewIfNeeded();
+    const tab = page.context().waitForEvent("page");
+    await place.click({ button: "middle", position: { x: 4, y: 4 } });
+    await expect(await tab).toHaveURL(MANY.address);
+    await page.keyboard.press("Escape");
+    await place.getByRole("link").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(MANY.address);
+  }
+
+  await page.goto(TOWN);
+  await page.evaluate(() => {
+    document.addEventListener("click", (event) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      document.title = link?.href ?? "";
+      event.preventDefault();
+    });
+  });
+  const number = place.locator('a[href^="tel:"]');
+  await place.scrollIntoViewIfNeeded();
+  expect((await number.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+  for (const [x, y] of [
+    [0.5, 0.5],
+    [0.02, 0.05],
+    [0.98, 0.95],
+  ] as const) {
+    await tapOn(number, x, y);
+    await expect(page).toHaveTitle(/^tel:\+63/);
   }
 });
 
