@@ -7,6 +7,7 @@ import {
   chooseHmo,
   expectNothingCutOff,
   expectSound,
+  expectSoundAtAnySize,
   near,
   neverLocate,
   showHospitals,
@@ -37,6 +38,21 @@ test("works by keyboard alone", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(near(page, "Cubao")).toBeFocused();
+});
+
+test("a search without a match still says which San Juan it is for", async ({ page }) => {
+  await page.route("**/api/nearby", async (route) => {
+    const response = await route.fetch();
+    const answer = (await response.json()) as { places: { checked: null | string }[] };
+    await route.fulfill({
+      json: { ...answer, places: answer.places.map((place) => ({ ...place, checked: null })) },
+    });
+  });
+  await type(page, "san juan");
+  await spots(page).filter({ hasText: "La Union" }).first().click();
+  await expect(page.getByRole("heading", { name: /confirmed near San Juan yet$/ })).toBeVisible();
+  await expect(page.locator("#asked")).toContainText("near San Juan, La Union");
+  await expectSoundAtAnySize(page);
 });
 
 test("the nearest ER to a typed place says which one it is near", async ({ page }) => {

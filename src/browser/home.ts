@@ -323,9 +323,8 @@ function nearOf(spot: AskedSpot, last: Last | null = null) {
 const otherThan = (spot: Named) => (spot !== "here" && spot.others ? "other " : "");
 const nameOf = (hmo: Hmo | null, near: string) => `${headingOf(hmo)} near ${near}`;
 
-// The nearest ER on its own has no title with the area under it.
-const askedNear = (hmo: Hmo | null, spot: AskedSpot, last: Last | null = null) =>
-  hmo || spot === "here" || "typed" in spot ? nearOf(spot, last) : nameWithArea(spot);
+const askedNear = (spot: AskedSpot, last: Last | null = null) =>
+  spot === "here" || "typed" in spot ? nearOf(spot, last) : nameWithArea(spot);
 
 function fillAsked(hmo: Hmo | null, near: string) {
   drawCard(asked, hmo);
@@ -452,7 +451,7 @@ function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: Asked
   other.hidden = isAnswerTo(last, asked.hmo?.id ?? null, asked.spot);
   other.textContent = `You asked for ${wantedBy(asked.hmo)} near ${nearOf(asked.spot)}. Nothing is saved for that.`;
   const hmo = hmoIn(last);
-  fillAsked(hmo, askedNear(hmo, last.spot, last));
+  fillAsked(hmo, askedNear(last.spot, last));
   showAnswer({ answer: last.answer, hmo, spot: last.spot, last, at: null });
 }
 
@@ -530,7 +529,7 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
       };
     }, SLOW_MS);
   };
-  fillAsked(hmo, spot === "here" ? "my location" : askedNear(hmo, spot));
+  fillAsked(hmo, spot === "here" ? "my location" : askedNear(spot));
 
   let at = spot === "here" ? undefined : points.get(spot.slug);
   if (spot !== "here" && (!at || "typed" in spot)) {
