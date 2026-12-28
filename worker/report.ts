@@ -1,6 +1,7 @@
 import { pageOf } from "../src/rules/hospital.ts";
 import { isObject } from "../src/rules/nearby.ts";
 import {
+  ACTION,
   manilaDay,
   NOT_OUR_PLACE,
   readReport,
@@ -27,13 +28,20 @@ const REFUSED: Answer = [
   403,
 ];
 
+// Cloudflare never makes a longer one.
+const LONGEST_TOKEN = 2048;
+
 // `comments` is a field that people do not see.
 const seemsRobot = ({ comments, took }: Record<string, unknown>) =>
   Boolean(comments) || typeof took !== "number" || took < FASTEST_MS;
 
-async function passesTurnstile(secret: string | undefined, token: unknown): Promise<boolean> {
+async function passesTurnstile(
+  secret: string | undefined,
+  token: unknown,
+  hostname: string,
+): Promise<boolean> {
   if (!secret) return true;
-  if (typeof token !== "string" || !token) return false;
+  if (typeof token !== "string" || !token || token.length > LONGEST_TOKEN) return false;
   // We leave out the optional IP address.
   const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
     method: "POST",
@@ -42,7 +50,13 @@ async function passesTurnstile(secret: string | undefined, token: unknown): Prom
     signal: AbortSignal.timeout(5_000),
   });
   const answer: unknown = await response.json();
-  return isObject(answer) && answer.success === true;
+  // Solved on our own form, and not on a page that someone else made with our site key.
+  return (
+    isObject(answer) &&
+    answer.success === true &&
+    answer.action === ACTION &&
+    answer.hostname === hostname
+  );
 }
 
 // For everyone together, far more than people send. More would bury the honest ones.
@@ -81,7 +95,8 @@ const FULL: Answer = [
 ];
 
 // Keeps a report for a person to check. Nothing the site shows is read from it.
-export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer> {
+// `hostname` is the address of ours that it was sent to.
+export async function takeReport(sent: unknown, env: ReportEnv, hostname: string): Promise<Answer> {
   const body = isObject(sent) ? sent : {};
   if (seemsRobot(body)) return REFUSED;
   const read = readReport(body, manilaDay(new Date()));
@@ -91,7 +106,8 @@ export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer>
   // on the map. The name of the site does not matter here.
   const page = new Request(`https://tarcare.com${pageOf(place)}`, { method: "HEAD" });
   if (!(await env.ASSETS.fetch(page)).ok) return [{ problems: { place: NOT_OUR_PLACE } }, 400];
-  if (!(await passesTurnstile(env.TURNSTILE_SECRET, body["cf-turnstile-response"]))) return REFUSED;
+  if (!(await passesTurnstile(env.TURNSTILE_SECRET, body["cf-turnstile-response"], hostname)))
+    return REFUSED;
   const values = [place, hmo, Number(accepted), day, how, link];
   const { meta } = await env.DB.prepare(KEEP)
     .bind(...values)

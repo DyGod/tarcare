@@ -35,7 +35,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 | Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                                 |
 | Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap. The page of a hospital has a picture of it, which we draw ourselves |
 | Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                                               |
-| Spam protection | Rate limits, quiet checks, and Turnstile on the report form once it has its keys                                                      |
+| Spam protection | Rate limits, quiet checks, and Turnstile on the report form                                                                           |
 
 First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
 
@@ -72,7 +72,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 
 - Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
 - Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. The database of tarcare.com still has to be made: run `pnpm exec wrangler d1 create tarcare`, and put its id in `wrangler.jsonc`. The command stops before it deploys only while there is no such database. Once there is one, it deploys, also when the id is missing, because wrangler finds a database by its name. The domain must be in the same Cloudflare account.
-- Turn on [Turnstile](#turnstile). The owner said yes to it on 28 December 2026, on the report form only.
+- Give the Worker of tarcare.com the secret of [Turnstile](#turnstile), right after its first deploy.
 - Know what a flood can use. The Cloudflare account is on the paid Workers plan, which has 25 billion row reads and 50 million row writes a month. A place search reads about 200 rows. `ALL_PLACES` in `wrangler.jsonc` stops them at 1,200 a minute at one location of Cloudflare, which is at most about 10 billion rows a month. When it is reached, only the place search says to wait, and the nearest ER goes on. dev and live share the account.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
 - Get written permission for any list that came from an HMO.
@@ -173,11 +173,14 @@ pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT kind, sum(
 
 ## Turnstile
 
-Cloudflare Turnstile checks that a person sent a report. The owner agreed to it on 28 December 2026, for the report form only. It is built and tested, but off until it has keys, which only the owner can make. Without the keys, no page may load anything from it. To turn it on:
+Cloudflare Turnstile checks that a person sent a report. The owner agreed to it on 28 December 2026, for the report form only. dev.tarcare.com and tarcare.com share one widget. Its site key is in `src/data/site.ts`. A site with a key has the widget and a wider content security policy on the report page only, and the terms page says so. This Mac and the tests have none, so they load nothing from another site.
 
-1. The owner makes a widget for the site in Cloudflare, which gives a site key and a secret.
-2. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:live`, or `deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy, and the terms page says so.
-3. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env=`, or `--env dev`. With the secret and no site key, every report is refused.
+The Worker takes only an answer from our own form, on the address that the report was sent to. It checks this only when it has the secret, so do both, in this order:
+
+1. Deploy, so that the form has the widget.
+2. Right after, give that Worker the secret, `TURNSTILE_SECRET`. It stays there through later deploys.
+
+With the secret and no widget, every report is refused. With the widget and no secret, every report is taken. So never deploy older code, from before the site key, without `wrangler secret delete TURNSTILE_SECRET` first. tarcare.com needs its own secret at the launch: `wrangler secret list --env=` shows if it is there.
 
 ## Addresses
 

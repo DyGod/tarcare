@@ -190,13 +190,25 @@ test("asks Cloudflare nothing without a Turnstile key", async () => {
 test("with a Turnstile key, keeps only what Cloudflare says a person sent", async () => {
   const fetched = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetched);
-  fetched.mockResolvedValueOnce(Response.json({ success: false }));
-  expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(403);
+  const passed = { success: true, action: "report", hostname: "localhost" };
+  for (const answer of [
+    { ...passed, success: false },
+    // From another form, or from a page that someone else made with our site key.
+    { ...passed, action: "login" },
+    { ...passed, hostname: "example.com" },
+    { success: true },
+  ]) {
+    fetched.mockResolvedValueOnce(Response.json(answer));
+    expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(403);
+  }
+  const long = { ...good, "cf-turnstile-response": "a".repeat(2_049) };
+  expect((await send(long, { TURNSTILE_SECRET })).status).toBe(403);
+  expect(fetched).toHaveBeenCalledTimes(4);
   expect(kept()).toEqual([]);
-  fetched.mockResolvedValueOnce(Response.json({ success: true }));
+  fetched.mockResolvedValueOnce(Response.json(passed));
   expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(200);
   expect(kept()).toHaveLength(1);
-  const [address, request] = fetched.mock.calls[1] ?? [];
+  const [address, request] = fetched.mock.calls[4] ?? [];
   expect(address).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
   // No IP address goes with it.
   expect(JSON.parse(request?.body as string)).toEqual({
