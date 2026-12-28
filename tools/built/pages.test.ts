@@ -14,9 +14,8 @@ import {
   listed,
   mapSearchFor,
   pageOf,
-  SHORT_SOURCES,
   shortLinkOf,
-  sourceOf,
+  sourcesOf,
 } from "../../src/rules/hospital.ts";
 import { formatDay } from "../../src/rules/listings.ts";
 import { kindLabel } from "../../src/rules/nearby.ts";
@@ -195,7 +194,7 @@ test("a hospital's page has one small script, and that of a province or a town h
   expect(files.reduce((sum, file) => sum + read(file).length, 0)).toBeLessThan(2_500);
 });
 
-test("a page names the HMOs its place lists, with card, source and day, and no other", () => {
+test("a page names the HMOs its place lists, with card and day, and no other", () => {
   expect(listingsOf.size).toBeGreaterThan(30);
   for (const { id } of hospitals) {
     const { html, text } = open(pageOf(id));
@@ -208,16 +207,22 @@ test("a page names the HMOs its place lists, with card, source and day, and no o
     for (const listing of its) {
       const hmo = hmoOf(listing.hmo);
       const day = formatDay(listing.checked, null);
-      const from = `From ${sourceOf(listing)}`;
-      const short = listing.source === "website" ? "" : `${SHORT_SOURCES[listing.source]} `;
-      expect(text).toContain(`${hmo?.name ?? ""} Checked ${day} ${short}${from}`);
+      expect(text).toContain(`${hmo?.name ?? ""} Checked ${day} `);
       const row = rows.find((one) => one.includes(`<h3>${hmo?.name ?? ""}</h3>`)) ?? "";
       expect(row).toContain(`<use href="${cardOf(hmo)}">`);
       expect(row).toContain(`title="Checked ${day}"`);
       expect(row).toContain(`<time datetime="${listing.checked}">`);
-      expect(row).toContain(`title="${from}"`);
-      expect(all(row, /<a [^>]*href="([^"]*)"/g)).toEqual(listing.page ? [listing.page] : []);
+      expect(row).not.toMatch(/<a |\bfrom\b/i);
     }
+    // Once for all of them, with each page that any is from.
+    const sources = /<div class="sources">([^]*?)<\/div>/.exec(html)?.[1] ?? "";
+    expect(sources !== "").toBe(its.length > 0);
+    expect(all(sources, /<a [^>]*href="([^"]*)"/g).sort()).toEqual(
+      [...new Set(its.flatMap(({ page }) => page ?? []))].sort(),
+    );
+    const { said, links } = sourcesOf(its);
+    for (const words of [said, ...links.map(({ words }) => words)])
+      expect(plain(sources)).toContain(words);
     for (const link of html.match(/<a [^>]*rel="nofollow[^>]*>/g) ?? [])
       expect(link).toContain('rel="nofollow noopener"');
   }

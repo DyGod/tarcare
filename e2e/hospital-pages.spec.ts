@@ -21,6 +21,9 @@ const NO_POINT = "/hospitals/2/";
 const INFIRMARY = "/hospitals/337/";
 const PROVINCE = "/hospitals/metro-manila/";
 const TOWN = "/hospitals/metro-manila/quezon-city/";
+const SOURCE = "See the hospital's list of HMOs";
+const SOURCES =
+  "Getwell: from a call to the hospital. Lacson & Lacson: from a visitor's update. Metrocare: from its own list. The others: from the hospital's website.";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const link = (page: Page, name: string) => page.getByRole("main").getByRole("link", { name });
@@ -55,9 +58,9 @@ test.describe("without JavaScript", () => {
     await page.locator(`a[href="${MANY.address}"]`).click();
     await expect(page).toHaveURL(MANY.address);
     await expect(page.locator(".hmos li")).toHaveCount(MANY.listed);
-    await expect(page.locator(".hmos li").first()).toHaveText(
-      /^Maxicare\s*Checked \d+ \w+ \d{4}\s*From the hospital's website$/,
-    );
+    await expect(page.locator(".hmos li").first()).toHaveText(/^Maxicare\s*Checked \d+ \w+ \d{4}$/);
+    await expect(link(page, SOURCE)).toHaveAttribute("href", "https://example.com/made-up");
+    await expect(page.getByText(SOURCES)).toBeVisible();
     await expect(link(page, "Directions")).toBeVisible();
     await expect(link(page, "Call")).toHaveAttribute("href", /^tel:\+63/);
     await expect(page.getByText("A plan can still exclude this hospital.")).toBeVisible();
@@ -73,7 +76,7 @@ test.describe("without JavaScript", () => {
   });
 });
 
-test("each HMO has its card, the day we checked and where that is from, in little room", async ({
+test("each HMO has its card and the day we checked, and under the list is where that is from", async ({
   page,
 }) => {
   await page.goto(MANY.address);
@@ -85,24 +88,17 @@ test("each HMO has its card, the day we checked and where that is from, in littl
   await expect(row("Carewell").locator("use")).toHaveAttribute("href", "#card-other");
   await expect(rows.getByTitle(/^Checked \d+ [A-Z][a-z]+ \d{4}$/)).toHaveCount(MANY.listed);
 
-  // Only an icon to see, with words for whoever cannot see it or does not know it.
-  const source = row("Maxicare").getByRole("link", { name: "From the hospital's website" });
-  await expect(source).toHaveAttribute("href", "https://example.com/made-up");
-  await expect(source).toHaveAttribute("title", "From the hospital's website");
-  const { width = 0, height = 0 } = (await source.boundingBox()) ?? {};
-  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
-  expect(width).toBeLessThan(50);
+  await expect(rows.getByRole("link")).toHaveCount(0);
 
-  // Without a page there is nothing to open, so a word or two show.
-  for (const [name, short, whole] of [
-    ["Getwell", "by phone", "From a call to the hospital"],
-    ["Lacson", "from a visitor", "From a visitor's update"],
-    ["Metrocare", "from the HMO", "From Metrocare's own list"],
-  ] as const) {
-    await expect(row(name).getByRole("link")).toHaveCount(0);
-    await expect(row(name).getByText(short, { exact: true })).toBeVisible();
-    await expect(row(name).getByTitle(whole)).toMatchAriaSnapshot(`- text: ${whole}`);
-  }
+  const said = page.getByText(SOURCES);
+  await expect(said).toBeVisible();
+  // One button for the one page, however many HMOs are on it.
+  const source = page.locator(".sources").getByRole("link");
+  await expect(source).toHaveCount(1);
+  await expect(source).toHaveAccessibleName(SOURCE);
+  await expect(source).toHaveAttribute("href", "https://example.com/made-up");
+  expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await expect(page.getByRole("link", { name: "Website", exact: true })).toHaveCount(1);
 });
 
 test("a list by town shows a few HMOs of a hospital, and the name of the town stays in view", async ({

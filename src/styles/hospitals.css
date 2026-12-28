@@ -219,10 +219,28 @@ h3 {
   color: var(--soft);
 }
 
-/* Words take more room than an icon, so they stand under the day. */
-.right:has(> .source) {
-  flex-direction: column;
-  align-items: flex-end;
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-small) var(--gap);
+}
+
+.sources > p {
+  flex-basis: 100%;
+}
+
+/* Quieter than what calls or leads there. */
+.sources > a {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  min-height: 2.75rem;
+  padding: 0.25rem var(--gap);
+  border: 1px solid var(--soft);
+  border-radius: var(--round-small);
+  font-size: var(--text-small);
+  line-height: 1.2;
+  text-decoration: none;
 }
 
 /* One hospital after another reads best down, not across. */

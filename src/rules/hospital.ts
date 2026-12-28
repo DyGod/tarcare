@@ -58,26 +58,66 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
 
 export const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
 
-// Follows "From".
-export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
-  switch (listing.source) {
+const MOST_SOURCED = 3;
+
+interface Group<Key> {
+  key: Key;
+  who: string;
+  many: boolean;
+  isRest: boolean;
+}
+
+// The HMOs of each group in words. The largest group comes last, as "the others", when its names would
+// take much room. The names of all are in the list above.
+function nameGroups<Key>(groups: Map<Key, Listing[]>): Group<Key>[] {
+  const all = [...groups];
+  const [largest] = all.toSorted(([, a], [, b]) => b.length - a.length);
+  const rest = all.length > 1 && largest && largest[1].length > MOST_SOURCED ? largest : null;
+  const named = all
+    .filter((one) => one !== rest)
+    .map(([key, its]) => ({
+      ...{ key, who: listed(its.map(nameOf)) },
+      ...{ many: its.length > 1, isRest: false },
+    }));
+  return rest ? [...named, { key: rest[0], who: "the others", many: true, isRest: true }] : named;
+}
+
+function fromWords({ key, many, isRest }: Omit<Group<Listing["source"]>, "who">): string {
+  switch (key) {
     case "website":
-      return "the hospital's website";
+      return "from the hospital's website";
     case "hmo":
-      return `${nameOf(listing)}'s own list`;
+      return `from ${isRest ? "the HMOs' own lists" : many ? "their own lists" : "its own list"}`;
     case "call":
-      return "a call to the hospital";
+      return "from a call to the hospital";
     case "report":
-      return "a visitor's update";
+      return many ? "from visitors' updates" : "from a visitor's update";
   }
 }
 
-// The same in one or two words, for a listing without a page to open. Follows the day we checked.
-export const SHORT_SOURCES = {
-  hmo: "from the HMO",
-  call: "by phone",
-  report: "from a visitor",
-} satisfies Record<Exclude<Listing["source"], "website">, string>;
+// Where the listings of one hospital come from, said once for all of them, and each page to open.
+export function sourcesOf(listings: Listing[]) {
+  const kinds = nameGroups(Map.groupBy(listings, ({ source }) => source));
+  const pages = nameGroups(
+    Map.groupBy(
+      listings.filter((one) => one.source === "website"),
+      ({ page }) => page,
+    ),
+  );
+  const [kind, another] = kinds;
+  return {
+    said:
+      kind?.many && !another
+        ? `All ${fromWords({ ...kind, isRest: true })}.`
+        : kinds
+            .map((one) => `${one.isRest ? "The others" : one.who}: ${fromWords(one)}.`)
+            .join(" "),
+    links: pages.map(({ key, who }) => ({
+      page: key,
+      words: `See the hospital's list${pages.length > 1 ? `: ${who}` : " of HMOs"}`,
+    })),
+  };
+}
 
 const MOST_CARDS = 4;
 

@@ -18,9 +18,8 @@ import {
   directionsTo,
   labelsOf,
   mapSearchFor,
-  SHORT_SOURCES,
   shortLinkOf,
-  sourceOf,
+  sourcesOf,
   titleOf,
 } from "../../rules/hospital.ts";
 import { pageOfProvince } from "../../rules/province.ts";
@@ -44,6 +43,7 @@ const { id, name, kind, street, area, province, phone, at, isSure, listings, web
 const provincePage = pageOfProvince(province);
 const picture = pictureOf(hospital);
 const owner = hospital.owner === "government" ? "Government" : hospital.owner && "Private";
+const sources = sourcesOf(listings);
 const first = phone ? "Call first." : "Ask your HMO or the hospital first.";
 // Without a point, nothing here can show the way.
 const Spot = at ? "a" : "p";
@@ -187,28 +187,23 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
             <ul class="hmos">
               {listings.map((listing) => {
                 const hmo = hmoOf(listing.hmo);
-                const from = `From ${sourceOf(listing)}`;
                 return (
                   <li>
                     <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>
                     <h3>{hmo?.name}</h3>
-                    <span class="right">
-                      <Checked day={listing.checked} />
-                      {listing.source === "website" ? (
-                        <a class="tap" href={listing.page} target="_blank" rel="nofollow noopener" title={from}>
-                          <Icon name="link" size={20} /><span class="unseen">{from}</span>
-                        </a>
-                      ) : (
-                        <span class="source" title={from}>
-                          <span aria-hidden="true">{SHORT_SOURCES[listing.source]}</span>
-                          <span class="unseen">{from}</span>
-                        </span>
-                      )}
-                    </span>
+                    <span class="right"><Checked day={listing.checked} /></span>
                   </li>
                 );
               })}
             </ul>
+            <div class="sources">
+              <p class="small">{sources.said}</p>
+              {sources.links.map(({ page, words }) => (
+                <a href={page} target="_blank" rel="nofollow noopener">
+                  <Icon name="link" size={20} />{words}
+                </a>
+              ))}
+            </div>
             <p>HMO not here? We do not know if it is accepted.</p>
           </Fragment>
         ) : (
