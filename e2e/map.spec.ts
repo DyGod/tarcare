@@ -1412,6 +1412,16 @@ const isWhole = (one: Locator) =>
       [x, bottom - 2],
     ].every(([a = 0, b = 0]) => element.contains(document.elementFromPoint(a, b)));
   });
+// How many pixels of a row are above or below what shows of the list. A browser scrolls by whole pixels, so
+// a part of one can be. A ratio does not tell, because in WebKit it also leaves out what the list has over a
+// whole pixel.
+const cutOff = (row: Locator) =>
+  row.evaluate((one) => {
+    const list = document.querySelector("#inside")?.getBoundingClientRect() ?? new DOMRect();
+    const title = document.querySelector("#results-top")?.getBoundingClientRect() ?? list;
+    const { top, bottom } = one.getBoundingClientRect();
+    return Math.max(list.top - top, title.bottom - top, bottom - list.bottom);
+  });
 const isUp = async (page: Page) => {
   await expect(bar(page)).toHaveText("Show less");
   await expect(bar(page)).toHaveAttribute("aria-expanded", "true");
@@ -1653,7 +1663,7 @@ test("the drawer works by keyboard, and nothing that is covered gets the focus",
   for (let i = 0; i < 12; i += 1) {
     await page.keyboard.press(tab);
     await expect(rows(page).nth(i).getByRole("button")).toBeFocused();
-    await expect(rows(page).nth(i)).toBeInViewport({ ratio: 0.99 });
+    await expect.poll(() => cutOff(rows(page).nth(i))).toBeLessThan(1);
   }
   await page.keyboard.press("Enter");
   await expect(chosen(page).getByRole("heading")).toBeFocused();
