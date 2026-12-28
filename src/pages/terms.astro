@@ -1,6 +1,7 @@
 ---
 import Email from "../components/Email.astro";
 import Layout from "../components/Layout.astro";
+import { siteKey } from "../data/site.ts";
 ---
 
 <Layout
@@ -88,7 +89,7 @@ import Layout from "../components/Layout.astro";
         who sent it.
       </p>
       {
-        process.env.TURNSTILE_SITE_KEY && (
+        siteKey && (
           <p>
             The report page uses Cloudflare Turnstile to check that a person sends the report, and not a
             robot. When you open that page, Cloudflare gets your IP address and details of your browser.

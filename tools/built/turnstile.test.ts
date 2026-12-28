@@ -36,7 +36,9 @@ test("with a site key, only the report page may load it", () => {
   // Cloudflare's published test key.
   const { read, naming } = build("1x00000000000000000000AA");
   expect(naming).toEqual(["_headers", "report/index.html"]);
-  expect(read("report/index.html")).toContain('data-sitekey="1x00000000000000000000AA"');
+  expect(read("report/index.html")).toContain(
+    'data-sitekey="1x00000000000000000000AA" data-action="report"',
+  );
   expect(read("terms/index.html")).toContain("Cloudflare Turnstile");
   const [everywhere = "", ...others] = read("_headers").split(/\n(?=\S)/);
   expect(everywhere).not.toContain("challenges.cloudflare.com");

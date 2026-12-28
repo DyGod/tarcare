@@ -10,7 +10,13 @@ interface Site {
   // How wrangler reaches its database.
   database: string[];
   deploy: string;
+  // Which Turnstile widget the report form has. It is public: every visitor gets it. Its secret is only in
+  // Cloudflare. See "Turnstile" in docs/plan.md.
+  siteKey: string | null;
 }
+
+// One widget for both addresses.
+const WIDGET = "0x4AAAAAAHFJOqegAKeKau9M";
 
 // What each site may show. Its pages, its database and the check before a deploy all follow this.
 const SITES = {
@@ -19,18 +25,21 @@ const SITES = {
     unchecked: false,
     database: ["--remote", "--env", ""],
     deploy: "pnpm deploy:live",
+    siteKey: WIDGET,
   },
   dev: {
     listings: "admin/data/listings.json",
     unchecked: true,
     database: ["--remote", "--env", "dev"],
     deploy: "pnpm deploy:dev",
+    siteKey: WIDGET,
   },
   local: {
     listings: "data/sample-listings.json",
     unchecked: true,
     database: ["--local"],
     deploy: "pnpm deploy:dev",
+    siteKey: null,
   },
 } satisfies Record<string, Site>;
 export type SiteName = keyof typeof SITES;
@@ -44,6 +53,9 @@ function read(name: string): Site & { name: SiteName } {
 }
 
 export const site = read(process.env.FOR_SITE ?? "local");
+
+// Tests build with one of Cloudflare's own keys.
+export const siteKey = process.env.TURNSTILE_SITE_KEY ?? site.siteKey;
 
 // Every place, as a site may show it. One whose position it may not show has none here, so nothing that
 // comes after can show it either.

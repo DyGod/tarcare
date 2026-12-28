@@ -5,6 +5,7 @@ import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 import { hospitals } from "./src/data/hospitals.ts";
 import { pictureOf, PICTURES } from "./src/data/pictures.ts";
+import { siteKey } from "./src/data/site.ts";
 import { TOWNS, towns } from "./src/data/towns.ts";
 import { ER_VERSIONS } from "./src/rules/address.ts";
 import { newestDay, pageOf } from "./src/rules/hospital.ts";
@@ -20,7 +21,7 @@ const turnstilePolicy: AstroIntegration = {
   name: "turnstile-policy",
   hooks: {
     "astro:build:done": ({ dir }) => {
-      if (!process.env.TURNSTILE_SITE_KEY) return;
+      if (!siteKey) return;
       const file = new URL("_headers", dir);
       const [, policy] =
         /^ *(Content-Security-Policy: .*)$/m.exec(readFileSync(file, "utf8")) ?? [];

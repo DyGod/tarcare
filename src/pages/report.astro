@@ -4,13 +4,11 @@ import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import PlaceSheet from "../components/PlaceSheet.astro";
 import Unstarted from "../components/Unstarted.astro";
+import { siteKey } from "../data/site.ts";
 import { HMOS } from "../rules/hmos.ts";
-import { HOW } from "../rules/report.ts";
+import { ACTION, HOW } from "../rules/report.ts";
 import "../styles/sheets.css";
 import "../styles/report.css";
-
-// Without it, nothing is loaded from another site. See "Turnstile" in docs/plan.md.
-const siteKey = process.env.TURNSTILE_SITE_KEY;
 ---
 
 <Layout
@@ -100,7 +98,7 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
           <div class="unseen" aria-hidden="true">
             <label>Leave this empty <input name="comments" tabindex="-1" /></label>
           </div>
-          {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} />}
+          {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} data-action={ACTION} />}
           <p class="small">
             Reports go into TarCare's own data. We do not ask for your name. A person checks each report
             before anything changes on the site.

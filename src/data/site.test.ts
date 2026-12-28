@@ -22,3 +22,8 @@ test("without a name it is the local site, and a wrong name stops", async () => 
   expect(await siteFor(undefined)).toMatchObject({ name: "local" });
   await expect(siteFor("tarcare.com")).rejects.toThrow("live, dev, local");
 });
+
+test("only the sites that people visit have a Turnstile widget", async () => {
+  for (const name of ["live", "dev"]) expect((await siteFor(name)).siteKey).toMatch(/^0x4/);
+  expect((await siteFor("local")).siteKey).toBeNull();
+});

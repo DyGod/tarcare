@@ -93,7 +93,10 @@ app.post(
     onError: (c) =>
       c.json({ problems: { form: "This report is too long." } } satisfies ReportAnswer, 413),
   }),
-  async (c) => c.json(...(await takeReport(await c.req.json().catch(() => null), c.env))),
+  async (c) => {
+    const sent: unknown = await c.req.json().catch(() => null);
+    return c.json(...(await takeReport(sent, c.env, new URL(c.req.url).hostname)));
+  },
 );
 
 // An address with no file also ends up here. If Cloudflare sent the 404 page itself, it would add the
