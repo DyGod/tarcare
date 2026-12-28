@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   aboutProvince,
+  answerOf,
   dataOf,
   descriptionOf,
   hospitalFrom,
@@ -277,6 +278,32 @@ test("the newest day is the last one that anything was checked", () => {
     newestDay([{ ...one, checked: "2026-09-30" }, two, { ...three, checked: "2025-12-31" }]),
   ).toBe("2026-12-22");
   expect(newestDay([])).toBeNull();
+});
+
+test("the answer of a page says how many HMOs it lists and when we checked, without claiming more", () => {
+  const on = (...days: string[]) =>
+    answerOf(
+      hospitalFrom(
+        listed,
+        days.map((checked, i) => ({ ...listing(`hmo${i}`), checked })),
+      ),
+    );
+  const where = "Ana's General Hospital in Pasig City, Metro Manila";
+  expect(on("2026-12-05")).toBe(`${where} lists 1 HMO. We last checked on 5 December 2026.`);
+  expect(on("2026-12-05", "2026-12-05", "2026-12-05")).toBe(
+    `${where} lists 3 HMOs. We last checked on 5 December 2026.`,
+  );
+  // Not all of them were checked on the newest day.
+  expect(on("2026-12-05", "2026-05-03", "2026-12-05")).toBe(
+    `${where} lists 3 HMOs. We checked them between 3 May 2026 and 5 December 2026.`,
+  );
+  // Days are those of Manila, whatever the time zone of the build.
+  expect(on("2025-12-31")).toContain("on 31 December 2025.");
+  // Not knowing is not a no, and an infirmary is not called a hospital.
+  const none = `We do not know yet which HMOs ${where} accepts.`;
+  expect(answerOf(from())).toBe(none);
+  const infirmary = from({ name: "Ana's Infirmary", kind: "infirmary", level: null });
+  expect(answerOf(infirmary)).toBe(none.replace("General Hospital", "Infirmary"));
 });
 
 test("tells how much there is in a province, and its highest level", () => {

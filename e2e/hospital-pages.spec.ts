@@ -63,16 +63,17 @@ test.describe("without JavaScript", () => {
     await expect(page.getByText(SOURCES)).toBeVisible();
     await expect(link(page, "Directions")).toBeVisible();
     await expect(link(page, "Call")).toHaveAttribute("href", /^tel:\+63/);
-    await expect(page.getByText("A plan can still exclude this hospital.")).toBeVisible();
+    await expect(page.locator(".answer")).toHaveText(
+      /^World Citi Medical Center in Quezon City, Metro Manila lists 11 HMOs\. We last checked on \d+ \w+ \d{4}\. A plan can still exclude it\. Call first\.$/,
+    );
   });
 
   test("a hospital that is not on the map gets no directions", async ({ page }) => {
     await page.goto(NO_POINT);
     await expect(link(page, "Directions")).toHaveCount(0);
     await expect(link(page, "Search Google Maps")).toHaveAttribute("href", /search.*Bangued/);
-    await expect(
-      page.getByText("We do not know yet which HMOs it takes. A plan can also exclude a hospital."),
-    ).toBeVisible();
+    await expect(page.locator(".answer")).toContainText("We do not know yet which HMOs");
+    await expect(page.locator(".answer")).toContainText("A plan can still exclude it.");
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Point } from "./distance.ts";
 import { HMOS, hmoOf, type Hmo } from "./hmos.ts";
 import { asShown, isMapped, type ListedPlace } from "./listed.ts";
-import type { Listing } from "./listings.ts";
+import { formatDay, type Listing } from "./listings.ts";
 import { readableName } from "./names.ts";
 import { kindLabel, type Place } from "./nearby.ts";
 import { areaOf, isOwnProvince, partOf, provinceOf } from "./province.ts";
@@ -201,6 +201,20 @@ export const newestDay = (listings: Listing[]): string | null =>
     .map(({ checked }) => checked)
     .sort()
     .at(-1) ?? null;
+
+// What a page starts with, short enough to be quoted whole. With days that differ, it never says that all
+// were checked on the newest one.
+export function answerOf({ name, area, listings }: Hospital): string {
+  const where = `${name} in ${area}`;
+  if (!listings.length) return `We do not know yet which HMOs ${where} accepts.`;
+  const days = [...new Set(listings.map(({ checked }) => checked))].sort();
+  const [first, last] = [days.at(0), days.at(-1)].map((day) => formatDay(day ?? "", null, "long"));
+  return `${where} lists ${count(listings.length, "HMO")}. ${
+    days.length > 1
+      ? `We checked them between ${first} and ${last}.`
+      : `We last checked on ${last}.`
+  }`;
+}
 
 // For search engines. It says only what the page shows, so no HMO, and the map point only of a place with
 // a picture of the map.
