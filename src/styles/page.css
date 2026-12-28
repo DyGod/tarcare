@@ -77,6 +77,7 @@ footer {
   padding: var(--gap-small) var(--gap);
   border-radius: var(--round-small);
   background: var(--land);
+  font-size: var(--text-small);
 }
 
 /* All on one line, also under a narrow column. */

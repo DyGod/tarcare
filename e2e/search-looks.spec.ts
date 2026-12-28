@@ -55,3 +55,18 @@ test("a short link shows a chat app the same words as the page of the hospital",
   );
   expect(short).toContain('<meta property="og:url" content="https://tarcare.com/hospitals/659/">');
 });
+
+test("on a computer, the end of the page is one line", async ({ page }) => {
+  for (const width of [1200, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const middles = await page.locator("footer p").evaluateAll((all) =>
+      all.map((one) => {
+        const { top, bottom } = one.getBoundingClientRect();
+        return (top + bottom) / 2;
+      }),
+    );
+    expect(middles).toHaveLength(3);
+    expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2);
+  }
+});
