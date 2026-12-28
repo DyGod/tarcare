@@ -6,7 +6,7 @@ import {
   type Request,
   type Response,
 } from "@playwright/test";
-import { comeBack, near, useOwnNetwork } from "./page.ts";
+import { allowLocation, comeBack, ER_PAGES, near, PASIG, useOwnNetwork } from "./page.ts";
 import { answerTiles } from "./tiles.ts";
 
 test.beforeEach(useOwnNetwork);
@@ -32,13 +32,16 @@ async function takeWay(page: Page, link: Locator, kind: "directions" | "call") {
   await opened.close();
 }
 
-// What the server gets of one tap: its kind, and nothing about the page or the person.
-async function expectCounted(page: Page, kind: string, act: () => Promise<unknown>) {
+// What the server gets of one tap: its kind and the kind of page, and nothing about the page or the person.
+async function expectCounted(page: Page, kind: string, where: string, act: () => Promise<unknown>) {
   const sent = page.waitForRequest(isTap);
   const answered = page.waitForResponse(isTap);
   await act();
   const request = await sent;
-  expect([request.method(), request.postData()]).toEqual(["POST", JSON.stringify(kind)]);
+  expect([request.method(), request.postData()]).toEqual([
+    "POST",
+    JSON.stringify({ kind, page: where }),
+  ]);
   const headers = await request.allHeaders();
   expect(headers).not.toHaveProperty("referer");
   expect(headers).not.toHaveProperty("cookie");
@@ -62,7 +65,7 @@ test("Directions and Call are counted in the list, beside the ER and on the map"
   const expectBoth = async (within: Locator) => {
     for (const kind of ["directions", "call"] as const) {
       const name = kind === "call" ? /^Call / : /^Directions to /;
-      await expectCounted(page, kind, () => takeWay(page, way(within, name).first(), kind));
+      await expectCounted(page, kind, "home", () => takeWay(page, way(within, name).first(), kind));
     }
   };
   await expectBoth(page.locator("#risk"));
@@ -83,15 +86,29 @@ test("Directions, the picture, Call and Share are counted on the page of a hospi
   const main = page.getByRole("main");
   const share = main.getByRole("button", { name: "Share" });
   await expect(share).toBeVisible();
-  await expectCounted(page, "directions", () =>
+  await expectCounted(page, "directions", "hospital", () =>
     takeWay(page, way(main, "Directions"), "directions"),
   );
-  await expectCounted(page, "directions", () =>
+  await expectCounted(page, "directions", "hospital", () =>
     takeWay(page, way(main, /^Map with/), "directions"),
   );
-  await expectCounted(page, "call", () => way(main, "Call").press("Enter"));
-  await expectCounted(page, "share", () => share.click());
+  await expectCounted(page, "call", "hospital", () => way(main, "Call").press("Enter"));
+  await expectCounted(page, "share", "hospital", () => share.click());
 });
+
+for (const [where, er] of [
+  ["er", ER_PAGES.en],
+  ["er-tl", ER_PAGES.fil],
+] as const)
+  test(`a tap on ${er.path} says only that it was on the page ${where}`, async ({ page }) => {
+    await allowLocation(page, PASIG);
+    await page.goto(er.path);
+    // The phone already allows the location, so the page goes on to the answer by itself.
+    await expect(near(page, "you")).toBeVisible();
+    await expectCounted(page, "directions", where, () =>
+      takeWay(page, way(page.locator("#places"), /^Directions to /), "directions"),
+    );
+  });
 
 test("nothing else that is tapped is counted", async ({ page }) => {
   let count = 0;

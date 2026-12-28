@@ -39,7 +39,8 @@ import { siteKey } from "../data/site.ts";
       <h2>Your location</h2>
       <p>
         We use your location once to find hospitals. We do not store it. The same goes for a place
-        you type. We only add 1 to <a href="#totals">a total</a> for the town of the nearest ER.
+        you type. We only add 1 to <a href="#totals">a total</a>: for the town of the nearest ER, and for
+        whether a hospital that lists your HMO is near.
       </p>
       <p>
         If your browser already lets us use your location, the page of a hospital shows how far away it
@@ -87,7 +88,8 @@ import { siteKey } from "../data/site.ts";
       <p>
         When you <a href="/report/">suggest an update</a>, we keep what you filled in and the time it
         came. We do not keep your name, your IP address, your browser or your location. We cannot tell
-        who sent it.
+        who sent it. We also add 1 to a <a href="#totals">total</a> when the form is opened, and when an
+        update is sent or refused.
       </p>
       {
         siteKey && (
@@ -113,25 +115,36 @@ import { siteKey } from "../data/site.ts";
       </p>
       <h2 id="totals">What we count</h2>
       <p>
-        We count searches and taps, to know which HMOs and towns to check first and if this site
-        helps. We keep only totals for each day:
+        We count searches, taps and updates, to know which HMOs and towns to check first and if this
+        site helps. We keep only totals for each day:
       </p>
       <ul class="points">
         <li>
           Searches: the day, the HMO or that none was picked, and the town of the nearest ER. That is
           the town of the hospital. You may be in the same town, but we do not keep where you are.
+          Also one word: near, far or not known. Near means a hospital that lists your HMO is within
+          5&nbsp;km. Far means the closest one is from 5 to 50&nbsp;km away. Not known means we know of
+          none within 50&nbsp;km. An infirmary does not count. If you picked no HMO, the word says that
+          instead.
         </li>
         <li>
-          Taps on Directions, Call and Share: the day and which of the three. We do not keep for which
-          hospital.
+          Taps on Directions, Call and Share: the day, which of the three, and the kind of page: the
+          start, the nearest ER in English, the nearest ER in Filipino, or a hospital. We do not keep
+          for which hospital.
+        </li>
+        <li>
+          The form for an update: the day, and how many times it was opened, sent or refused. It is
+          opened once for each visit of the page. It is sent when we took the update, also when we
+          already had the same one. It is refused when our check that a person sent it, or the limit
+          for a day, stopped it.
         </li>
       </ul>
       <p>
         We do not keep the time, your IP address, your browser, your location or what you typed.
-        Nothing ties one search to another, or to a tap. We cannot tell who searched.
+        Nothing ties one search, tap or update to another. We cannot tell who searched.
       </p>
       <p>
-        A small total can still be the search of one person. Cloudflare keeps earlier copies of our
+        A small total can still be one person's search, tap or update. Cloudflare keeps earlier copies of our
         database for up to 30 days, and from those we could see about when a total grew.
         We keep the totals for as long as TarCare runs.
       </p>

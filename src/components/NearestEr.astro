@@ -42,7 +42,14 @@ const CITIES = [
 ] as const;
 ---
 
-<Finder {lang} {title} {description} versions={ER_VERSIONS} {withoutScript}>
+<Finder
+  {lang}
+  {title}
+  {description}
+  versions={ER_VERSIONS}
+  tapPage={lang === "fil" ? "er-tl" : "er"}
+  {withoutScript}
+>
   <Fragment slot="header">
     <h1><Brand /></h1>
     <a class="tap" href={other.path} lang={other.lang} hreflang={other.lang}>{other.words}</a>

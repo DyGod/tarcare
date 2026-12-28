@@ -80,6 +80,38 @@ test("from a result, a report takes a few keys, and is not in any address", asyn
   await expect(page.getByLabel("I was told at the hospital")).toBeChecked();
 });
 
+test("opening the form is counted once for each visit, with nothing but that word", async ({
+  page,
+}) => {
+  const opened = (request: { url(): string }) => request.url().endsWith("/api/opened");
+  const bodies: (string | null)[] = [];
+  page.on("request", (request) => {
+    if (opened(request)) bodies.push(request.postData());
+  });
+  const counted = page.waitForResponse(opened);
+  await page.goto("/report/");
+  expect((await counted).status()).toBe(204);
+  await expect(place(page)).toBeVisible();
+  // Not for a refresh, nor for Back, which are the same visit.
+  await page.reload();
+  await expect(place(page)).toBeVisible();
+  await page.goto("/about/");
+  await page.goBack();
+  await expect(place(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(bodies).toEqual(['"opened"']);
+  // Another visit is another one.
+  await page.goto("/report/");
+  await expect.poll(() => bodies.length).toBe(2);
+});
+
+test("the form works when counting does not", async ({ page }) => {
+  await page.route("**/api/opened", (route) => route.abort());
+  await fillIn(page);
+  await send(page).click();
+  await expect(thanks(page)).toBeFocused();
+});
+
 test("from the footer, the form is empty and only finds our hospitals", async ({ page }) => {
   await comeBack(page);
   await page.locator("#places [data-report]").first().click();
@@ -171,6 +203,10 @@ test("too many reports are stopped with a clear message, and the nearest ER is n
   page,
 }) => {
   await fillIn(page);
+  // The count restarts with each minute of the clock, on every computer. Eleven requests that cross
+  // that moment would leave room for the one that follows.
+  const left = 60_000 - (Date.now() % 60_000);
+  if (left < 10_000) await page.waitForTimeout(left + 100);
   for (let i = 0; i < 11; i += 1) await page.request.post("/api/report", { data: {} });
   await send(page).click();
   await expect(said(page)).toContainText("We get too many requests right now. Wait a minute");

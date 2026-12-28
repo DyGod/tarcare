@@ -20,14 +20,17 @@ const send = (path: string, body: object, change: object) =>
       PLACES: allow,
       ALL_PLACES: allow,
       TOTALS: allow,
+      TAPS: allow,
       ...change,
     },
     { waitUntil: () => undefined, passThroughOnException: () => undefined, props: {} },
   );
 
 test("the nearest ER still answers when every other limit is used up", async () => {
-  const change = { PLACES: refuse, ALL_PLACES: refuse, REPORTS: refuse, TOTALS: refuse };
-  for (const path of ["/api/places", "/api/tap", "/api/report"])
+  const change = {
+    ...{ PLACES: refuse, ALL_PLACES: refuse, REPORTS: refuse, TOTALS: refuse, TAPS: refuse },
+  };
+  for (const path of ["/api/places", "/api/tap", "/api/opened", "/api/report"])
     expect([path, (await send(path, {}, change)).status]).toEqual([path, 429]);
   const response = await send("/api/nearby", { lat: 14.56, lon: 121.07 }, change);
   expect(response.status).toBe(200);

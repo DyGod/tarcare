@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { isSlug, numberIn } from "../src/rules/address.ts";
 import { findSlug, findTyped, type RunQuery } from "../src/rules/find-spots.ts";
+import { foundOf } from "../src/rules/found.ts";
 import { hmoOf } from "../src/rules/hmos.ts";
 import { findNearby, isObject, isPoint } from "../src/rules/nearby.ts";
 import type { ReportAnswer } from "../src/rules/report.ts";
@@ -16,6 +17,13 @@ import { addOne } from "./totals.ts";
 const app = new Hono<{ Bindings: ReportEnv }>();
 
 const known = remembered();
+
+// What the status of the answer to a report says of the form. The 429 of the limit never gets here.
+const STEP_OF: Partial<Record<number, "sent" | "refused">> = {
+  200: "sent",
+  403: "refused",
+  503: "refused",
+};
 
 app.use("/api/*", async (c, next) => {
   await next();
@@ -40,20 +48,32 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
     return c.json({ error: "Send an HMO we know as hmo, or leave it out." }, 400);
   const { places, checkedFor, areas } = await known(c.env.DB, c.executionCtx);
   const checked = wanted && checkedFor.get(wanted.id);
-  const answer = findNearby(
-    at,
-    places.map((place) => ({ ...place, checked: checked?.get(place.id) ?? null })),
-    "except" in at && typeof at.except === "number" ? at.except : undefined,
+  const every = places.map((place) => ({ ...place, checked: checked?.get(place.id) ?? null }));
+  const except = "except" in at && typeof at.except === "number" ? at.except : undefined;
+  const answer = findNearby(at, every, except);
+  // All of it comes after the answer, also what is worked out, so that nothing here can break it.
+  c.executionCtx.waitUntil(
+    addOne(c.env, "searches", () => [
+      wanted?.id ?? "none",
+      (answer.er && areas.get(answer.er.id)) ?? "none",
+      foundOf(at, every, wanted !== undefined, except),
+    ]),
   );
-  const town = answer.er && areas.get(answer.er.id);
-  c.executionCtx.waitUntil(addOne(c.env, "searches", wanted?.id ?? "none", town ?? "none"));
   return c.json(answer);
 });
 
 app.post("/api/tap", bodyLimit({ maxSize: 64 }), async (c) => {
   const tap: unknown = await c.req.json().catch(() => null);
-  if (!isTap(tap)) return c.json({ error: "Send the kind of a tap." }, 400);
-  c.executionCtx.waitUntil(addOne(c.env, "taps", tap));
+  if (!isTap(tap)) return c.json({ error: "Send the kind of a tap and of its page." }, 400);
+  c.executionCtx.waitUntil(addOne(c.env, "taps", () => [tap.kind, tap.page]));
+  return c.body(null, 204);
+});
+
+// Once for each visit of the form of a report, so that we know how many go on to send it.
+app.post("/api/opened", bodyLimit({ maxSize: 64 }), async (c) => {
+  if ((await c.req.json().catch(() => null)) !== "opened")
+    return c.json({ error: 'Send "opened".' }, 400);
+  c.executionCtx.waitUntil(addOne(c.env, "opened"));
   return c.body(null, 204);
 });
 
@@ -95,7 +115,12 @@ app.post(
   }),
   async (c) => {
     const sent: unknown = await c.req.json().catch(() => null);
-    return c.json(...(await takeReport(sent, c.env, new URL(c.req.url).hostname)));
+    const [answer, status] = await takeReport(sent, c.env, new URL(c.req.url).hostname);
+    // A mistake that the person can correct (400) is neither. Nor is a failure of ours or of Turnstile
+    // (500), which says nothing about whether it was a robot.
+    const step = STEP_OF[status];
+    if (step) c.executionCtx.waitUntil(addOne(c.env, step));
+    return c.json(answer, status);
   },
 );
 

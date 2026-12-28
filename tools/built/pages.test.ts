@@ -38,6 +38,7 @@ import { kindLabel } from "../../src/rules/nearby.ts";
 import { LOGO, organizationId } from "../../src/rules/organization.ts";
 import { pageOfProvince } from "../../src/rules/province.ts";
 import { SUPPORT } from "../../src/rules/report.ts";
+import { TAP_PAGES } from "../../src/rules/taps.ts";
 import { aboutTown, pageOfTown } from "../../src/rules/town.ts";
 import { builtFrom } from "./data.ts";
 import { filesOf } from "./files.ts";
@@ -273,6 +274,27 @@ test("a hospital's page has one small script, and that of a province or a town h
   // The script of the first page would be ten times this.
   const files = filesOf("hospitals/1/index.html", dist).filter((file) => file.endsWith(".js"));
   expect(files.reduce((sum, file) => sum + read(file).length, 0)).toBeLessThan(2_500);
+});
+
+test("a page with a script and a button that is counted when tapped says its kind, and only these say one", () => {
+  const kindOf = ({ html }: Page) => /<body[^>]* data-tap-page="([^"]*)"/.exec(html)?.[1];
+  const isCounted = ({ html }: Page) => /\sdata-(directions|call|share)[\s=>]/.test(html);
+  const hasScript = ({ html }: Page) =>
+    /<script(?! type="application\/ld\+json")[^>]* src=/.test(html);
+  const withKind = new Map<string, string | undefined>();
+  for (const [address, page] of pages) {
+    if (isCounted(page) && hasScript(page)) expect(TAP_PAGES, address).toContain(kindOf(page));
+    if (kindOf(page) !== undefined) withKind.set(address, kindOf(page));
+  }
+  // The kind is never an address or the number of a hospital, so there are four words for all of them.
+  const kinds = new Map([
+    ["/", "home"],
+    ["/er/", "er"],
+    ["/pinakamalapit-na-er/", "er-tl"],
+    ...hospitals.map(({ id }) => [pageOf(id), "hospital"] as const),
+  ]);
+  expect(withKind).toEqual(kinds);
+  expect(new Set(withKind.values())).toEqual(new Set(TAP_PAGES));
 });
 
 test("a page names the HMOs its place lists, with card and day, and no other", () => {
