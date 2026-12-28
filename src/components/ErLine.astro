@@ -1,0 +1,23 @@
+---
+import { ER } from "../rules/address.ts";
+import Icon from "./Icon.astro";
+
+// The whole line leads to the nearest ER. It is under the first card of every page of hospitals.
+interface Props {
+  infirmary?: boolean;
+}
+const { infirmary = false } = Astro.props;
+---
+
+<a class="to-er" href={ER.path}>
+  <Icon name="er" size={32} />
+  <span>
+    {
+      infirmary && (
+        <Fragment>
+          <strong>An infirmary may not have an ER.</strong>{" "}
+        </Fragment>
+      )
+    }Life at risk? Go to the <u>nearest ER</u> first.
+  </span>
+</a>

@@ -22,7 +22,7 @@ const FASTEST_MS = 2_000;
 const REFUSED: Answer = [
   {
     problems: {
-      form: `We could not take this report. Wait a moment, then try again, or write to ${SUPPORT}.`,
+      form: `We could not take this update. Wait a moment, then try again, or write to ${SUPPORT}.`,
     },
   },
   403,
@@ -88,7 +88,7 @@ const KEEP = `
 const FULL: Answer = [
   {
     problems: {
-      form: `We cannot take more reports today. Try again tomorrow, or write to ${SUPPORT}.`,
+      form: `We cannot take more updates today. Try again tomorrow, or write to ${SUPPORT}.`,
     },
   },
   503,

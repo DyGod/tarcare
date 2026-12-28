@@ -1,28 +1,31 @@
 ---
+import Brand from "../../components/Brand.astro";
+import Checked from "../../components/Checked.astro";
 import Crumbs from "../../components/Crumbs.astro";
 import Data from "../../components/Data.astro";
+import ErLine from "../../components/ErLine.astro";
+import HmoCards from "../../components/HmoCards.astro";
 import Icon from "../../components/Icon.astro";
+import Kind from "../../components/Kind.astro";
 import Layout from "../../components/Layout.astro";
+import TownLink from "../../components/TownLink.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { LOOK, pictureOf } from "../../data/pictures.ts";
 import { towns } from "../../data/towns.ts";
 import { hashOf } from "../../rules/address.ts";
-import { hmoOf } from "../../rules/hmos.ts";
+import { cardOf, hmoOf } from "../../rules/hmos.ts";
 import {
   dataOf,
   descriptionOf,
   directionsTo,
-  kindOf,
   labelsOf,
   mapSearchFor,
   shortLinkOf,
-  sourceOf,
+  sourcesOf,
   titleOf,
 } from "../../rules/hospital.ts";
-import { formatDay } from "../../rules/listings.ts";
 import { pageOfProvince } from "../../rules/province.ts";
-import { pageOfTown } from "../../rules/town.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {
@@ -38,17 +41,28 @@ export function getStaticPaths() {
 }
 
 const { hospital, label, town } = Astro.props;
-const { id, name, kind, street, area, province, phone, at, isSure, listings } = hospital;
+const { id, name, kind, street, area, province, phone, at, isSure, listings, website } = hospital;
 const provincePage = pageOfProvince(province);
 const picture = pictureOf(hospital);
-const ask = phone ? "Call and ask." : "Ask your HMO, or at the hospital.";
+const owner = hospital.owner === "government" ? "Government" : hospital.owner && "Private";
+const sources = sourcesOf(listings);
+const first = phone ? "Call first." : "Ask your HMO or the hospital first.";
+// Without a point, nothing here can show the way.
+const Spot = at ? "a" : "p";
+const way = at && {
+  href: directionsTo(at),
+  target: "_blank",
+  rel: "noopener",
+  title: "Shows the way in Google Maps",
+  "data-directions": true,
+};
 // For the script of this page, and for the form for reports, which takes it over. See
 // src/browser/linked.ts.
 const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
 <Layout title={titleOf(hospital, label)} description={descriptionOf(hospital)} wide>
-  <header><a class="brand" href="/">TarCare</a></header>
+  <header><Brand /></header>
   <main class="hospital" data-spot={spot}>
     <Crumbs
       above={[
@@ -59,31 +73,18 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
     />
     <Data data={dataOf(hospital, Astro.site ?? Astro.url, picture !== null)} />
     <div class="card">
-      <h1>{name}</h1>
-      <p class="kind"><Icon name="level" size={22} />{kindOf(hospital)}</p>
-      <p>{[street, area].filter(Boolean).join(", ")}</p>
-      {phone && <p>Phone {phone.show}</p>}
-      <Ways place={hospital}>
-        <button type="button" class="act needs-script" data-share={shortLinkOf(id)}>
-          <Icon name="share" size={24} />Share
+      <div class="named">
+        <h1>{name}</h1>
+        <button type="button" class="needs-script" title="Share" data-share={shortLinkOf(id)}>
+          <Icon name="share" size={24} /><span class="unseen">Share</span>
         </button>
-      </Ways>
-      {at && <p class="small needs-script" data-away />}
-      <p role="status" data-shared></p>
-      <p>
-        {
-          kind === "infirmary" && (
-            <Fragment>
-              <strong>An infirmary may not have an ER.</strong>{" "}
-            </Fragment>
-          )
-        }If a life is at risk, go to the <a href="/er/">nearest ER</a> first.
-      </p>
+        <p role="status" data-shared></p>
+      </div>
       {
         picture && at && (
           <div class="picture">
             <a data-directions href={directionsTo(at)} target="_blank" rel="noopener">
-              {/* Not lazy: on most phones a part of it shows at once, and it then came later. */}
+              {/* Not lazy: it is in view from the start, and it then came later. */}
               <img
                 src={`/pictures/${picture}`}
                 width={LOOK.width}
@@ -99,88 +100,136 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
         )
       }
       {
-        !phone && at && (
-          <p>
-            <a href={mapSearchFor(hospital)} target="_blank" rel="noopener">
-              Look it up on Google Maps
-            </a>
-            , which may have its number.
+        !(at && isSure) && (
+          <p class="unsure">
+            <Icon name="map" size={24} />
+            {at ? (
+              <span>
+                <strong>Nobody has checked its place on the map.</strong>{" "}
+                {phone ? "Ask the way when you call." : "Look it up before you go."}
+              </span>
+            ) : (
+              <span>
+                <strong>Not on our map yet,</strong> so our search does not show it.
+              </span>
+            )}
           </p>
         )
       }
-      {
-        !at ? (
-          <p>We do not know its place on the map yet, so our search does not show it.</p>
-        ) : (
-          !isSure && (
-            <p>
-              <strong>Nobody has checked its place on the map yet.</strong>{" "}
-              {phone ? "Ask for the way when you call." : "Look it up before you go."}
-            </p>
-          )
-        )
-      }
-      <p class="links">
+      <ul class="facts">
+        <li>
+          <Spot {...way}>
+            <Icon name="pin" size={24} />
+            <span>
+              <strong>
+                <span>{hospital.town}</span>
+                {at && <span class="needs-script" data-away />}
+              </strong>
+              {street && <span class="small">{street}</span>}
+            </span>
+          </Spot>
+        </li>
         {
-          at ? (
-            <a class="tap" href={`/${hashOf({ near: String(id), others: true })}`}>Find other hospitals near here</a>
-          ) : (
-            <a class="tap" href={provincePage}>See other hospitals in {province}</a>
+          phone && (
+            <li>
+              <a data-call href={`tel:${phone.dial}`}><Icon name="phone" size={24} />{phone.show}</a>
+            </li>
           )
         }
-        <a class="tap" href={`/report/${hashOf({ at: id })}`}>Report a change</a>
-      </p>
+        {
+          website ? (
+            <li>
+              <a href={website} target="_blank" rel="nofollow noopener" title="The hospital's own website">
+                <Icon name="site" size={24} />Website
+              </a>
+            </li>
+          ) : (
+            // Without a point, the large button searches there already.
+            at && (
+              <li>
+                <a
+                  href={mapSearchFor(hospital)}
+                  target="_blank"
+                  rel="noopener"
+                  title="We know no website of this hospital"
+                >
+                  <Icon name="search" size={24} />Search Google Maps
+                </a>
+              </li>
+            )
+          )
+        }
+        <li><p><Kind place={hospital} size={24}>{owner && ` · ${owner}`}</Kind></p></li>
+      </ul>
+      <Ways place={hospital} />
     </div>
+    <ErLine infirmary={kind === "infirmary"} />
     <section class="card">
+      <h2>
+        Accredited HMO List{" "}
+        {listings.length > 0 && <span class="count">{listings.length}</span>}
+      </h2>
       {
         listings.length ? (
           <Fragment>
-            <h2>HMOs it lists</h2>
+            <p>
+              A plan can still exclude this hospital. <strong>{first}</strong>
+            </p>
             <ul class="hmos">
-              {listings.map((listing) => (
-                <li>
-                  <h3>{hmoOf(listing.hmo)?.name}</h3>
-                  <p class="small">
-                    <span>
-                      From{" "}
-                      {listing.page ? (
-                        <a href={listing.page} target="_blank" rel="nofollow noopener">
-                          {sourceOf(listing)}
-                        </a>
-                      ) : (
-                        sourceOf(listing)
-                      )}
-                      .
-                    </span>{" "}
-                    <span>
-                      Checked{" "}
-                      <time datetime={listing.checked}>{formatDay(listing.checked, null)}</time>
-                    </span>
-                  </p>
-                </li>
-              ))}
+              {listings.map((listing) => {
+                const hmo = hmoOf(listing.hmo);
+                return (
+                  <li>
+                    <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>
+                    <h3>{hmo?.name}</h3>
+                    <span class="right"><Checked day={listing.checked} /></span>
+                  </li>
+                );
+              })}
             </ul>
-            <p>If your HMO is not here, we do not know if it is accepted. {ask}</p>
+            <div class="sources">
+              <p class="small">{sources.said}</p>
+              {sources.links.map(({ page, words }) => (
+                <a href={page} target="_blank" rel="nofollow noopener">
+                  <Icon name="link" size={20} />{words}
+                </a>
+              ))}
+            </div>
+            <p>HMO not here? We do not know if it is accepted.</p>
           </Fragment>
         ) : (
-          <Fragment>
-            <h2>HMOs</h2>
-            <p>We do not know yet which HMOs it takes. {ask}</p>
-          </Fragment>
-        )
-      }
-      <p>
-        <strong>{phone ? "Call" : "Ask"} before you go. A plan can still exclude a hospital.</strong>
-      </p>
-      {
-        town && (
           <p>
-            <a href={pageOfTown(town)}>See which hospitals in {town.town} list your HMO</a>
+            We do not know yet which HMOs it takes. A plan can also exclude a hospital.{" "}
+            <strong>{first}</strong>
           </p>
         )
       }
+      <ul class="links">
+        <li>
+          <a href={`/report/${hashOf({ at: id })}`}><Icon name="tell" size={24} />Suggest an update</a>
+        </li>
+        <li>
+          {
+            at ? (
+              <a href={`/${hashOf({ near: String(id), others: true })}`}>
+                <Icon name="hospital" size={24} />Other hospitals near here
+              </a>
+            ) : (
+              <a href={provincePage}><Icon name="hospital" size={24} />Other hospitals in {province}</a>
+            )
+          }
+        </li>
+        {
+          town && (
+            <li>
+              <TownLink {town} />
+            </li>
+          )
+        }
+      </ul>
     </section>
   </main>
+  {(listings.length > 0 || town) && <HmoCards />}
   <script>
     import "../../browser/hospital.ts";
   </script>

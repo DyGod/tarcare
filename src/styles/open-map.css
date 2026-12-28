@@ -1,7 +1,7 @@
 /* The open map fills the window, and everything else lies on it. From top to bottom: what was asked and
-   the nearest ER, what is of the map (the free part with its buttons, the credit, and the card of a
-   chosen hospital), the tarsier, and the list as a drawer. What is drawn on the map comes later, with
-   its own styles: map.css. */
+   the nearest ER, what is of the map (the free part with its buttons, and the card of a chosen
+   hospital), the tarsier, the list as a drawer, and the credit along the edge of the window. What is
+   drawn on the map comes later, with its own styles: map.css. */
 html:has(.with-map) {
   overflow: hidden;
   overscroll-behavior: none;
@@ -21,11 +21,34 @@ html:has(.with-map) {
   inset: 0;
   display: grid;
   grid-template:
-    auto minmax(0, 1fr) auto var(--short, 0)
+    auto minmax(0, 1fr) auto var(--short, 0) auto
     / minmax(0, 30rem);
   justify-content: center;
   padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
     max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+}
+
+.credit {
+  display: none;
+}
+
+/* Everything else ends above it. Without a map there is nothing to credit. */
+.with-map:not(.map-failed) .credit {
+  z-index: 1;
+  display: block;
+  grid-row: -2;
+  grid-column: 1 / -1;
+  margin: var(--gap-small) calc(-1 * max(var(--gap), env(safe-area-inset-right))) 0
+    calc(-1 * max(var(--gap), env(safe-area-inset-left)));
+  padding: 0 var(--gap) env(safe-area-inset-bottom);
+  background: var(--white);
+  font-size: var(--text-fine);
+  text-align: center;
+}
+
+.credit .tap {
+  /* Small text still makes a link of 24px. */
+  padding-block: calc((1.5rem - 1lh) / 2);
 }
 
 .with-map .stay {
@@ -45,9 +68,11 @@ html:has(.with-map) {
   margin: 0;
 }
 
+/* From the top of the window to the credit, and no room between those two. */
 #map-box {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--gap-small));
+  grid-row: auto / -2;
 }
 
 /* The map can be dragged wherever nothing lies on it. */
@@ -141,20 +166,6 @@ html:has(.with-map) {
   container-type: inline-size;
 }
 
-.map-foot > .small {
-  flex: none;
-  margin-inline: calc(-1 * var(--gap-small));
-  padding: 0 0.375rem;
-  font-size: var(--text-credit);
-  border-radius: 0.5rem;
-  background: var(--white);
-}
-
-.map-foot > .small .tap {
-  /* Small text still makes a link of 24px. */
-  padding-block: max(0.25rem, (1.5rem - 1lh) / 2);
-}
-
 .chosen {
   position: relative;
   overflow-y: auto;
@@ -168,11 +179,6 @@ html:has(.with-map) {
 
 .chosen h3 {
   padding-right: 2.5rem;
-}
-
-/* Nothing comes after it here, and it may just fit on the line. */
-.chosen [data-page] {
-  margin: 0;
 }
 
 .chosen .ways {
@@ -217,7 +223,7 @@ html:has(.with-map) {
 
 /* A small phone has no room for all of it. This comes back with the card closed. */
 @media (width < 48rem) and (height < 44rem) {
-  .with-map:has(#chosen:not([hidden])) .asked {
+  .with-map:has(#chosen:not([hidden])) :is(.asked, .risk > .icon) {
     display: none;
   }
 
@@ -230,7 +236,7 @@ html:has(.with-map) {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  grid-area: 2 / 1 / -1;
+  grid-area: 2 / 1 / -2;
   align-self: end;
   height: var(--short);
   max-height: calc(100% - var(--gap));
@@ -268,7 +274,7 @@ html:has(.with-map) {
   min-height: 3.125rem;
   padding-top: 0.5625rem;
   background: var(--ghost);
-  font-weight: 800;
+  font-weight: var(--weight-firm);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -336,6 +342,9 @@ html:has(.with-map) {
 
 /* Short rows, so that more of them show. Choosing one shows the rest of it. */
 .with-map:not(.map-failed) {
+  /* The credit goes down to the edge. */
+  padding-bottom: 0;
+
   #places li {
     position: relative;
     grid-template-columns: auto minmax(0, 1fr);
@@ -356,7 +365,16 @@ html:has(.with-map) {
   }
 
   #places small {
+    flex-basis: auto;
+  }
+
+  #places small > :not(.rank) {
     display: none;
+  }
+
+  #places small > .rank {
+    padding: 0;
+    border: 0;
   }
 
   .num:not(:empty) {
@@ -369,7 +387,7 @@ html:has(.with-map) {
     border-radius: 1rem 1rem 1rem 0.25rem;
     background: var(--white);
     font-size: var(--text-small);
-    font-weight: 800;
+    font-weight: var(--weight-firm);
   }
 
   /* All of the row is the button. */
@@ -416,8 +434,8 @@ html:has(.with-map) {
 }
 
 /* Neither the soft colour nor red can be read on mint. */
-.chosen :is(.meta, .er-mark, small),
-.num[aria-current="true"] ~ * :is(.meta, .er-mark) {
+.chosen :is(.meta, .er-mark, .level, small),
+.num[aria-current="true"] ~ * :is(.meta, .er-mark, .level) {
   color: var(--plum);
 }
 
@@ -434,7 +452,7 @@ html:has(.with-map) {
   /* The nearest ER on its own is a short list that shows all it has, so it needs no bar. Its card has
      the same in it. */
   .with-map:not(.map-failed):has(.list.er) {
-    grid-template-rows: auto minmax(50%, 1fr) auto minmax(0, auto);
+    grid-template-rows: auto minmax(50%, 1fr) auto minmax(0, auto) auto;
 
     .list {
       grid-row: 4;
@@ -498,6 +516,16 @@ html:has(.with-map) {
     display: none;
   }
 
+  /* The name of the nearest ER can be long, and must not push the button off. */
+  .with-map .risk {
+    font-size: var(--text-fine);
+  }
+
+  .with-map .small-ways .act {
+    width: 44px;
+    min-height: 44px;
+  }
+
   .with-map:has(#chosen:not([hidden])) .map-free {
     visibility: hidden;
     min-height: 0;
@@ -512,8 +540,15 @@ html:has(.with-map) {
     overflow-y: auto;
   }
 
-  .map-foot > .small {
-    order: 1;
+  /* Two short lines, or the list has no room for a row. */
+  .with-map:not(.map-failed) .credit {
+    margin-top: 0;
+    padding-inline: 0.25rem;
+    font-size: var(--text-credit);
+  }
+
+  .credit .tap {
+    padding-block: max(0px, (24px - 1lh) / 2);
   }
 
   .chosen {
@@ -521,11 +556,19 @@ html:has(.with-map) {
   }
 }
 
+/* There is only room for one line of it, which can be moved. */
+@media (width < 16rem) and (height < 22rem) {
+  .with-map .credit {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
 /* With room, the list stands in a column on the left of the map, and all of it scrolls there. A phone
    on its side has it too: a drawer would leave neither the map nor the list any height. */
 @media (width >= 48rem), (width >= 30rem) and (height <= 30rem) {
   .with-map {
-    grid-template: auto minmax(0, 1fr) / min(50%, clamp(22rem, 30vw, 26rem)) minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) auto / min(50%, clamp(22rem, 30vw, 26rem)) minmax(0, 1fr);
     gap: 0 var(--gap);
     justify-content: normal;
   }
@@ -544,27 +587,20 @@ html:has(.with-map) {
   }
 
   .map {
-    grid-area: 1 / 2 / -1;
+    grid-area: 1 / 2 / -2;
+  }
+
+  /* No drawer is under it. */
+  .map-foot {
+    padding-bottom: 0;
   }
 
   .map-free {
     margin-top: 0;
   }
-
-  .map-foot {
-    align-items: flex-end;
-    padding-bottom: 0;
-  }
 }
 
-/* The card on the left, and the credit on the right, or under the card. */
 @media (width >= 48rem) {
-  .map-foot {
-    flex-flow: row-reverse wrap-reverse;
-    justify-content: space-between;
-    align-items: flex-start;
-  }
-
   .chosen {
     width: min(26rem, 100%);
   }

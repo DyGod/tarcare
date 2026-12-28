@@ -1,13 +1,15 @@
 ---
+import Checked from "./Checked.astro";
 import HmoCards from "./HmoCards.astro";
 import Icon from "./Icon.astro";
+import Kind from "./Kind.astro";
 import Layout from "./Layout.astro";
 import PlaceSheet from "./PlaceSheet.astro";
 import Sheet from "./Sheet.astro";
 import Unstarted from "./Unstarted.astro";
 import Ways from "./Ways.astro";
 import Tarsier from "./tarsier.svg";
-import { HMOS } from "../rules/hmos.ts";
+import { HMOS, NO_HMO } from "../rules/hmos.ts";
 import "../styles/home.css";
 import "../styles/open-map.css";
 import "../styles/sheets.css";
@@ -49,10 +51,10 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             <span data-near></span><span class="in-list"></span> <span data-phone></span>
           </p>
           <div class="small-ways">
+            <a class="act" data-call href="tel:"><Icon name="phone" size={26} /></a>
             <a class="act solid" data-directions href="https://www.google.com/maps/dir/" target="_blank" rel="noopener">
               <Icon name="route" size={26} />
             </a>
-            <a class="act" data-call href="tel:"><Icon name="phone" size={26} /></a>
           </div>
         </div>
       </div>
@@ -91,11 +93,6 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           </div>
         </div>
         <div class="map-foot" id="map-foot">
-          <p class="small">
-            © <a class="tap" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
-            © <a class="tap" href="https://openmaptiles.org/">OpenMapTiles</a>{" "}
-            <a class="tap" href="https://openfreemap.org/">OpenFreeMap</a>
-          </p>
           <div class="chosen" id="chosen" hidden>
             <ul id="chosen-place"></ul>
             <button type="button" class="close" id="unchoose" aria-label="Close this hospital">
@@ -174,8 +171,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             <p id="results-note" hidden></p>
           </div>
           <div class="to-map" id="to-map">
-            <button type="button" class="act" id="show-map"><Icon name="map" size={26} />Show map</button>
-            <p class="small">The map is from OpenFreeMap. It can see which area you look at.</p>
+            <button type="button" class="act" id="show-map"><Icon name="map" size={34} />Show map</button>
           </div>
         </div>
         <ol id="places"></ol>
@@ -188,6 +184,11 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
         </p>
       </div>
     </section>
+    <p class="credit" id="map-credit" lang="en">
+      © <a class="tap" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
+      © <a class="tap" href="https://openmaptiles.org/">OpenMapTiles</a>{" "}
+      <a class="tap" href="https://openfreemap.org/">OpenFreeMap</a>
+    </p>
   </main>
   <Fragment slot="after">
     <HmoCards />
@@ -206,6 +207,14 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             </li>
           ))
         }
+        <li>
+          <button type="button" value={NO_HMO.id}>
+            {NO_HMO.name}
+            <svg class="hmo-card" aria-hidden="true">
+              <use href={`#card-${NO_HMO.id}`} />
+            </svg>
+          </button>
+        </li>
       </ul>
       <label class="other">
         <span class="unseen">Other HMO</span>
@@ -236,17 +245,16 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <li>
         <button type="button" class="num"></button>
         <div>
-          <h3 tabindex="-1">Hospital</h3>
+          <h3 tabindex="-1"><a data-page href="/hospitals/">Hospital</a></h3>
           <p class="meta">
             <span class="er-mark" data-er><Icon name="er" size={22} />Nearest ER</span>
-            <span data-km></span>
-            <span><Icon name="level" size={18} /><span data-kind></span></span>
-            <span data-town></span>
+            <span class="where"><span data-km></span> <span data-town></span></span>
             <small>
-              <span data-checked></span> <span data-phone></span>
-              <span class="more">
-                <a class="tap" data-page href="/hospitals/">Details</a>
-                <a class="tap" data-report href="/report/#from-card">Report a change</a>
+              <span data-phone></span>
+              <Kind />
+              <span class="right">
+                <Checked />
+                <a class="tap" data-report href="/report/#from-card" title="Suggest an update"><Icon name="tell" size={20} /></a>
               </span>
             </small>
           </p>

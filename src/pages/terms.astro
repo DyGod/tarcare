@@ -1,4 +1,5 @@
 ---
+import Brand from "../components/Brand.astro";
 import Email from "../components/Email.astro";
 import Layout from "../components/Layout.astro";
 import { siteKey } from "../data/site.ts";
@@ -6,9 +7,9 @@ import { siteKey } from "../data/site.ts";
 
 <Layout
   title="Terms: TarCare"
-  description="What TarCare's hospital and HMO information means, and what it does with your location and your reports."
+  description="What TarCare's hospital and HMO information means, and what it does with your location and the updates you send."
 >
-  <header><a class="brand" href="/">TarCare</a></header>
+  <header><Brand /></header>
   <main>
     <div class="card">
       <h1>Terms</h1>
@@ -27,8 +28,8 @@ import { siteKey } from "../data/site.ts";
         before you go.
       </p>
       <p>
-        "Checked 22 Dec" is the last day we saw or heard that the hospital lists that HMO. It may have
-        changed since then.
+        "Checked 22 Dec", or a check mark with that date, is the last day we saw or heard that the
+        hospital lists that HMO. It may have changed since then.
       </p>
       <h2>Hospitals and distances</h2>
       <p>
@@ -82,32 +83,32 @@ import { siteKey } from "../data/site.ts";
       </p>
       <button type="button" class="act" id="clear" hidden>Clear my HMO and last results</button>
       <p id="cleared" role="status"></p>
-      <h2>Reports</h2>
+      <h2>Updates you send</h2>
       <p>
-        When you <a href="/report/">report a change</a>, we keep what you filled in and the time it
+        When you <a href="/report/">suggest an update</a>, we keep what you filled in and the time it
         came. We do not keep your name, your IP address, your browser or your location. We cannot tell
         who sent it.
       </p>
       {
         siteKey && (
           <p>
-            The report page uses Cloudflare Turnstile to check that a person sends the report, and not a
+            The page for updates uses Cloudflare Turnstile to check that a person sends the update, and not a
             robot. When you open that page, Cloudflare gets your IP address and details of your browser.
             We only learn if the check passed. If it does not work for you, write to <Email />.
           </p>
         )
       }
       <p>
-        Your browser remembers a report you have not sent until you close the tab, so that you can
+        Your browser remembers an update you have not sent until you close the tab, so that you can
         refresh or go back.
       </p>
       <p>
-        A person checks each report before anything changes. If we learn that a listing is no longer
+        A person checks each update before anything changes. If we learn that a listing is no longer
         right, we remove it. The hospital then has no listing for that HMO, which only means that we do
         not know.
       </p>
       <p>
-        Reports are part of TarCare's own data. We keep them for as long as TarCare runs, because they
+        Updates are part of TarCare's own data. We keep them for as long as TarCare runs, because they
         show why the list changed.
       </p>
       <h2 id="totals">What we count</h2>

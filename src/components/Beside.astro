@@ -1,0 +1,17 @@
+---
+import { besideOf, pageOfProvince } from "../rules/province.ts";
+import Icon from "./Icon.astro";
+
+// Links to the province around a city that is in none, or to such cities in a province.
+interface Props {
+  province: string;
+}
+---
+
+{
+  besideOf(Astro.props.province).map((name) => (
+    <li>
+      <a href={pageOfProvince(name)}><Icon name="pin" size={24} />Hospitals in {name}</a>
+    </li>
+  ))
+}

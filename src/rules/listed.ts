@@ -10,6 +10,7 @@ export interface ListedPlace {
   name: string;
   kind: "hospital" | "infirmary";
   level: number | null;
+  owner?: "government" | "private" | null;
   phone: string | null;
   street: string | null;
   town: string;
@@ -21,6 +22,8 @@ export interface ListedPlace {
   osm: string | null;
   osmName: string | null;
   position: "sure" | "check" | "missing" | "no town";
+  // Not in that file, but in data/websites.json. See websites.ts.
+  website?: string;
 }
 
 export type MappedPlace = ListedPlace & Point;
@@ -78,7 +81,7 @@ export interface PlaceEdit {
 }
 
 const MOST_LETTERS = 200;
-const isLine = (value: unknown) =>
+export const isLine = (value: unknown): value is string =>
   typeof value === "string" &&
   value.trim() !== "" &&
   value.length <= MOST_LETTERS &&

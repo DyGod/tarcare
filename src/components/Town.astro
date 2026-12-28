@@ -1,24 +1,30 @@
 ---
 import { ER, HOME, hashOf } from "../rules/address.ts";
-import { formatKm } from "../rules/distance.ts";
-import { countPlaces, pageOf } from "../rules/hospital.ts";
-import { formatDay } from "../rules/listings.ts";
-import { kindLabel } from "../rules/nearby.ts";
-import { AROUND, pageOfProvince } from "../rules/province.ts";
+import { countPlaces } from "../rules/hospital.ts";
+import { pageOfProvince } from "../rules/province.ts";
 import {
   aboutTown,
   byHmo,
-  daysOf,
   descriptionOfTown,
   headingOfTown,
   inOrder,
   titleOfTown,
   type Town,
 } from "../rules/town.ts";
-import "../styles/hospitals.css";
+import Beside from "./Beside.astro";
+import Brand from "./Brand.astro";
 import Crumbs from "./Crumbs.astro";
+import End from "./End.astro";
+import ErLine from "./ErLine.astro";
+import Group from "./Group.astro";
+import HmoCards from "./HmoCards.astro";
+import HmoPreview from "./HmoPreview.astro";
 import Icon from "./Icon.astro";
+import Jump from "./Jump.astro";
 import Layout from "./Layout.astro";
+import PlaceItem from "./PlaceItem.astro";
+// After those of the layout, as on the other pages, because the last of two equal rules counts.
+import "../styles/hospitals.css";
 
 interface Props {
   page: Town;
@@ -26,7 +32,6 @@ interface Props {
 const { page } = Astro.props;
 const { province, town, places, near, outside } = page;
 const isProvince = province === town;
-const around = AROUND[province];
 const hmos = byHmo(places);
 const all = inOrder(places);
 const hospitals = all.filter(({ kind }) => kind === "hospital");
@@ -34,8 +39,8 @@ const groups = [
   {
     id: "listed",
     link: "HMOs of each hospital",
-    title: "Hospitals and the HMOs they list",
-    about: "The page of each hospital says where we got its list.",
+    title: "Hospitals and their HMOs",
+    about: "The page of each one names them all, and says where we got them.",
     places: hospitals.filter(({ listings }) => listings.length),
   },
   {
@@ -49,21 +54,20 @@ const groups = [
     id: "infirmaries",
     link: "Infirmaries",
     title: "Infirmaries",
-    about:
-      "An infirmary is smaller than a hospital and may not have an ER. Where we show no HMO, we do not know yet.",
+    about: "An infirmary may not have an ER.",
     places: all.filter(({ kind }) => kind === "infirmary"),
   },
 ].filter(({ places }) => places.length);
 const parts = [
-  ...(hmos.length ? [{ id: "hmos", link: "By HMO" }] : []),
-  ...groups,
-  { id: "outside", link: `ERs outside ${town}` },
+  ...(hmos.length ? [{ name: "By HMO", href: "#hmos", many: hmos.length }] : []),
+  ...groups.map(({ link, id, places }) => ({ name: link, href: `#${id}`, many: places.length })),
+  { name: `ERs outside ${town}`, href: "#outside", many: outside.length },
 ];
 ---
 
 <Layout title={titleOfTown(page, places)} description={descriptionOfTown(page, places)} wide>
-  <header><a class="brand" href="/">TarCare</a></header>
-  <main class="town">
+  <header><Brand /></header>
+  <main class="groups">
     <Crumbs
       above={[
         { name: "All hospitals", href: "/hospitals/" },
@@ -75,111 +79,82 @@ const parts = [
       <h1>{headingOfTown(page, places)}</h1>
       <p>{aboutTown(page, places)}</p>
       <p>
-        <strong>If your HMO is missing at a hospital, we do not know if it is accepted there.</strong>{" "}
-        Call before you go. A plan can still exclude a hospital.
+        A plan can still exclude a hospital. <strong>Call first.</strong> If your HMO is missing at a
+        hospital, we do not know if it is accepted there.
       </p>
-      <p>If a life is at risk, go to the nearest ER first.</p>
-      <a class="act er nearest" href={ER.path}><Icon name="er" size={28} />Nearest ER to you</a>
-      {
-        around && (
-          <p>
-            Around this city: <a href={pageOfProvince(around)}>{around}</a>
-          </p>
-        )
-      }
-      <nav aria-label="On this page">
-        <ul class="jump">
-          {parts.map(({ id, link }) => <li><a class="tap" href={`#${id}`}>{link}</a></li>)}
-        </ul>
-      </nav>
+      {isProvince && <ul class="links"><Beside {province} /></ul>}
+      <nav aria-label="On this page"><Jump to={parts} /></nav>
     </div>
+    <ErLine />
     {
       hmos.length > 0 && (
-        <section class="card" id="hmos">
-          <h2>By HMO</h2>
-          <nav aria-label="HMOs">
-            <ul class="jump">
-              {hmos.map(({ hmo }) => (
-                <li>
-                  <a class="tap" href={`#${hmo.id}`}>{hmo.name}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div class="towns by-hmo">
+        <Fragment>
+          <Group id="hmos" title="By HMO">
+            <nav aria-label="HMOs">
+              <Jump
+                to={hmos.map(({ hmo, places }) => ({
+                  hmo,
+                  name: hmo.name,
+                  href: `#${hmo.id}`,
+                  many: places.length,
+                }))}
+              />
+            </nav>
+          </Group>
+          <div class="by-hmo">
             {hmos.map(({ hmo, places }) => (
-              <section id={hmo.id}>
-                <h3>{hmo.name}</h3>
+              <Group {hmo}>
                 <p class="small">We know of {countPlaces(places)}</p>
-                <ul>
+                <ul class="even">
                   {places.map((place) => (
-                    <li>
-                      <a class="tap" href={pageOf(place.id)}>{place.name}</a>{" "}
-                      <span class="small">{kindLabel(place)}</span>
-                    </li>
+                    <PlaceItem
+                      {place}
+                      day={place.listings.find((one) => one.hmo === hmo.id)?.checked}
+                    />
                   ))}
                 </ul>
-                <a class="near" href={HOME.path + hashOf({ hmo: hmo.id, near })}>
-                  {hmo.name} near {town}
-                </a>
-              </section>
+                <p class="links">
+                  <a href={HOME.path + hashOf({ hmo: hmo.id, near })}>
+                    <Icon name="search" size={24} />{hmo.name} near {town}
+                  </a>
+                </p>
+              </Group>
             ))}
           </div>
-        </section>
+        </Fragment>
       )
     }
     {
       groups.map(({ id, title, about, places }) => (
-        <section class="card" id={id}>
-          <h2>{title}</h2>
-          <p>{about}</p>
+        <Group {id} {title}>
+          <p class="small">{about}</p>
           <ul class="towns">
             {places.map((place) => (
-              <li>
-                <a class="tap" href={pageOf(place.id)}>{place.name}</a>
-                <p class="small">
-                  {kindLabel(place)}
-                  {place.phone && (
-                    <a class="tap" href={`tel:${place.phone.dial}`}>{place.phone.show}</a>
-                  )}
-                </p>
-                {daysOf(place.listings).map(({ day, hmos }) => (
-                  <Fragment>
-                    <ul class="names">
-                      {hmos.map((name) => <li>{name}</li>)}
-                    </ul>
-                    <p class="small">
-                      <span>
-                        Checked <time datetime={day}>{formatDay(day, null)}</time>
-                      </span>
-                    </p>
-                  </Fragment>
-                ))}
-              </li>
+              <PlaceItem {place}>
+                <HmoPreview {place} />
+              </PlaceItem>
             ))}
           </ul>
-        </section>
+        </Group>
       ))
     }
-    <section class="card" id="outside">
-      <h2>Nearest ERs outside {town}</h2>
-      <p>From the center of {town}, in a straight line. The road is longer.</p>
+    <Group id="outside" title={`Nearest ERs outside ${town}`}>
+      <p class="small">From the center of {town}, in a straight line. The road is longer.</p>
       <ul class="towns">
         {
           outside.map((place) => (
-            <li>
-              <a class="tap" href={pageOf(place.id)}>{place.name}</a>
-              <p class="small">
-                <span>{formatKm(place.km)}</span>
-                <span>{kindLabel(place)}</span>
-                <span>{place.town}</span>
-                {!place.isSure && <span>Nobody has checked its place on the map</span>}
-              </p>
-            </li>
+            <PlaceItem {place}>
+              {!place.isSure && <p class="small">Nobody has checked its place on the map</p>}
+              <HmoPreview {place} />
+            </PlaceItem>
           ))
         }
       </ul>
-      <p>Or see the <a href={ER.path + hashOf({ near })}>nearest ER to the center</a>.</p>
-    </section>
+      <p class="links">
+        <a href={ER.path + hashOf({ near })}><Icon name="er" size={24} />Nearest ER to the center</a>
+      </p>
+    </Group>
+    <End />
   </main>
+  {[...places, ...outside].some(({ listings }) => listings.length) && <HmoCards />}
 </Layout>

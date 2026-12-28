@@ -1,12 +1,12 @@
-// Draws the icon of the site, and the picture that a chat app shows with any link to it, from our own
-// tarsier, colours and font. After a change of any of these, run it, look at the files and commit them.
+// Draws the icons of the site, and the picture that a chat app shows with any link to it, from our own
+// logo, tarsier, colours and font. After a change of any of these, run it, look at the files and commit them.
 // Usage: pnpm looks
 import { readFileSync, writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 
 const read = (file: string) => readFileSync(file, "utf8");
-const icon = read("tools/looks/icon.svg");
+const icon = read("src/components/icon.svg");
 
 const drawings = [
   {
@@ -14,14 +14,14 @@ const drawings = [
     // Google asks for more than 48.
     width: 96,
     height: 96,
-    body: `<div class="icon">${icon}</div>`,
+    body: icon,
   },
   {
     // An iPhone looks for this name by itself, and rounds the corners.
     file: "public/apple-touch-icon.png",
     width: 180,
     height: 180,
-    body: `<div class="icon square">${icon}</div>`,
+    body: `<div class="square">${icon}</div>`,
   },
   {
     file: "src/components/preview.png",
@@ -32,7 +32,7 @@ const drawings = [
       <div class="scene">${read("src/components/scene.svg")}</div>
       <div class="preview">
         <div class="tarsier">${read("src/components/tarsier.svg")}</div>
-        <div class="board"><b>TarCare</b><p>Find the nearest hospital<br />that lists your HMO</p></div>
+        <div class="board">${read("src/components/logo.svg")}<p>Locate your<br />nearest ER Now!</p></div>
       </div>`,
   },
 ];
@@ -41,8 +41,7 @@ const COLORS = 64;
 
 const looks = `
   body { background: none; }
-  .icon { overflow: hidden; border-radius: 20%; background: var(--plum); }
-  .square { border-radius: 0; }
+  .square { background: var(--mint); }
   .preview { display: grid; align-content: end; justify-items: center; height: 100vh; }
   .tarsier { width: 430px; margin: 0 0 -10px 58px; }
   .board {
@@ -56,8 +55,8 @@ const looks = `
     line-height: 1.12;
     text-align: center;
   }
-  .board b { font-size: 140px; }
-  .board p { font-size: 54px; }`;
+  .board svg { width: 540px; margin: 12px 0 22px; }
+  .board p { font-size: 58px; }`;
 
 const styles = ["tokens", "base", "page"].map(
   (name) => `<link rel="stylesheet" href="/src/styles/${name}.css" />`,

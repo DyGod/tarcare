@@ -5,7 +5,6 @@ import type { Listing } from "./listings.ts";
 import {
   aboutTown,
   byHmo,
-  daysOf,
   descriptionOfTown,
   moreNeeded,
   nearestOutside,
@@ -142,17 +141,6 @@ test("lists the hospitals of each HMO, the highest level first and infirmaries l
     ["avega", [low.id]],
   ]);
   expect(byHmo([none])).toEqual([]);
-});
-
-test("names the HMOs of each day once, the newest day first", () => {
-  const { listings } = place(["maxicare", "icare", "avega"]);
-  const [one, two, three] = listings;
-  if (!one || !two || !three) throw new Error("There should be three.");
-  expect(daysOf([one, { ...two, checked: "2026-12-24" }, three])).toEqual([
-    { day: "2026-12-24", hmos: ["iCare"] },
-    { day: "2026-12-22", hmos: ["Maxicare", "Avega"] },
-  ]);
-  expect(daysOf([])).toEqual([]);
 });
 
 test("the nearest ERs outside a town are hospitals with a place on the map", () => {

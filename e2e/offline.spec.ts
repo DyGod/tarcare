@@ -27,6 +27,7 @@ import {
   PASIG,
   PASIG_ER,
   refuseLocation,
+  showHospitals,
   startTitle,
   useMyLocation,
 } from "./page.ts";
@@ -58,7 +59,11 @@ test("without a signal, opening and refreshing show the last results, when and f
   page,
 }) => {
   await searchThenLoseSignal(page);
-  for (const open of [() => page.goto("/"), () => page.reload()]) {
+  const comeAgain = async () => {
+    await page.goto("/");
+    await showHospitals(page);
+  };
+  for (const open of [comeAgain, () => page.reload()]) {
     await open();
     await expect(title(page, OLD_HERE)).toBeFocused();
     await expect(bar(page)).toContainText(
@@ -69,7 +74,9 @@ test("without a signal, opening and refreshing show the last results, when and f
   await expect(title(page, OLD_HERE)).toHaveAccessibleDescription(/^No connection\..+nearest ER/);
   await expect(page.getByText("Distances are from where you were then.")).toBeVisible();
   const er = page.locator("#risk");
-  await expect(er).toContainText(/Rizal Medical Center, about \d\skm from where you were\./);
+  await expect(er).toContainText(
+    /Prime Hospital and Medical Center - Pasig, about \d\skm from where you were\./,
+  );
   await expect(er.getByRole("link", { name: `Call ${PASIG_ER}` })).toHaveAttribute("href", /^tel:/);
   expect(
     await page
@@ -115,9 +122,9 @@ test("saved results for another HMO or place are not passed off as the answer", 
 }) => {
   await searchThenLoseSignal(page);
   await page.goto("/");
-  await page.locator("#asked").click();
   await page.getByRole("button", { name: /^My HMO/ }).click();
   await page.locator("#which").getByRole("button", { name: "PhilCare" }).click();
+  await showHospitals(page);
   await expect(title(page, OLD_HERE)).toBeVisible();
   await expect(bar(page)).toContainText(
     "You asked for PhilCare near you. Nothing is saved for that.",
@@ -175,6 +182,7 @@ test("when the phone cannot be found and has no signal, the last results still s
   await searchThenLoseSignal(page);
   await refuseLocation(page, 2);
   await page.goto("/");
+  await showHospitals(page);
   await expect(title(page, OLD_HERE)).toBeVisible();
 });
 
@@ -227,7 +235,6 @@ for (const one of Object.values(ER_PAGES)) {
 test("without a signal, Back and refresh work between the start and /er/", async ({ page }) => {
   await searchThenLoseSignal(page);
   await page.goto("/");
-  await page.locator("#asked").click();
   await expect(startTitle(page)).toBeVisible();
   await page.getByRole("button", { name: "Nearest ER now" }).click();
   const er = title(page, "Nearest ER near where you were");
@@ -263,6 +270,7 @@ test("our own fault also shows the last results, and does not blame the signal",
   await expect(near(page, "you")).toBeVisible();
   await page.route("**/api/nearby", (route) => route.fulfill({ status: 500, body: "Down" }));
   await page.goto("/");
+  await showHospitals(page);
   await expect(title(page, OLD_HERE)).toBeVisible();
   await expect(bar(page)).toContainText("Something went wrong. These are the last results");
 });
@@ -279,6 +287,7 @@ for (const [what, broken] of Object.entries({
       else localStorage.setItem("last", value);
     }, broken);
     await page.goto("/");
+    await showHospitals(page);
     await expect(title(page, "No connection")).toBeFocused();
     await expect(again(page)).toBeVisible();
     await expect(page.getByRole("link", { name: "Search Google Maps" })).toBeVisible();
@@ -336,6 +345,7 @@ for (const [what, waitsFor] of [
     if (what === "for an answer") await page.route("**/api/nearby", () => undefined);
     else await neverLocate(page);
     await page.goto("/");
+    await showHospitals(page);
     await expect(page.locator("#wait")).toBeVisible();
     await expect(page.locator("#wait-last")).toBeHidden();
     await page.waitForTimeout(300);
@@ -411,6 +421,7 @@ test("saved results fit a small screen with text at twice the size", async ({ pa
   await page.setViewportSize({ width: 320, height: 640 });
   await searchThenLoseSignal(page);
   await page.goto("/");
+  await showHospitals(page);
   await expect(title(page, OLD_HERE)).toBeVisible();
   for (const size of ["150%", "200%"]) {
     await page.evaluate((text) => (document.documentElement.style.fontSize = text), size);
@@ -449,6 +460,7 @@ const deployed = test.extend<{ site: Site }>({
       ".css": "text/css",
       ".woff2": "font/woff2",
       ".png": "image/png",
+      ".svg": "image/svg+xml",
     };
     const server = createServer((request, response) => {
       void (async () => {
@@ -504,7 +516,8 @@ interface Site {
   asked: string[];
 }
 
-const renamed = (text: string) => text.replace(/\.([\w-]{8})\.(js|css|woff2|png)/g, ".new-$1.$2");
+const renamed = (text: string) =>
+  text.replace(/\.([\w-]{8})\.(js|css|woff2|png|svg)/g, ".new-$1.$2");
 // The same site with other words, and mostly other file names, as after a deploy.
 function newVersion({ folder, files }: Site, names: "same" | "other" = "other") {
   const next = join(folder, "new");
@@ -513,7 +526,7 @@ function newVersion({ folder, files }: Site, names: "same" | "other" = "other") 
     const text = readFileSync(join(next, file), "utf8")
       // The version and the marks in the pages.
       .replace(/\b[0-9a-f]{16}\b/g, "new-$&")
-      .replaceAll("Find the nearest hospital that lists", "New: the nearest hospital that lists");
+      .replaceAll("Locate your nearest ER Now!", "New: locate your nearest ER");
     writeFileSync(join(next, file), names === "same" ? text : renamed(text));
   }
   if (names === "same") return next;
@@ -554,7 +567,7 @@ deployed(
       await page.goto(site.url + address);
       await expect(page.getByText("This page did not start.")).toBeVisible({ timeout: 8_000 });
       await expect(page.locator(".unstarted").getByRole("link", { name: other })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Show hospitals|Send report/ })).toBeHidden();
+      await expect(page.getByRole("button", { name: /Show hospitals|Send update/ })).toBeHidden();
       await expectSound(page);
     }
     // The saved site is still the whole old one.
@@ -592,7 +605,7 @@ deployed.describe("on any screen", () => {
       await isNew(page);
       await expectAlive(page);
       await page.goto(`${site.url}report`);
-      await expect(page.getByRole("heading", { name: "Report a change" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Suggest an update" })).toBeVisible();
     },
   );
 

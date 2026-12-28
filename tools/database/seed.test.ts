@@ -66,7 +66,12 @@ test("stops, and says what to do, when the real listings are not there", () => {
 });
 
 test("every sample listing says it is made up", () => {
-  for (const { page } of sample) expect(page).toMatch(/^https:\/\/example\.com\/made-up/);
+  const paged = sample.filter(({ page }) => page !== null);
+  // One of each kind that has no page to say so. data/README.md does.
+  expect(sample.filter((one) => !paged.includes(one)).map(({ place }) => place)).toEqual([
+    659, 659, 659,
+  ]);
+  for (const { page } of paged) expect(page).toMatch(/^https:\/\/example\.com\/made-up/);
 });
 
 test("the sample has every HMO, and no ValuCare near Baguio", () => {

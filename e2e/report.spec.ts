@@ -12,10 +12,10 @@ import {
 test.beforeEach(useOwnNetwork);
 
 const place = (page: Page) => page.getByRole("button", { name: /^Hospital / });
-const send = (page: Page) => page.getByRole("button", { name: "Send report" });
-const title = (page: Page) => page.getByRole("heading", { name: "Report a change" });
+const send = (page: Page) => page.getByRole("button", { name: "Send update" });
+const title = (page: Page) => page.getByRole("heading", { name: "Suggest an update" });
 const thanks = (page: Page) =>
-  page.getByRole("heading", { name: "Thank you. We have your report." });
+  page.getByRole("heading", { name: "Thank you. We have your update." });
 const said = (page: Page) => page.locator("#form-problem");
 
 async function chooseHospital(page: Page, name = "The Medical City") {
@@ -49,7 +49,7 @@ test("from a result, a report takes a few keys, and is not in any address", asyn
   await expect(near(page, "you")).toBeVisible();
   const card = page.locator("#places > li").nth(1);
   const name = await card.getByRole("heading").innerText();
-  await card.getByRole("link", { name: `Report a change at ${name}` }).press("Enter");
+  await card.getByRole("link", { name: `Suggest an update for ${name}` }).press("Enter");
   await expect(place(page)).toContainText(name);
   await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("maxicare");
   await place(page).focus();
@@ -73,7 +73,7 @@ test("from a result, a report takes a few keys, and is not in any address", asyn
   ).toEqual([]);
 
   // The next HMO at the same desk.
-  await page.getByRole("button", { name: "Report another HMO" }).click();
+  await page.getByRole("button", { name: "Update another HMO" }).click();
   await expect(page.getByLabel("HMO", { exact: true })).toBeFocused();
   await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("");
   await expect(place(page)).toContainText(name);
@@ -82,9 +82,9 @@ test("from a result, a report takes a few keys, and is not in any address", asyn
 
 test("from the footer, the form is empty and only finds our hospitals", async ({ page }) => {
   await comeBack(page);
-  await page.locator("#places a", { hasText: "Report a change" }).first().click();
+  await page.locator("#places [data-report]").first().click();
   await expect(place(page)).not.toContainText("Choose");
-  await page.locator("footer").getByRole("link", { name: "Report a change" }).click();
+  await page.locator("footer").getByRole("link", { name: "Suggest an update" }).click();
   await expect(place(page)).toContainText("Choose");
   await place(page).click();
   const sheet = page.getByRole("dialog", { name: "Which hospital?" });
@@ -280,7 +280,7 @@ test("a form left open past midnight in Manila takes the new day", async ({ page
 
 test("Back closes the hospital sheet and stays on the form", async ({ page }) => {
   await comeBack(page);
-  await page.locator("#places a", { hasText: "Report a change" }).first().click();
+  await page.locator("#places [data-report]").first().click();
   await expect(place(page)).not.toContainText("Choose");
   await page.getByLabel("I called the hospital").check();
   await place(page).click();
@@ -302,11 +302,11 @@ test("Back closes the hospital sheet and stays on the form", async ({ page }) =>
 
 test("a card opened in a new tab leaves nothing for the next form", async ({ page }) => {
   await comeBack(page);
-  const card = page.locator("#places a", { hasText: "Report a change" }).first();
+  const card = page.locator("#places [data-report]").first();
   const opened = page.context().waitForEvent("page");
   await card.click({ modifiers: ["ControlOrMeta"] });
   await expect(place(await opened)).toContainText("Choose");
-  await page.locator("footer").getByRole("link", { name: "Report a change" }).click();
+  await page.locator("footer").getByRole("link", { name: "Suggest an update" }).click();
   await expect(place(page)).toContainText("Choose");
   // Nor does one that was left behind in another way.
   await page.evaluate(() => {
@@ -314,7 +314,7 @@ test("a card opened in a new tab leaves nothing for the next form", async ({ pag
     sessionStorage.setItem("report", JSON.stringify({ hospital, fields: {} }));
   });
   await page.goto("/");
-  await page.locator("footer").getByRole("link", { name: "Report a change" }).click();
+  await page.locator("footer").getByRole("link", { name: "Suggest an update" }).click();
   await expect(place(page)).toContainText("Choose");
 });
 

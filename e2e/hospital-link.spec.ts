@@ -14,21 +14,31 @@ import {
 
 test.beforeEach(useOwnNetwork);
 
-// These depend on data/places.json.
+// These depend on data/places.json and data/place-edits.json.
 const HOSPITAL = "/hospitals/659/";
-const FAR = "7.5\u00a0km away in a straight line";
+const FAR = "7.5\u00a0km in a straight line";
 const NO_PHONE = "/hospitals/41/";
-const NO_POINT_OR_PHONE = "/hospitals/362/";
+const NO_POINT = "/hospitals/2/";
 const INFIRMARY = "/hospitals/337/";
 // Its position is checked, but tools/pictures/made-up.ts leaves its picture out.
 const NO_PICTURE = "/hospitals/1/";
 
-const places = JSON.parse(readFileSync("data/places.json", "utf8")) as {
+const readData = (name: string): unknown => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
+interface Listed {
   number: number;
   name: string;
   phone: string | null;
   position: string;
-}[];
+}
+const pins = new Map(
+  (readData("place-edits") as { number: number; pin?: { position: string } }[]).map(
+    ({ number, pin }) => [number, pin],
+  ),
+);
+const places = (readData("places") as Listed[]).map((place) => ({
+  ...place,
+  position: pins.get(place.number)?.position ?? place.position,
+}));
 const longest = (of: typeof places) =>
   of.reduce((a, b) => (b.name.length > a.name.length ? b : a)).number;
 
@@ -65,28 +75,47 @@ const usePhone = (page: Page, menu: string, canCopy = true) =>
     [menu, canCopy] as const,
   );
 
+test("on a phone the name, the map, the facts, Call and Directions are in view at once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(HOSPITAL);
+  for (const part of [
+    page.getByRole("heading", { level: 1 }),
+    picture(page),
+    page.locator(".facts"),
+    link(page, "Call"),
+    link(page, "Directions"),
+  ])
+    await expect(part).toBeInViewport({ ratio: 1 });
+});
+
 test("directions and Call are in view without scrolling, also under the longest name", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const unchecked = longest(places.filter(({ phone, position }) => phone && position === "check"));
-  for (const place of [longest(places), unchecked, 659]) {
+  const pictured = longest(places.filter(({ phone, position }) => phone && position === "sure"));
+  for (const place of [longest(places), unchecked, pictured, 659]) {
     await page.goto(`/hospitals/${place}/`);
     await expect(link(page, "Call")).toBeInViewport({ ratio: 1 });
-    await expect(link(page, /Directions|Search Google Maps/)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".ways .solid")).toHaveText(
+      /^\s*(Directions|Search Google Maps)\s*$/,
+    );
+    await expect(page.locator(".ways .solid")).toBeInViewport({ ratio: 1 });
   }
   await page.goto(`/hospitals/${unchecked}/`);
   await expect(link(page, "Directions")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Nobody has checked its place on the map yet.")).toBeVisible();
+  await expect(page.getByText("Nobody has checked its place on the map.")).toBeVisible();
 });
 
-test("a place without a phone number, or without a position too, still helps", async ({ page }) => {
+test("a place without a phone number, or without a position, still helps", async ({ page }) => {
   await page.goto(NO_PHONE);
   await expect(link(page, "Directions")).toBeVisible();
   await expect(link(page, "Call")).toHaveCount(0);
-  await expect(page.getByText("We have no phone number")).toBeVisible();
+  await expect(page.getByRole("button", { name: "We have no phone number" })).toBeDisabled();
   await expect(share(page)).toBeVisible();
-  await page.goto(NO_POINT_OR_PHONE);
+  await page.goto(NO_POINT);
   await expect(link(page, "Search Google Maps")).toBeVisible();
   await expect(link(page, "Directions")).toHaveCount(0);
   await expect(away(page)).toHaveCount(0);
@@ -136,7 +165,7 @@ test("a slow picture has its room from the start, and one that fails keeps it", 
   await page.evaluate(() => document.fonts.load("500 1rem 'Hanken Grotesk'"));
   const spots = () =>
     page
-      .locator("main .card > *, .picture *, footer")
+      .locator("main .card > *, .facts li, .picture *, footer")
       .evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())));
   await expect(share(page)).toBeVisible();
   const before = await spots();
@@ -160,9 +189,9 @@ test("a place without a picture, or that nobody has checked, has a page without 
   page,
 }) => {
   const unchecked = places.find(({ position }) => position === "check")?.number ?? 0;
-  for (const address of [NO_PICTURE, `/hospitals/${unchecked}/`, NO_POINT_OR_PHONE]) {
+  for (const address of [NO_PICTURE, `/hospitals/${unchecked}/`, NO_POINT]) {
     await page.goto(address);
-    await expect(link(page, "Report a change")).toBeVisible();
+    await expect(link(page, "Suggest an update")).toBeVisible();
     await expect(page.locator("main img, .picture")).toHaveCount(0);
     await expectSound(page);
   }
@@ -172,7 +201,8 @@ test("an infirmary says that it may not have an ER, and leads to the nearest one
   page,
 }) => {
   await page.goto(INFIRMARY);
-  await expect(page.getByText("Infirmary", { exact: true })).toBeVisible();
+  await expect(page.getByText("Inf", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Infirmary", { exact: true })).toContainText("Infirmary");
   await expect(page.getByText("An infirmary may not have an ER.")).toBeVisible();
   await link(page, "nearest ER").click();
   await expect(page).toHaveURL("/er/");
@@ -257,7 +287,7 @@ test("someone who allows their location sees how far it is, and nothing moves or
     };
   });
   await page.goto(HOSPITAL);
-  const parts = page.locator("main .card > *, .ways > *, footer");
+  const parts = page.locator("main .card > *, .facts li, .ways > *, footer");
   const spots = () =>
     parts.evaluateAll((all) =>
       all.map((one) => JSON.stringify((one as HTMLElement).getBoundingClientRect())),

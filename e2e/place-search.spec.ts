@@ -1,10 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   chooseHmo,
   expectNothingCutOff,
   expectSound,
   near,
   neverLocate,
+  showHospitals,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -88,6 +89,7 @@ test("back, refresh and another place land where a person expects", async ({ pag
   await place.click();
   await box(page).fill("quiapo");
   await spots(page).first().click();
+  await showHospitals(page);
   await expect(near(page, "Quiapo")).toBeVisible();
   await page.goBack();
   await expect(startTitle(page)).toBeFocused();
@@ -269,6 +271,107 @@ for (const height of [380, 300])
     await box(page).fill("medical city");
     await expect(spots(page).first().getByText("The Medical City")).toBeInViewport();
     await expect(page.locator("#where .field")).toBeInViewport({ ratio: 1 });
+    await expectSound(page);
+  });
+
+// Browsers here have no keyboard on the screen, so this says what a phone does: the page stays as high as
+// it was, and only the part above the keyboard is seen. An iPhone may push that part down the page.
+const useKeyboard = async (page: Page) => {
+  await page.addInitScript(() => {
+    const seen = { height: innerHeight, offsetTop: 0, scale: 1 };
+    Object.defineProperty(window, "visualViewport", {
+      value: Object.assign(new EventTarget(), seen),
+    });
+  });
+  return (seen: { height: number; offsetTop?: number; scale?: number }) =>
+    page.evaluate((now) => {
+      Object.assign(visualViewport ?? {}, { offsetTop: 0, scale: 1 }, now);
+      visualViewport?.dispatchEvent(new Event("resize"));
+    }, seen);
+};
+const edgesOf = async (part: Locator) => {
+  const { y = NaN, height = NaN } = (await part.boundingBox()) ?? {};
+  return { top: y, bottom: y + height };
+};
+const BESIDE = 12;
+
+for (const { path, open, name } of [
+  { path: "/", open: chooseHmo, name: "Type a place" },
+  {
+    path: "/report/",
+    open: async (page: Page) => {
+      await page.goto("/report/");
+      await page.getByRole("button", { name: "Hospital Choose" }).click();
+    },
+    name: "Its name",
+  },
+])
+  test(`the sheet to type a place on ${path} stands at the bottom, or above the keyboard`, async ({
+    page,
+  }) => {
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    const sheet = page.locator("#where");
+    const field = page.locator("#where .field");
+    const input = page.getByRole("textbox", { name });
+    const show = await useKeyboard(page);
+    await open(page);
+    const start = await edgesOf(sheet);
+    if (width < 768) expect(start.bottom).toBeCloseTo(height - BESIDE, 0);
+    // On a computer it stands in the middle, as the one for the HMO does.
+    else expect(start.top).toBeCloseTo(height - start.bottom, 0);
+
+    await input.focus();
+    for (const [covered, offsetTop] of [
+      [300, 0],
+      [300, 200],
+      [440, 0],
+    ] as const) {
+      await show({ height: height - covered, offsetTop });
+      const [low, high] = [offsetTop + height - covered, offsetTop];
+      for (const part of [sheet, field]) {
+        const { top, bottom } = await edgesOf(part);
+        expect(top).toBeGreaterThanOrEqual(high);
+        expect(bottom).toBeLessThanOrEqual(low);
+      }
+      if (width < 768) expect((await edgesOf(sheet)).bottom).toBeCloseTo(low - BESIDE, 0);
+    }
+
+    // The first results are above it too, and the text box stays put while they come and go.
+    await show({ height: height - 300 });
+    await input.fill("medical city");
+    await expect(spots(page).nth(1)).toBeVisible();
+    const typed = await edgesOf(field);
+    expect((await edgesOf(spots(page).nth(1))).bottom).toBeLessThan(height - 300);
+    await input.fill("zzzz");
+    await expect(sheet.getByRole("status")).toHaveText(/^No (place|hospital) found/);
+    expect(await edgesOf(field)).toEqual(typed);
+
+    // Someone who zooms in moves over the sheet, so it does not follow.
+    const before = await edgesOf(sheet);
+    await show({ height: height / 2, offsetTop: 90, scale: 2 });
+    expect(await edgesOf(sheet)).toEqual(before);
+  });
+
+for (const size of ["100%", "200%"])
+  test(`the text box and a match stay above the keyboard of a small phone with text at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const show = await useKeyboard(page);
+    await openSheet(page);
+    await page.evaluate((text) => (document.documentElement.style.fontSize = text), size);
+    await box(page).focus();
+    await show({ height: 300 });
+    const field = page.locator("#where .field");
+    expect((await edgesOf(field)).bottom).toBeLessThanOrEqual(300);
+    await box(page).fill("medical city");
+    const first = spots(page).first().getByText("The Medical City");
+    await expect(first).toBeVisible();
+    for (const part of [field, first]) {
+      const { top, bottom } = await edgesOf(part);
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(bottom).toBeLessThanOrEqual(300);
+    }
     await expectSound(page);
   });
 

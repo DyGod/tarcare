@@ -1,4 +1,5 @@
 ---
+import Brand from "../components/Brand.astro";
 import Data from "../components/Data.astro";
 import Finder from "../components/Finder.astro";
 import Icon from "../components/Icon.astro";
@@ -9,10 +10,10 @@ import { HOME } from "../rules/address.ts";
   title={HOME.title}
   description="Pick your HMO and see the nearest hospitals that list it in Luzon, Cebu and Davao, with directions and phone numbers."
 >
-  <h1 class="brand" slot="header">TarCare</h1>
+  <h1 slot="header"><Brand /></h1>
   <Fragment slot="intro">
-    <h2 id="start-title" tabindex="-1">Find the nearest hospital that lists your HMO</h2>
-    <p>In Luzon, Cebu and Davao, with directions and phone numbers.</p>
+    <h2 id="start-title" tabindex="-1">Locate your nearest ER Now!</h2>
+    <p>Find any HMO-accredited hospital in the Philippines here</p>
   </Fragment>
   <Fragment slot="form">
     <button type="button" class="pick" id="my-hmo" aria-haspopup="dialog">
@@ -29,7 +30,7 @@ import { HOME } from "../rules/address.ts";
       <Icon name="er" size={34} />Nearest ER now
     </button>
     <button type="button" class="act solid" id="go">
-      <Icon name="hospital" size={30} />Show hospitals
+      <Icon name="hospital" size={40} />Show hospitals
     </button>
   </Fragment>
   {/* The name that search engines show above our pages. They read it only here. */}

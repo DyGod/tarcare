@@ -11,6 +11,7 @@ const nothing: Link = {
 
 test.each<[string, Partial<Link>]>([
   ["#hmo=icare&near=here", { hmo: "icare", near: "here" }],
+  ["#hmo=none&near=pasig", { hmo: "none", near: "pasig" }],
   ["#hmo=icare&near=pasig", { hmo: "icare", near: "pasig" }],
   ["#hmo=icare&near=cubao,quezon-city", { hmo: "icare", near: "cubao,quezon-city" }],
   ["#hmo=icare&near=652", { hmo: "icare", near: "652" }],

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hmoOf, HMOS } from "./hmos.ts";
+import { cardOf, choiceOf, hmoOf, HMOS, NO_HMO } from "./hmos.ts";
 
 test("has 8 main HMOs, then the rest by name", () => {
   expect(HMOS.findIndex(({ main }) => !main)).toBe(8);
@@ -17,4 +17,20 @@ test.each([undefined, null, "", "Maxicare", "philhealth", "toString", 3, ["maxic
 
 test("knows an HMO by its id", () => {
   expect(hmoOf("medicard")).toMatchObject({ name: "MediCard" });
+});
+
+test("only the main HMOs and having none have a card of their own", () => {
+  expect([hmoOf("icare"), NO_HMO, hmoOf("kaiser"), null].map(cardOf)).toEqual([
+    "#card-icare",
+    "#card-none",
+    "#card-other",
+    "#card-other",
+  ]);
+});
+
+test("having no HMO is a choice, but not an HMO", () => {
+  expect(choiceOf("none")).toBe(NO_HMO);
+  expect(hmoOf("none")).toBeNull();
+  expect(choiceOf("medicard")).toBe(hmoOf("medicard"));
+  expect(choiceOf("philhealth")).toBeNull();
 });

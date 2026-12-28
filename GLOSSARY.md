@@ -31,7 +31,7 @@ _Avoid_: Insurance, health card
 
 **Listing**:
 One record that a place accepts one HMO, with its source and the date it was checked.
-_Avoid_: Accreditation, partnership
+_Avoid_: Accreditation, partnership. Only the heading of a hospital's page says "Accredited HMO List", because the owner chose it.
 
 **Not confirmed**:
 TarCare has no listing for this place and HMO. It never means the place refuses the HMO.
@@ -49,7 +49,7 @@ The newest answer someone got, saved on their phone for when there is no signal.
 _Avoid_: History, cache
 
 **Report**:
-What a visitor sends to say a listing is new, wrong or out of date.
+What a visitor sends to say a listing is new, wrong or out of date. On screen we say "update".
 _Avoid_: Vote, review
 
 **Total**:

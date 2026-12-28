@@ -3,9 +3,11 @@ import {
   allowLocation,
   chooseHmo,
   comeBack,
+  comeToStart,
   expectSound,
   near,
   PASIG,
+  showHospitals,
   startTitle,
   useMyLocation,
   watchRequests,
@@ -31,14 +33,21 @@ test("a new visitor gets Directions in 4 taps", async ({ page }) => {
   await expect(near(page, "you")).toBeFocused();
   const rows = page.locator("#places > li");
   const count = await rows.count();
-  await expect(rows.getByText(/^Checked \d+ [A-Z][a-z]+( \d{4})?$/)).toHaveCount(count);
+  await expect(rows.getByTitle(/^Checked \d+ [A-Z][a-z]+( \d{4})?$/)).toHaveCount(count);
   await expect(rows.getByRole("link", { name: /^Directions to / })).toHaveCount(count);
   await expect(page.getByText("If a life is at risk, go to the nearest ER first.")).toBeVisible();
   await expect(page.getByText("Other hospitals may list your HMO too.")).toBeVisible();
 });
 
-test("a returning visitor sees the matches without a tap", async ({ page }) => {
-  await comeBack(page);
+test("a returning visitor finds the start filled in, and sees the matches after a tap", async ({
+  page,
+}) => {
+  await comeToStart(page);
+  await expect(myHmo(page, "Maxicare")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My place My location" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(startTitle(page)).toBeVisible();
+  await showHospitals(page);
   await expect(near(page, "you")).toBeVisible();
   // A person taps somewhere before going back. Without that, browsers may skip the start.
   await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
@@ -52,10 +61,29 @@ test("a returning visitor sees the matches without a tap", async ({ page }) => {
 
   await myHmo(page, "Maxicare").click();
   await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await expect(myHmo(page, "Etiqa")).toBeVisible();
+  await expect(hmoSheet(page)).toBeHidden();
+  await page.waitForTimeout(300);
+  await expect(startTitle(page)).toBeVisible();
+  await showHospitals(page);
   await expect(
     page.getByRole("button", { name: "Etiqa near my location Change HMO or place" }),
   ).toBeVisible();
   await expect(near(page, "you")).toBeVisible();
+});
+
+test("Forward to a sheet that filled in the start does not bring the old answer back", async ({
+  page,
+}) => {
+  await comeToStart(page);
+  await myHmo(page, "Maxicare").click();
+  await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await expect(myHmo(page, "Etiqa")).toBeVisible();
+  await page.goForward();
+  await expect(hmoSheet(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hmoSheet(page)).toBeHidden();
+  await expect(myHmo(page, "Etiqa")).toBeVisible();
 });
 
 test("a late answer for one HMO never shows under another", async ({ page }) => {
@@ -71,6 +99,7 @@ test("a late answer for one HMO never shows under another", async ({ page }) => 
   await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
   await myHmo(page, "Maxicare").click();
   await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await showHospitals(page);
   await expect(near(page, "you")).toBeVisible();
   const shown = await page.locator("#places").innerText();
   const late = page.waitForResponse("**/api/nearby");
@@ -201,6 +230,9 @@ for (const gap of [150, 300])
     await expect(placeSheet(page)).toBeVisible();
     expect(await saved()).toBe("philcare");
     await doubleTap(placeSheet(page).getByRole("button", { name: "Use my location" }));
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await doubleTap(page.getByRole("button", { name: "Show hospitals" }));
     await expect(near(page, "you")).toBeFocused();
     await doubleTap(page.getByRole("button", { name: /Change HMO or place$/ }));
     await expect(startTitle(page)).toBeVisible();
@@ -210,7 +242,8 @@ for (const gap of [150, 300])
     await go.click({ trial: true });
     const under = await go.boundingBox();
     if (!under) throw new Error("The button has no size.");
-    const [x, y] = [under.x + under.width - 10, under.y + under.height / 2];
+    // On a phone the sheet covers all of it but the edge.
+    const [x, y] = [under.x + under.width - 4, under.y + under.height / 2];
     await page.getByRole("button", { name: "My place My location" }).click();
     await expect(page.locator(".settling")).toHaveCount(0);
     await page.mouse.click(x, y);
@@ -233,7 +266,7 @@ test("the keyboard does not wait for a sheet to settle", async ({ page }) => {
 
 for (const saved of ["", "gone-hmo", '{"id":"maxicare"}', "__proto__"])
   test(`asks again when the saved HMO is "${saved}"`, async ({ page }) => {
-    await comeBack(page, PASIG, saved);
+    await comeToStart(page, PASIG, saved);
     await expect(myHmo(page, "Choose")).toBeVisible();
     await page.waitForTimeout(300);
     await expect(startTitle(page)).toBeVisible();
@@ -301,4 +334,59 @@ test("large text on a small screen breaks no HMO name and hides no way to change
   await page.locator("#asked").click();
   expect(await linesOf(page.locator("#my-hmo b"))).toBe(1);
   await expectSound(page);
+});
+
+test("someone without an HMO gets every hospital near them, and it stays their choice", async ({
+  page,
+}) => {
+  const asked: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/nearby")) asked.push(request.postDataJSON());
+  });
+  await allowLocation(page, PASIG);
+  await page.goto("/");
+  await showHospitals(page);
+  await hmoSheet(page).getByRole("button", { name: "No HMO" }).click();
+  await useMyLocation(page);
+  await expect(near(page, "you")).toBeFocused();
+  await expect(page).toHaveURL("/#hmo=none&near=here");
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).not.toHaveProperty("hmo");
+  const rows = page.locator("#places > li");
+  await expect(rows).toHaveCount(20);
+  await expect(rows.getByText("Nearest ER", { exact: true }).filter({ visible: true })).toHaveCount(
+    1,
+  );
+  // Nothing is said about an HMO that nobody asked for.
+  await expect(rows.locator("[data-checked]")).toHaveCount(0);
+  await expect(page.getByText("Other hospitals may list your HMO too.")).toBeHidden();
+  await expect(page.getByRole("heading", { name: /confirmed near/ })).toHaveCount(0);
+  await expectSound(page);
+  await page.reload();
+  await expect(near(page, "you")).toBeVisible();
+  await page
+    .getByRole("button", { name: "All hospitals near my location Change HMO or place" })
+    .click();
+  await expect(myHmo(page, "No HMO")).toBeVisible();
+  await page.goto("/?again");
+  await expect(myHmo(page, "No HMO")).toBeVisible();
+  await showHospitals(page);
+  await rows
+    .first()
+    .getByRole("link", { name: /^Suggest an update for / })
+    .click();
+  await expect(page.getByRole("button", { name: /^Hospital / })).not.toContainText("Choose");
+  await expect(page.getByRole("combobox", { name: "HMO", exact: true })).toHaveValue("");
+});
+
+test("a link for all hospitals does not take the place of an HMO", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await page.addInitScript(() => {
+    localStorage.setItem("hmo", "maxicare");
+  });
+  await page.goto("/#hmo=none&near=pasig");
+  await expect(near(page, "Pasig")).toBeVisible();
+  await expect(page.getByText("This link is for all hospitals")).toBeVisible();
+  await page.getByRole("button", { name: "Use Maxicare" }).click();
+  await expect(page).toHaveURL("/#hmo=maxicare&near=pasig");
 });

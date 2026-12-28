@@ -12,6 +12,7 @@ import {
   PASIG,
   PASIG_ER,
   refuseLocation,
+  showHospitals,
   startTitle,
   watchAddresses,
   watchRequests,
@@ -152,7 +153,7 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: s
     (page) => expect(page.locator("#report-place")).toContainText("University of the East"),
     "/report/",
   ],
-  ["/report/", (page) => h1(page, "Report a change")],
+  ["/report/", (page) => h1(page, "Suggest an update")],
   ["/terms/", (page) => h1(page, "Terms")],
   ["/hospitals/", (page) => h1(page, /hospitals/i)],
   ["/hospitals/652/", (page) => h1(page, /^University of the East/)],
@@ -284,6 +285,19 @@ test("a link for the map without an HMO asks for it, and then opens the map", as
   await expect(startTitle(page)).toBeVisible();
 });
 
+test("a link for the map still opens it after another place is filled in on the start", async ({
+  page,
+}) => {
+  await page.goto("/#hmo=icare&near=here&map=1");
+  await page.getByRole("button", { name: "My place My location" }).click();
+  await input(page).fill("cubao");
+  await page.locator("#spots button").first().click();
+  await expect(page.getByRole("button", { name: "My place Cubao" })).toBeVisible();
+  await showHospitals(page);
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page).toHaveURL("/#hmo=icare&near=cubao,quezon-city&map=1");
+});
+
 test("a link for another HMO is used, and the person's own one is one tap away", async ({
   page,
 }) => {
@@ -372,6 +386,7 @@ test("an HMO and a place that we do not know are both said at once", async ({ pa
   await page.getByRole("button", { name: "My place" }).click();
   await input(page).fill("cubao");
   await page.locator("#spots button").first().click();
+  await showHospitals(page);
   await asked(page, "Etiqa near Cubao");
   await page.goBack();
   await expect(linked(page)).toBeHidden();
@@ -791,9 +806,7 @@ test("on the page in Filipino, all that is in English says so to a screen reader
   await expect(page.getByText("Nasa English ang mga resulta")).toBeVisible();
   const filipino = await saidIn(page, "fil");
   const same = filipino.filter((text) => english.has(text));
-  expect(same.filter((text) => !/^(TarCare|.* City|Manila|Caloocan|Baguio)$/.test(text))).toEqual(
-    [],
-  );
+  expect(same.filter((text) => !/^(.* City|Manila|Caloocan|Baguio)$/.test(text))).toEqual([]);
   await page.getByRole("button", { name: ER_PAGES.fil.type }).click();
   await expect(input(page)).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveAttribute("lang", "en");

@@ -13,13 +13,27 @@ const { place } = Astro.props;
 
 <div class="ways">
   {
+    (!place || place.phone) && (
+      <a class="act" data-call href={`tel:${place?.phone?.dial ?? ""}`}>
+        <Icon name="phone" size={24} />Call
+      </a>
+    )
+  }
+  {
+    !place?.phone && (
+      <button type="button" class="act" data-no-phone disabled hidden={!place} title="We have no phone number">
+        <Icon name="no-phone" size={24} /><span class="unseen">We have no phone number</span>
+      </button>
+    )
+  }
+  {
     place && !place.at ? (
-      <a class="act solid long" href={mapSearchFor(place)} target="_blank" rel="noopener">
+      <a class="act solid" href={mapSearchFor(place)} target="_blank" rel="noopener">
         <Icon name="search" size={24} />Search Google Maps
       </a>
     ) : (
       <a
-        class:list={["act solid", { long: place }]}
+        class="act solid"
         data-directions
         href={place?.at ? directionsTo(place.at) : "https://www.google.com/maps/dir/"}
         target="_blank"
@@ -29,13 +43,4 @@ const { place } = Astro.props;
       </a>
     )
   }
-  {
-    (!place || place.phone) && (
-      <a class="act" data-call href={`tel:${place?.phone?.dial ?? ""}`}>
-        <Icon name="phone" size={24} />Call
-      </a>
-    )
-  }
-  {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
-  <slot />
 </div>

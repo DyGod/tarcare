@@ -38,15 +38,21 @@ main {
 }
 
 .brand {
-  display: inline-block;
-  padding: var(--gap-small);
+  display: block;
+  width: fit-content;
+  padding: 0.3125rem var(--gap-small);
   font-size: var(--text-brand);
-  font-weight: 800;
+  font-weight: var(--weight-firm);
   text-decoration: none;
 }
 
-header h1 {
-  font-size: var(--text-brand);
+.brand img {
+  display: block;
+  /* Or the edge of .intro, which fades out the drawing, also fades the logo. */
+  position: relative;
+  width: 8.75rem;
+  max-width: 100%;
+  height: auto;
 }
 
 .card h1 {
@@ -71,6 +77,22 @@ footer {
   padding: var(--gap-small) var(--gap);
   border-radius: var(--round-small);
   background: var(--land);
+  font-size: var(--text-small);
+}
+
+/* All on one line, also under a narrow column. */
+@media (width >= 72rem) {
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 var(--gap-big);
+    justify-self: center;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--gap-big));
+    font-size: var(--text-fine);
+  }
 }
 
 h2 {
@@ -99,9 +121,101 @@ h2 {
   position: absolute;
 }
 
+/* So that how far and where stay one thing to read. */
+.where > [data-town]:not(:empty)::before {
+  content: "· " / "";
+}
+
+.level {
+  color: var(--soft);
+}
+
 .card .small,
 .list .small {
   color: var(--soft);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--gap);
+  margin-top: 0.25rem;
+  color: var(--soft);
+  text-wrap: wrap;
+  /* With large text, the longest name of a town does not fit beside the number of its row. */
+  overflow-wrap: anywhere;
+}
+
+.meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.meta > .where {
+  display: block;
+  color: var(--plum);
+  font-weight: var(--weight-key);
+}
+
+[data-phone] {
+  white-space: nowrap;
+}
+
+/* The number stands above Call, and the day on the right above Directions. */
+.meta small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--gap-small);
+  flex-basis: 100%;
+  font-size: var(--text-fine);
+}
+
+.meta [data-phone]:empty {
+  display: none;
+}
+
+.rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.meta [data-phone]:not(:empty) + .rank {
+  padding-left: var(--gap-small);
+  border-left: 1px solid var(--soft);
+  line-height: 1.2;
+}
+
+.right {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  font-size: var(--text-fine);
+}
+
+/* A finger needs more than the icon. The room above and below stays clear of the name and the buttons.
+   Neither grows with the text, so that large text keeps the icon beside the day. */
+.right > .tap {
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 44px;
+  margin: -6px 0 -6px -12px;
+  padding-block: 12px;
+}
+
+.checked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.hmo-card {
+  width: min(2.5rem, 12vw);
+  height: 2.375rem;
 }
 
 .ways {
@@ -110,13 +224,20 @@ h2 {
   gap: var(--gap-small);
 }
 
-.ways > .small {
-  align-self: center;
-  text-align: center;
+.ways > .act[data-no-phone] {
+  border-color: var(--ghost);
+  background: var(--ghost);
+  color: var(--soft);
+  cursor: not-allowed;
 }
 
 .ways > * {
-  flex: 1 1 min(8rem, 100%);
+  flex: 1 1 6rem;
+}
+
+/* Most people need directions, and the number to call is above the button too. */
+.ways > .solid {
+  flex: 2 1 9rem;
 }
 
 /* Shows the message in place of the dead buttons. See Unstarted.astro. */

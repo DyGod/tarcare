@@ -1,5 +1,5 @@
 ---
-import { HMOS } from "../rules/hmos.ts";
+import { HMOS, NO_HMO } from "../rules/hmos.ts";
 
 // The HMOs' own colours, on cards we drew. These are not their logos.
 const LOOKS: Record<string, { letters: string; main: string; second: string; ink?: string }> = {
@@ -19,7 +19,7 @@ const cards = HMOS.filter(({ main }) => main).map(({ id }) => {
 });
 ---
 
-{/* Drawn once here, then shown with `use`. The last one is for every HMO without its own. */}
+{/* Drawn once here, then shown with `use`. The last two are for no HMO, and for every HMO without its own. */}
 <svg class="unseen" aria-hidden="true">
   {
     cards.map(({ id, letters, main, second, ink }) => (
@@ -33,6 +33,11 @@ const cards = HMOS.filter(({ main }) => main).map(({ id }) => {
       </symbol>
     ))
   }
+  <symbol id={`card-${NO_HMO.id}`} viewBox="0 0 46 30">
+    <rect class="none" width="46" height="30" rx="5"></rect>
+    <path class="none-mark" d="M7 11h14M7 19h20M33 11h6"></path>
+    <path class="slash" d="M40 3 6 27"></path>
+  </symbol>
   <symbol id="card-other" viewBox="0 2 34 30">
     <rect class="f" x="6" y="9.5" width="25" height="18" rx="3.5"></rect>
     <rect class="l" x="3" y="6.5" width="25" height="18" rx="3.5"></rect>

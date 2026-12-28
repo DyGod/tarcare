@@ -10,6 +10,12 @@ header {
   justify-content: space-between;
 }
 
+/* On the smallest phones the logo gives way, so that the link beside it stays on its line. */
+header h1 {
+  flex: 1 1 8.5rem;
+  max-width: max-content;
+}
+
 header .tap {
   padding: var(--gap-small);
 }
@@ -72,6 +78,18 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   min-height: 3.75rem;
 }
 
+/* The one to tap once both answers are there. */
+#go {
+  min-height: 5rem;
+  font-size: var(--text-title);
+}
+
+@container (width < 12rem) {
+  #go {
+    font-size: var(--text-action);
+  }
+}
+
 .cities {
   display: flex;
   flex-wrap: wrap;
@@ -86,16 +104,11 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   padding: 0 var(--inset-act);
   border: 2px solid var(--rule);
   border-radius: 0.75rem;
-  font-weight: 700;
+  font-weight: var(--weight-firm);
 }
 
 .about {
   margin-top: var(--gap);
-}
-
-.hmo-card {
-  width: min(2.5rem, 12vw);
-  height: 2.375rem;
 }
 
 /* What was asked, the nearest ER and other notices. */
@@ -154,7 +167,7 @@ footer * {
 }
 
 .asked b {
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 .change {
@@ -162,7 +175,7 @@ footer * {
   align-items: center;
   gap: 0.375rem;
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: var(--weight-firm);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -193,7 +206,7 @@ footer * {
 }
 
 .saved strong {
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 /* The button stands beside the first of the two texts. */
@@ -287,16 +300,12 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
 
 .risk strong {
   display: block;
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 .risk > .icon {
   border: 2px solid var(--white);
   border-radius: 0.5rem;
-}
-
-[data-phone] {
-  white-space: nowrap;
 }
 
 /* A small screen has no room for the number of the nearest ER, and is most often a phone, which can
@@ -307,10 +316,16 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
   }
 }
 
-[data-checked]:not(:empty),
-[data-phone]:not(:empty),
-[data-page] {
-  margin-right: var(--gap-small);
+h3 > [href] {
+  display: inline-block;
+  margin-block: -0.25rem;
+  padding-block: 0.25rem;
+  text-decoration: underline 1px var(--soft);
+  text-underline-offset: 0.2em;
+}
+
+h3 > [href]:hover {
+  text-decoration-color: currentcolor;
 }
 
 .risk .act {
@@ -355,15 +370,13 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
 }
 
 .to-map {
-  display: flex;
-  flex: 0 1 21rem;
-  align-items: center;
-  gap: var(--gap);
+  flex: 1 1 14rem;
 }
 
 .to-map .act {
-  flex: none;
-  width: auto;
+  min-height: 5rem;
+  padding-block: var(--gap-big);
+  font-size: var(--text-brand);
 }
 
 .inside > .to-map {
@@ -391,40 +404,18 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
   border-top: 1px solid var(--rule);
 }
 
+h3,
+.notice [data-near] {
+  font-weight: var(--weight-key);
+}
+
 h3 {
   font-size: var(--text-action);
 }
 
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--gap);
-  margin-top: 0.25rem;
-  color: var(--soft);
-  text-wrap: wrap;
-  /* With large text, the longest name of a town does not fit beside the number of its row. */
-  overflow-wrap: anywhere;
-}
-
-.meta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 .er-mark {
   color: var(--red);
-  font-weight: 800;
-}
-
-.more {
-  display: inline-block;
-}
-
-.meta small {
-  flex-basis: 100%;
-  font-size: var(--text-small);
+  font-weight: var(--weight-firm);
 }
 
 /* With room, the buttons stand beside the name, so that more hospitals fit. */
@@ -446,16 +437,12 @@ h3 {
 
   .ways {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1.8fr;
   }
 }
 
 /* No room for a button beside the text. */
 @container (width < 16rem) {
-  .to-map {
-    flex-wrap: wrap;
-  }
-
   .saved {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gap-small);

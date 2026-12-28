@@ -1,5 +1,5 @@
 import type { Point } from "./distance.ts";
-import { HMOS, hmoOf } from "./hmos.ts";
+import { HMOS, hmoOf, type Hmo } from "./hmos.ts";
 import { asShown, isMapped, type ListedPlace } from "./listed.ts";
 import type { Listing } from "./listings.ts";
 import { readableName } from "./names.ts";
@@ -25,6 +25,9 @@ export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   area: string;
   province: string;
   part: ReturnType<typeof partOf>;
+  owner: "government" | "private" | null;
+  // Its own one. Null when we know of none.
+  website: string | null;
   // Null when we do not know it. A wrong point would be worse.
   at: Point | null;
   // Whether that point is right beyond doubt.
@@ -43,6 +46,8 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
     area: areaOf(place),
     province: provinceOf(place),
     part: partOf(place),
+    owner: place.owner ?? null,
+    website: place.website ?? null,
     at: isMapped(place) ? { lat: place.lat, lon: place.lon } : null,
     isSure: place.position === "sure",
     listings: all
@@ -51,20 +56,80 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
   };
 }
 
-export const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
+const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
 
-// Follows "From".
-export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
-  switch (listing.source) {
+const MOST_SOURCED = 3;
+
+interface Group<Key> {
+  key: Key;
+  who: string;
+  many: boolean;
+  isRest: boolean;
+}
+
+// The HMOs of each group in words. The largest group comes last, as "the others", when its names would
+// take much room. The names of all are in the list above.
+function nameGroups<Key>(groups: Map<Key, Listing[]>): Group<Key>[] {
+  const all = [...groups];
+  const [largest] = all.toSorted(([, a], [, b]) => b.length - a.length);
+  const rest = all.length > 1 && largest && largest[1].length > MOST_SOURCED ? largest : null;
+  const named = all
+    .filter((one) => one !== rest)
+    .map(([key, its]) => ({
+      key,
+      who: listed(its.map(nameOf)),
+      many: its.length > 1,
+      isRest: false,
+    }));
+  return rest ? [...named, { key: rest[0], who: "the others", many: true, isRest: true }] : named;
+}
+
+function fromWords({ key, many, isRest }: Omit<Group<Listing["source"]>, "who">): string {
+  switch (key) {
     case "website":
-      return "the hospital's website";
+      return "from the hospital's website";
     case "hmo":
-      return `${nameOf(listing)}'s own list`;
+      return `from ${isRest ? "the HMOs' own lists" : many ? "their own lists" : "its own list"}`;
     case "call":
-      return "a call to the hospital";
+      return "from a call to the hospital";
     case "report":
-      return "a visitor's report";
+      return many ? "from visitors' updates" : "from a visitor's update";
   }
+}
+
+// Where the listings of one hospital come from, said once for all of them, and each page to open.
+export function sourcesOf(listings: Listing[]) {
+  const kinds = nameGroups(Map.groupBy(listings, ({ source }) => source));
+  const pages = nameGroups(
+    Map.groupBy(
+      listings.filter((one) => one.source === "website"),
+      ({ page }) => page,
+    ),
+  );
+  const [kind, another] = kinds;
+  return {
+    said:
+      kind?.many && !another
+        ? `All ${fromWords({ ...kind, isRest: true })}.`
+        : kinds
+            .map((one) => `${one.isRest ? "The others" : one.who}: ${fromWords(one)}.`)
+            .join(" "),
+    links: pages.map(({ key, who }) => ({
+      page: key,
+      words: `See the hospital's list${pages.length > 1 ? `: ${who}` : " of HMOs"}`,
+    })),
+  };
+}
+
+const MOST_CARDS = 4;
+
+// The HMOs whose cards show in a list of places, and how many more there are. One without a card of its
+// own only counts, unless no other has one.
+export function previewOf(listings: Listing[]): { shown: Hmo[]; more: number } {
+  const hmos = listings.map(({ hmo }) => hmoOf(hmo)).filter((hmo) => hmo !== null);
+  const own = hmos.filter(({ main }) => main).slice(0, MOST_CARDS);
+  const shown = own.length ? own : hmos.slice(0, 1);
+  return { shown, more: hmos.length - shown.length };
 }
 
 export const kindOf = (place: Pick<Place, "kind" | "level">) =>
@@ -120,7 +185,7 @@ export const newestDay = (listings: Listing[]): string | null =>
 // For search engines. It says only what the page shows, so no HMO, and the map point only of a place with
 // a picture of the map.
 export function dataOf(
-  { id, name, kind, phone, street, town, province, at }: Hospital,
+  { id, name, kind, phone, street, town, province, at, website }: Hospital,
   site: URL,
   hasPicture = false,
 ) {
@@ -132,6 +197,8 @@ export function dataOf(
     "@type": kind === "hospital" ? "Hospital" : "MedicalOrganization",
     name,
     url: new URL(pageOf(id), site).href,
+    // The address above is our own page about it, and this is its own.
+    ...(website && { sameAs: website }),
     ...(phone && { telephone: phone.dial }),
     address: {
       "@type": "PostalAddress",

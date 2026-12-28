@@ -30,14 +30,14 @@ test("the nearest ER and a closer infirmary have a pin when they are not in the 
   expect(texts([place(7, 40)], { er: place(3, 30), infirmary: place(9, 2, null) })).toEqual([
     [7, "1"],
     [3, "ER"],
-    [9, "Infirmary"],
+    [9, "Inf"],
   ]);
 });
 
 test("an infirmary says so on its pin, and never has two", () => {
   const infirmary = place(9, 2, null);
   expect(texts([infirmary], { er: place(3, 30), infirmary })).toEqual([
-    [9, "1 Infirmary"],
+    [9, "1 Inf"],
     [3, "ER"],
   ]);
 });

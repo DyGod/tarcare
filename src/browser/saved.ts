@@ -1,4 +1,4 @@
-import { hmoOf } from "../rules/hmos.ts";
+import { choiceOf } from "../rules/hmos.ts";
 import { readLast, type Last } from "../rules/last.ts";
 import { isObject } from "../rules/nearby.ts";
 
@@ -7,7 +7,7 @@ const HMO = "hmo";
 // What was saved can be old, broken or out of reach.
 export function savedHmo(): string | null {
   try {
-    return hmoOf(localStorage.getItem(HMO))?.id ?? null;
+    return choiceOf(localStorage.getItem(HMO))?.id ?? null;
   } catch {
     return null;
   }

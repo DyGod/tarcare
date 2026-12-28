@@ -31,7 +31,7 @@ test.describe("without JavaScript", () => {
   test("someone finds the hospitals in one town that list their HMO", async ({ page }) => {
     await page.goto("/hospitals/");
     await link(page, "Metro Manila").click();
-    await link(page, "Quezon City").first().click();
+    await link(page, "Quezon City hospitals by HMO").click();
     await expect(page).toHaveURL(LARGEST);
     await expect(
       page.getByText(
@@ -48,19 +48,27 @@ test.describe("without JavaScript", () => {
     await expect(icare.getByRole("listitem")).toHaveCount(ICARE);
     await expect(icare).toContainText("8 hospitals and 1 infirmary");
     await expect(icare.getByRole("listitem").last()).toContainText("Infirmary");
-    await icare.getByRole("listitem").first().getByRole("link").click();
+    await icare.getByRole("listitem").first().getByRole("link").first().click();
     await expect(page.locator(".hmos h3").filter({ hasText: /^iCare$/ })).toBeVisible();
-    await link(page, "See which hospitals in Quezon City list your HMO").click();
+    await link(page, "Quezon City hospitals by HMO").click();
     await expect(page).toHaveURL(LARGEST);
   });
 
-  test("each hospital has its level, phone, HMOs and the day we checked", async ({ page }) => {
+  test("each hospital has its level and phone, a few HMOs, and with each HMO the day we checked", async ({
+    page,
+  }) => {
     await page.goto(LARGEST);
     const listed = part(page, "listed").locator(".towns > li").first();
     await expect(listed).toContainText(/Level 3/);
     await expect(listed.locator('a[href^="tel:+63"]')).toBeVisible();
-    await expect(listed.locator(".names li").first()).toHaveText("Maxicare");
-    await expect(listed).toContainText(/Checked \d+ \w+ 20\d\d/);
+    await expect(listed.locator(".preview")).toContainText(/^HMOs: Maxicare/);
+    await expect(listed.locator(".preview .hmo-card").first()).toBeVisible();
+    // In the part of one HMO, its card is only in the header.
+    const maxicare = part(page, "maxicare");
+    await expect(maxicare.locator(".hmo-card")).toHaveCount(1);
+    await expect(maxicare.getByRole("heading").locator(".hmo-card")).toBeVisible();
+    const places = maxicare.getByRole("listitem");
+    await expect(places.getByTitle(/^Checked \d+ \w+ 20\d\d$/)).toHaveCount(await places.count());
     await expect(part(page, "infirmaries")).toContainText("may not have an ER");
   });
 });
@@ -114,4 +122,37 @@ test("someone with another HMO on their phone sees the one they tapped", async (
   await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(LARGEST);
+});
+
+// Safari once drew all rows in the first column, while it said that they stood in the others.
+test("every row of a list is drawn where it stands, and a tap anywhere on it works", async ({
+  page,
+}) => {
+  for (const [address, rows] of [
+    [LARGEST, ".jump > li"],
+    [LARGEST, ".by-hmo .place"],
+    ["/hospitals/", ".jump > li"],
+  ] as const) {
+    await page.goto(address);
+    const all = page.locator(rows);
+    const lefts = await all.evaluateAll((each) =>
+      each.map((one) => Math.round(one.getBoundingClientRect().left)),
+    );
+    const row = all.nth(lefts.lastIndexOf(Math.max(...lefts)));
+    await row.scrollIntoViewIfNeeded();
+    const clip = await row.boundingBox();
+    if (!clip) throw new Error("The row has no size.");
+    const shown = await page.screenshot({ clip });
+    await row.evaluate((one) => (one.style.visibility = "hidden"));
+    expect((await page.screenshot({ clip })).equals(shown), rows).toBe(false);
+    await row.evaluate((one) => (one.style.visibility = ""));
+    const hits = await row.evaluate((one) => {
+      const { left, right, top, bottom } = one.getBoundingClientRect();
+      const link = one.querySelector("a");
+      return [left + 3, right - 3].map(
+        (x) => document.elementFromPoint(x, (top + bottom) / 2) === link,
+      );
+    });
+    expect(hits, rows).toEqual([true, true]);
+  }
 });

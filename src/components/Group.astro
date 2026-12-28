@@ -1,0 +1,25 @@
+---
+import { cardOf, type Hmo } from "../rules/hmos.ts";
+
+// One group of a list, on a card of its own with its name in a band along the top. The group of an HMO
+// also has its card, and needs HmoCards.astro on the page.
+interface Props {
+  id?: string;
+  title?: string | undefined;
+  hmo?: Hmo;
+}
+const { hmo, id = hmo?.id, title } = Astro.props;
+---
+
+<section class="card" {id}>
+  {title && <h2 class="band">{title}</h2>}
+  {
+    hmo && (
+      <h3 class="band">
+        <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>
+        {hmo.name}
+      </h3>
+    )
+  }
+  <slot />
+</section>

@@ -8,7 +8,8 @@ import {
   newestDay,
   pageOf,
   shortLinkOf,
-  sourceOf,
+  previewOf,
+  sourcesOf,
   titleOf,
 } from "./hospital.ts";
 import type { ListedPlace } from "./listed.ts";
@@ -72,16 +73,68 @@ test("has a point only when there is one, and says when nobody checked it", () =
   expect(from({ position: "missing" }).at).toBeNull();
 });
 
-test("says where each kind of listing came from", () => {
-  const words = (["website", "hmo", "call", "report"] as const).map((source) =>
-    sourceOf({ hmo: "maxicare", source }),
-  );
-  expect(words).toEqual([
-    "the hospital's website",
-    "Maxicare's own list",
-    "a call to the hospital",
-    "a visitor's report",
+test("says once where all the listings come from, and which HMOs each source is for", () => {
+  // Each source, or the page of a website, with its HMOs.
+  const sources = (from: Record<string, string[]>) => {
+    const { said, links } = sourcesOf(
+      Object.entries(from).flatMap(([source, hmos]) =>
+        hmos.map((hmo): Listing => {
+          const listing = { place: 652, hmo, checked: "2026-12-22" };
+          return source === "hmo" || source === "call" || source === "report"
+            ? { ...listing, source, page: null }
+            : { ...listing, source: "website", page: source };
+        }),
+      ),
+    );
+    return [said, ...links.map(({ page, words }) => `${page} ${words}`)];
+  };
+  const [some, many] = [
+    ["maxicare", "medicard"],
+    ["philcare", "icare", "etiqa", "cocolife"],
+  ];
+
+  expect(sources({ "/a": many })).toEqual([
+    "All from the hospital's website.",
+    "/a See the hospital's list of HMOs",
   ]);
+  expect(sources({ hmo: many })).toEqual(["All from the HMOs' own lists."]);
+  expect(sources({ hmo: ["icare"] })).toEqual(["iCare: from its own list."]);
+  expect(sources({ call: some })).toEqual(["All from a call to the hospital."]);
+  expect(sources({ report: some })).toEqual(["All from visitors' updates."]);
+
+  expect(sources({ hmo: some, report: ["icare"] })).toEqual([
+    "Maxicare and MediCard: from their own lists. iCare: from a visitor's update.",
+  ]);
+  expect(sources({ "/a": many, hmo: some, call: ["avega"] })).toEqual([
+    "Maxicare and MediCard: from their own lists. Avega: from a call to the hospital. The others: from the hospital's website.",
+    "/a See the hospital's list of HMOs",
+  ]);
+  expect(sources({ hmo: many, "/a": some })).toEqual([
+    "Maxicare and MediCard: from the hospital's website. The others: from the HMOs' own lists.",
+    "/a See the hospital's list of HMOs",
+  ]);
+
+  expect(sources({ "/a": many, "/b": some })).toEqual([
+    "All from the hospital's website.",
+    "/b See the hospital's list: Maxicare and MediCard",
+    "/a See the hospital's list: the others",
+  ]);
+});
+
+test("a list shows the cards of at most 4 HMOs, those with their own first, and counts the rest", () => {
+  const preview = (...hmos: string[]) => {
+    const { shown, more } = previewOf(from({}, hmos).listings);
+    return [...shown.map(({ name }) => name), more];
+  };
+  expect(preview()).toEqual([0]);
+  expect(preview("kaiser", "icare", "maxicare")).toEqual(["Maxicare", "iCare", 1]);
+  expect(preview("maxicare", "intellicare", "medicard", "philcare", "icare", "avega")).toEqual([
+    ...["Maxicare", "Intellicare", "MediCard", "PhilCare"],
+    2,
+  ]);
+  // Without any of its own, a number alone would say too little.
+  expect(preview("kaiser")).toEqual(["Kaiser", 0]);
+  expect(preview("kaiser", "avega")).toEqual(["Avega", 1]);
 });
 
 test("the title and description say only what the page has", () => {
@@ -144,6 +197,13 @@ test("the data for search engines never calls an infirmary a hospital", () => {
   expect({ telephone, address }).toEqual({
     address: { "@type": "PostalAddress", addressLocality: "Cebu City", addressCountry: "PH" },
   });
+});
+
+test("the data has the website of the hospital beside our own page, only when we know it", () => {
+  const site = new URL("https://tarcare.com");
+  const website = "https://ana.example.com/";
+  expect(dataOf(from({ website }), site)).toEqual({ ...dataOf(from(), site), sameAs: website });
+  expect(dataOf(from(), site)).not.toHaveProperty("sameAs");
 });
 
 test("the data has the map point only of a place with a picture of the map", () => {

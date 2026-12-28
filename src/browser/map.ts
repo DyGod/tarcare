@@ -45,6 +45,14 @@ const rows = () => [...list.querySelectorAll("li")];
 const rowOf = (pin: Pin | null) => (pin?.number ? rows()[pin.number - 1] : undefined);
 const headingOf = (within: Element) => find("h3", HTMLElement, within);
 
+// Beside the map, all of a row chooses its hospital, and the name on the card is the link to its page.
+function linkNames(isLinked: boolean) {
+  for (const link of list.querySelectorAll<HTMLAnchorElement>("[data-page]")) {
+    if (isLinked) link.href = link.dataset.page ?? "";
+    else link.removeAttribute("href");
+  }
+}
+
 function setChosen(pin: Pin | null) {
   chosen = pin;
   for (const row of rows())
@@ -101,6 +109,7 @@ function fail() {
     : rows().find((row) => row.contains(focused));
   const row = rowInView();
   page.classList.add("map-failed");
+  linkNames(true);
   text.textContent = "The map did not load. The list still works.";
   again.hidden = false;
   setChosen(null);
@@ -114,6 +123,7 @@ async function draw({ at, you, pins }: Wanted) {
   const mine = (drawing = new AbortController());
   const { signal } = mine;
   page.classList.remove("map-failed");
+  linkNames(false);
   again.hidden = true;
   text.textContent = "Loading the map";
   setDrawer(false);
@@ -194,6 +204,7 @@ export function closeMap() {
   drawing.abort();
   drawn = null;
   page.classList.remove("with-map", "map-failed");
+  linkNames(true);
   panel.hidden = true;
   offer.hidden = false;
   if (list.previousElementSibling === closer) panel.before(closer);

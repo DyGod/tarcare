@@ -164,7 +164,7 @@ async function submit() {
   const about = `${hmoOf(read.report.hmo)?.name ?? ""} at ${hospital?.name ?? ""}`;
   isSending = true;
   send.textContent = "Sending";
-  status.textContent = "Sending your report.";
+  status.textContent = "Sending your update.";
   const slow = setTimeout(() => {
     status.textContent = "Still sending. Your signal may be slow.";
   }, SLOW_MS);
@@ -180,7 +180,7 @@ async function submit() {
   } finally {
     clearTimeout(slow);
     isSending = false;
-    send.textContent = "Send report";
+    send.textContent = "Send update";
     // Its answer works only once.
     window.turnstile?.reset();
   }
