@@ -171,7 +171,7 @@ html:has(.with-map) {
   overflow-y: auto;
   width: 100%;
   min-height: 0;
-  padding: var(--gap) var(--inset-act);
+  padding: var(--gap) var(--inset-act) 0;
   border-radius: var(--round);
   background: var(--mint);
   box-shadow: var(--lift);
@@ -181,8 +181,13 @@ html:has(.with-map) {
   padding-right: 2.5rem;
 }
 
+/* They stay in view when the card is too tall, and the rest of it scrolls behind them. */
 .chosen .ways {
-  margin-top: var(--gap-small);
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding-block: var(--gap-small) var(--gap);
+  background: var(--mint);
 }
 
 /* The row has this too, once the map is closed. */
@@ -536,8 +541,41 @@ html:has(.with-map) {
     margin-left: 0;
   }
 
-  .map-foot {
-    overflow-y: auto;
+  .chosen {
+    padding-top: var(--gap-small);
+  }
+
+  .chosen h3 {
+    padding-right: 44px;
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .with-map:not(.map-failed) .chosen :is(.close, .num) {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* On one line, or they take all the room there is. */
+  .chosen .ways {
+    flex-wrap: nowrap;
+    padding-block: 8px;
+  }
+
+  .chosen .ways > .act {
+    flex: 1 0 auto;
+    width: auto;
+    min-height: 44px;
+    padding-block: 0;
+    font-size: var(--text-fine);
+  }
+
+  .chosen .ways .icon {
+    display: none;
+  }
+
+  .with-map:has(#chosen:not([hidden])) .pull {
+    min-height: 44px;
   }
 
   /* Two short lines, or the list has no room for a row. */
@@ -549,10 +587,6 @@ html:has(.with-map) {
 
   .credit .tap {
     padding-block: max(0px, (24px - 1lh) / 2);
-  }
-
-  .chosen {
-    flex: none;
   }
 }
 
