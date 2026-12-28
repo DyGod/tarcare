@@ -3,20 +3,20 @@ import { savedSpots } from "../../src/data/spots.ts";
 import type { MappedPlace } from "../../src/rules/listed.ts";
 import { readableName } from "../../src/rules/names.ts";
 import { areaOf } from "../../src/rules/province.ts";
-import { isTown, slugsOf } from "../../src/rules/slugs.ts";
+import { isTown, sharedNames, slugsOf } from "../../src/rules/slugs.ts";
 import { spotKeys, TIER, type Spot, type Tier } from "../../src/rules/spots.ts";
 import { words } from "../../src/rules/words.ts";
 import { CALLED } from "./called.ts";
 import { sql } from "./listed.ts";
 
-interface Row extends Omit<Spot, "slug"> {
+interface Row extends Omit<Spot, "slug" | "shared"> {
   // Its row in the database. They are in order of importance.
   id: number;
   place: number | null;
   tier: Tier;
   names: string[];
 }
-type SpotRow = Row & { areas: string[]; slug: string };
+type SpotRow = Row & { areas: string[]; slug: string; shared: 1 | null };
 
 // Every name a spot goes by. "Las Piñas" is also typed as "laspinas".
 function allNames({ name, area, tier, names }: Row): string[] {
@@ -86,15 +86,31 @@ export function spotRows(places: MappedPlace[]): SpotRow[] {
     .sort((a, b) => a.id - b.id);
   const areas = areaNames(rows);
   const slugs = slugsOf(spots);
+  // Never a hospital, because its row does not depend on the others.
+  const shared = sharedNames(spots);
   return rows.map((row) => ({
     ...row,
     areas: areas(row.area),
     slug: slugs.get(row.id) ?? String(row.place),
+    shared: shared.has(row.id) ? 1 : null,
   }));
 }
 
-const COLUMNS = "rowid keys area_keys name area slug tier kind place lat lon".split(" ");
-const cells = ({ id, names, areas, name, area, slug, tier, kind, place, lat, lon }: SpotRow) => [
+const COLUMNS = "rowid keys area_keys name area slug tier kind place shared lat lon".split(" ");
+const cells = ({
+  id,
+  names,
+  areas,
+  name,
+  area,
+  slug,
+  tier,
+  kind,
+  place,
+  shared,
+  lat,
+  lon,
+}: SpotRow) => [
   id,
   spotKeys(names),
   spotKeys(areas),
@@ -104,6 +120,7 @@ const cells = ({ id, names, areas, name, area, slug, tier, kind, place, lat, lon
   tier,
   kind,
   place,
+  shared,
   lat,
   lon,
 ];
@@ -132,7 +149,7 @@ export function mapSpots(): { version: string; fill: string } {
     "DROP TABLE IF EXISTS spots;",
     `CREATE VIRTUAL TABLE spots USING fts5(
   keys, area_keys, name UNINDEXED, area UNINDEXED, slug UNINDEXED, tier UNINDEXED, kind,
-  place UNINDEXED, lat UNINDEXED, lon UNINDEXED,
+  place UNINDEXED, shared UNINDEXED, lat UNINDEXED, lon UNINDEXED,
   detail = column, columnsize = 0
 );`,
     ...inserts,

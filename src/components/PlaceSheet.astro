@@ -15,6 +15,8 @@ const { title, label, hint } = Astro.props;
 <Sheet id="where" title={title}>
   <p class="note" id="where-note" hidden></p>
   <slot name="first" />
+  {/* Its submit is Enter, and the search key of any phone keyboard. */}
+  <form id="where-form">
   <label class="field">
     <span class="unseen">{label}</span>
     <Icon name="search" size={26} />
@@ -30,6 +32,7 @@ const { title, label, hint } = Astro.props;
       aria-describedby="where-note where-hint"
     />
   </label>
+  </form>
   <p class="small idle" id="where-hint">{hint}</p>
   <p id="where-status" role="status"></p>
   <ol id="spots"></ol>

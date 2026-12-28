@@ -13,6 +13,7 @@ const ZOOMED = 1.05;
 const sheet = find("#where", HTMLDialogElement);
 const note = find("#where-note", HTMLElement);
 const field = find("#where .field", HTMLElement);
+const form = find("#where-form", HTMLFormElement);
 const input = find("#where-input", HTMLInputElement);
 const status = find("#where-status", HTMLElement);
 const list = find("#spots", HTMLElement);
@@ -161,14 +162,20 @@ export function preparePlaces(on: Use) {
   use = on;
   prepareSheet(sheet, on.leave);
   input.addEventListener("input", onType);
-  input.addEventListener("keydown", ({ key, isComposing }) => {
-    if (key !== "Enter" || isComposing) return;
+  // Not on keydown: that would move the focus to the list first, and the same press would then choose from
+  // it. Some phone keyboards also still hold the last word open when their search key is pressed.
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
     if (answered) toList();
     else if (isEnough(input.value)) {
       hurried = true;
       // The last try failed. While new text waits to be asked, `asked` is empty.
       if (asked && !again.hidden) void look(asked);
     } else if (input.value.trim()) askForMore();
+  });
+  // A key that is held down repeats, also after the focus has moved to the list.
+  list.addEventListener("keydown", (event) => {
+    if (event.repeat && event.key === "Enter") event.preventDefault();
   });
   again.addEventListener("click", () => {
     input.focus();

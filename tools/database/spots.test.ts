@@ -55,6 +55,16 @@ test("every spot has a slug of its own, which an address keeps as it is", () => 
   }
 });
 
+test("says which names need their area, and does not count a barangay against a city", () => {
+  const shared = (wanted: string) =>
+    onMap.find(({ name, area }) => `${name}, ${area}` === wanted)?.shared;
+  expect(shared("San Juan, Metro Manila")).toBe(1);
+  expect(shared("San Juan, La Union")).toBe(1);
+  expect(shared("Quiapo, Manila, Metro Manila")).toBe(1);
+  expect(shared("Pasig, Metro Manila")).toBe(null);
+  expect(shared("Cubao, Quezon City, Metro Manila")).toBe(null);
+});
+
 test("a slug in an address has room for the longest one, and for little else", () => {
   const digitsIn = (slug: string) => slug.replace(/\D/g, "").length;
   const longest = Math.max(...all.map(({ slug }) => slug.length));

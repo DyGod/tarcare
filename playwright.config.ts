@@ -13,6 +13,7 @@ export default defineConfig({
     {
       name: "iphone",
       testMatch: [
+        "enter.spec.ts",
         "map.spec.ts",
         "addresses.spec.ts",
         "hospital-link.spec.ts",

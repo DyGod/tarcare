@@ -25,7 +25,7 @@ import {
   type NearbyPlace,
 } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
-import { isSpotsAnswer, type Spot } from "../rules/spots.ts";
+import { isSpotsAnswer, nameWithArea, type Spot } from "../rules/spots.ts";
 import { isLocationAllowed, locate } from "./here.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import { ask, cutOff, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
@@ -248,7 +248,7 @@ function fillForm() {
 function placeOf(spot: Step["spot"]) {
   if (!spot || statusOf(spot)) return null;
   if (spot === "here") return "My location";
-  if (!isUnnamed(spot)) return spot.name;
+  if (!isUnnamed(spot)) return nameWithArea(spot);
   return numberIn(spot.slug) === null
     ? "The place in this link"
     : spot.typed.replace(/^the/, "The");
@@ -322,6 +322,10 @@ function nearOf(spot: AskedSpot, last: Last | null = null) {
 // So that nobody thinks we mean the hospital they came from.
 const otherThan = (spot: Named) => (spot !== "here" && spot.others ? "other " : "");
 const nameOf = (hmo: Hmo | null, near: string) => `${headingOf(hmo)} near ${near}`;
+
+// The nearest ER on its own has no title with the area under it.
+const askedNear = (hmo: Hmo | null, spot: AskedSpot, last: Last | null = null) =>
+  hmo || spot === "here" || "typed" in spot ? nearOf(spot, last) : nameWithArea(spot);
 
 function fillAsked(hmo: Hmo | null, near: string) {
   drawCard(asked, hmo);
@@ -448,7 +452,7 @@ function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: Asked
   other.hidden = isAnswerTo(last, asked.hmo?.id ?? null, asked.spot);
   other.textContent = `You asked for ${wantedBy(asked.hmo)} near ${nearOf(asked.spot)}. Nothing is saved for that.`;
   const hmo = hmoIn(last);
-  fillAsked(hmo, nearOf(last.spot, last));
+  fillAsked(hmo, askedNear(hmo, last.spot, last));
   showAnswer({ answer: last.answer, hmo, spot: last.spot, last, at: null });
 }
 
@@ -465,9 +469,9 @@ let latest = 0;
 
 // Where each spot is that was chosen or looked up since the page was opened.
 const points = new Map<string, Point>();
-function toNamed({ name, area, slug, lat, lon }: Spot) {
+function toNamed({ name, area, slug, shared, lat, lon }: Spot) {
   points.set(slug, { lat, lon });
-  return { name, area, slug };
+  return { name, area, slug, ...(shared && { shared }) };
 }
 
 // Its real name, or why it has none.
@@ -526,7 +530,7 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
       };
     }, SLOW_MS);
   };
-  fillAsked(hmo, spot === "here" ? "my location" : nearOf(spot));
+  fillAsked(hmo, spot === "here" ? "my location" : askedNear(hmo, spot));
 
   let at = spot === "here" ? undefined : points.get(spot.slug);
   if (spot !== "here" && (!at || "typed" in spot)) {

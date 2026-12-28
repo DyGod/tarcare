@@ -13,7 +13,7 @@ import { words } from "./words.ts";
 
 // A place someone typed, by name, or "here" for the position of their phone. With `others`, they came
 // from the page of this hospital, so they want others and not this one again.
-export type Named = (Pick<Spot, "name" | "area" | "slug"> & { others?: true }) | "here";
+export type Named = (Pick<Spot, "name" | "area" | "slug" | "shared"> & { others?: true }) | "here";
 
 // The last answer, kept on the phone for when there is no signal.
 export interface Last {
@@ -66,6 +66,7 @@ export function toLast(
           name: spot.name,
           area: spot.area,
           slug: spot.slug,
+          ...(spot.shared && { shared: spot.shared }),
           ...(spot.others && { others: true }),
         },
     answer: {

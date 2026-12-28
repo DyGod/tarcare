@@ -20,6 +20,20 @@ function waysToCall({ name, area, tier }: Called): string[] {
   return [...new Set([...alone, `${own},${town}`, [own, town, ...wider].join(",")])];
 }
 
+// The rows whose name says too little. A barangay that is called like a city does not count for the city.
+export function sharedNames(rows: Called[]): Set<number> {
+  const twice = (some: Called[]) =>
+    [...Map.groupBy(some, ({ name }) => slugOf(name)).values()].filter(({ length }) => length > 1);
+  return new Set(
+    [
+      ...twice(rows.filter(isTown)).flat(),
+      ...twice(rows)
+        .flat()
+        .filter((row) => !isTown(row)),
+    ].map(({ id }) => id),
+  );
+}
+
 // The slug of each spot by its row. When two could have the same one, neither gets it: a link that was
 // typed with it then asks which one is meant.
 export function slugsOf(rows: Called[]): Map<number, string> {

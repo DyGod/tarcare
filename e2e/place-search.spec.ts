@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  box,
+  openSheet,
+  spots,
+  type,
   chooseHmo,
   expectNothingCutOff,
   expectSound,
@@ -11,18 +15,6 @@ import {
   watchAddresses,
   watchRequests,
 } from "./page.ts";
-
-const box = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
-const spots = (page: Page) => page.locator("#spots button");
-
-const openSheet = async (page: Page) => {
-  await chooseHmo(page);
-  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeFocused();
-};
-async function type(page: Page, text: string) {
-  await openSheet(page);
-  await box(page).fill(text);
-}
 
 test("shows the nearest places to one that was typed", async ({ page }) => {
   await type(page, "pasig");
@@ -45,6 +37,14 @@ test("works by keyboard alone", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(near(page, "Cubao")).toBeFocused();
+});
+
+test("the nearest ER to a typed place says which one it is near", async ({ page }) => {
+  await page.goto("/er/");
+  await page.getByRole("button", { name: "Type a place" }).click();
+  await box(page).fill("san juan");
+  await spots(page).filter({ hasText: "La Union" }).click();
+  await expect(page.locator("#asked")).toContainText("near San Juan, La Union");
 });
 
 test("refusing location leads straight to typing", async ({ page }) => {
