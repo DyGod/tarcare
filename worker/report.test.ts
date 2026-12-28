@@ -108,12 +108,24 @@ test("keeps at most 200 reports a day in all, and then says so", async () => {
     { problems: { form: expect.stringContaining("write to support@tarcare.com") as string } },
   ]);
   expect(kept()).toHaveLength(200);
+  // As after a lost answer. This one was kept.
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(200);
   // The oldest one is now more than a day ago.
   database.exec(
     "UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours') WHERE id = 1",
   );
   expect((await send({ ...good, hmo: "avega" })).status).toBe(200);
   expect(kept()).toHaveLength(201);
+});
+
+test("still says thank you for one of 20 about the same place and HMO when the day is full", async () => {
+  database.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+    INSERT INTO reports (place, hmo, accepted, day, how)
+    SELECT iif(i <= 20, 12, i + 100), 'maxicare', 0, '${today}', 'told' FROM n`);
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(200);
 });
 
 test("changes nothing that the site shows", async () => {

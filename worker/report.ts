@@ -56,17 +56,19 @@ const IN_A_DAY = `
 // answer, looks like that. About one place and HMO, 20 reports a day are enough for a person to
 // decide on, and more would only bury the others. Senders are thanked all the same: theirs may be
 // honest, there is nothing for them to do, and a robot does not learn when to stop.
-const KEEP = `
-  INSERT INTO reports (place, hmo, accepted, day, how, link)
-  SELECT ?1, ?2, ?3, ?4, ?5, ?6
-  WHERE NOT EXISTS (
+const IS_WANTED = `
+  NOT EXISTS (
     SELECT 1 FROM reports
     WHERE place = ?1 AND hmo = ?2 AND accepted = ?3 AND day = ?4 AND how = ?5 AND link IS ?6
       AND came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-10 minutes')
   ) AND (
     SELECT count(*) FROM reports
     WHERE place = ?1 AND hmo = ?2 AND came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')
-  ) < 20 AND (${IN_A_DAY}) < ${MOST_A_DAY}`;
+  ) < 20`;
+const KEEP = `
+  INSERT INTO reports (place, hmo, accepted, day, how, link)
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6
+  WHERE ${IS_WANTED} AND (${IN_A_DAY}) < ${MOST_A_DAY}`;
 
 // A sender is told, because their report may be honest and email still works.
 const FULL: Answer = [
@@ -90,14 +92,16 @@ export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer>
   const page = new Request(`https://tarcare.com${pageOf(place)}`, { method: "HEAD" });
   if (!(await env.ASSETS.fetch(page)).ok) return [{ problems: { place: NOT_OUR_PLACE } }, 400];
   if (!(await passesTurnstile(env.TURNSTILE_SECRET, body["cf-turnstile-response"]))) return REFUSED;
+  const values = [place, hmo, Number(accepted), day, how, link];
   const { meta } = await env.DB.prepare(KEEP)
-    .bind(place, hmo, Number(accepted), day, how, link)
+    .bind(...values)
     .run();
+  // Only the limit for everyone together stops a report that is wanted.
   if (!meta.changes) {
-    const newest = await env.DB.prepare(`SELECT (${IN_A_DAY}) AS number`).first<{
-      number: number;
-    }>();
-    if (newest && newest.number >= MOST_A_DAY) return FULL;
+    const wanted = await env.DB.prepare(`SELECT ${IS_WANTED} AS wanted`)
+      .bind(...values)
+      .first("wanted");
+    if (wanted) return FULL;
   }
   return [{ sent: true }, 200];
 }

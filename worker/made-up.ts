@@ -21,7 +21,8 @@ export function asD1(database: DatabaseSync): D1Database {
         meta: { changes: Number(database.prepare(text).run(...values).changes) },
       })),
     all: () => Promise.try(() => ({ results: database.prepare(text).all(...values) })),
-    first: () => Promise.try(() => database.prepare(text).get(...values) ?? null),
+    first: (column: string) =>
+      Promise.try(() => database.prepare(text).get(...values)?.[column] ?? null),
   });
   const d1: unknown = {
     prepare: (text: string) => statement(text),
