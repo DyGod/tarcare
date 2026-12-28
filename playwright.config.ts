@@ -17,6 +17,7 @@ export default defineConfig({
         "map.spec.ts",
         "addresses.spec.ts",
         "hospital-link.spec.ts",
+        "hospital-pages.spec.ts",
         "taps.spec.ts",
         "town-pages.spec.ts",
       ],

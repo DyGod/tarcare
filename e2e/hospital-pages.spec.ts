@@ -103,6 +103,7 @@ test("each HMO has its card and the day we checked, and under the list is where 
 
 test("a list by town shows a few HMOs of a hospital, and the name of the town stays in view", async ({
   page,
+  browserName,
 }) => {
   await page.goto(PROVINCE);
   const main = page.getByRole("main");
@@ -125,8 +126,10 @@ test("a list by town shows a few HMOs of a hospital, and the name of the town st
   // Not 1, because it can stand between two pixels.
   await expect(header).toBeInViewport({ ratio: 0.95 });
   await place.getByRole("link").first().focus();
+  // Safari goes to links only with Option, unless its settings say otherwise.
+  const option = browserName === "webkit" ? "Alt+" : "";
   for (const key of ["Tab", "Tab", ...Array<string>(12).fill("Shift+Tab")]) {
-    await page.keyboard.press(key);
+    await page.keyboard.press(option + key);
     const name = await header.boundingBox();
     const focused = await page.locator(":focus").boundingBox();
     if (!name || !focused) throw new Error("Nothing has the focus.");
@@ -161,6 +164,7 @@ test("each hospital in a list is as high as the others, with or without HMOs or 
 
 test("a tap anywhere on a hospital in a list opens its page, but one on its number calls it", async ({
   page,
+  browserName,
 }) => {
   const inside = (list: string) =>
     page.locator(`${list} .place`).filter({ has: page.locator(`> a[href="${MANY.address}"]`) });
@@ -190,9 +194,12 @@ test("a tap anywhere on a hospital in a list opens its page, but one on its numb
       await expect(page).toHaveURL(address);
     }
     await place.scrollIntoViewIfNeeded();
-    const tab = page.context().waitForEvent("page");
-    await place.click({ button: "middle", position: { x: 4, y: 4 } });
-    await expect(await tab).toHaveURL(MANY.address);
+    // The WebKit of the tests opens no tab for a middle click on any link. Safari does.
+    if (browserName !== "webkit") {
+      const tab = page.context().waitForEvent("page");
+      await place.click({ button: "middle", position: { x: 4, y: 4 } });
+      await expect(await tab).toHaveURL(MANY.address);
+    }
     await page.keyboard.press("Escape");
     await place.getByRole("link").first().focus();
     await page.keyboard.press("Enter");
@@ -306,7 +313,9 @@ test("while the hospital is looked up, and when that fails, nothing they picked 
   await expect(near(page, name)).toBeVisible();
 });
 
-test("the hospital they had open is known without a signal", async ({ page }) => {
+test("the hospital they had open is known without a signal", async ({ page, browserName }) => {
+  // The WebKit of macOS, which Safari uses, does answer from what it kept.
+  test.skip(browserName === "webkit", "The WebKit of the tests keeps no page to read again.");
   await chooseHmo(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -319,28 +328,33 @@ test("the hospital they had open is known without a signal", async ({ page }) =>
   await page.context().setOffline(false);
 });
 
-test("a report says when the hospital could not be looked up, and tries again", async ({
-  page,
-}) => {
-  await page.goto(MANY.address);
-  const name = await title(page).innerText();
-  await page.route(`**${MANY.address}`, (route) => route.abort());
-  await link(page, "Suggest an update").click();
-  const place = page.getByRole("button", { name: /^Hospital / });
-  await expect(place).toHaveAccessibleDescription(
-    "No connection. Check your signal, then try again.",
-  );
-  await expectSound(page);
-  await page.getByLabel("HMO", { exact: true }).selectOption("PhilCare");
-  await page.waitForFunction(() => JSON.stringify(history.state).includes("philcare"));
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await page.unroute(`**${MANY.address}`);
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(place).toContainText(name);
-  await expect(place).toHaveAccessibleDescription("");
-  await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("philcare");
-  await expect(page).toHaveURL("/report/");
+test.describe("without a service worker", () => {
+  // In WebKit, a test cannot stop a request of a page that has one.
+  test.use({ serviceWorkers: "block" });
+
+  test("a report says when the hospital could not be looked up, and tries again", async ({
+    page,
+  }) => {
+    await page.goto(MANY.address);
+    const name = await title(page).innerText();
+    await page.route(`**${MANY.address}`, (route) => route.abort());
+    await link(page, "Suggest an update").click();
+    const place = page.getByRole("button", { name: /^Hospital / });
+    await expect(place).toHaveAccessibleDescription(
+      "No connection. Check your signal, then try again.",
+    );
+    await expectSound(page);
+    await page.getByLabel("HMO", { exact: true }).selectOption("PhilCare");
+    await page.waitForFunction(() => JSON.stringify(history.state).includes("philcare"));
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.unroute(`**${MANY.address}`);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(place).toContainText(name);
+    await expect(place).toHaveAccessibleDescription("");
+    await expect(page.getByLabel("HMO", { exact: true })).toHaveValue("philcare");
+    await expect(page).toHaveURL("/report/");
+  });
 });
 
 test("a report has the hospital filled in, also for one that is not on the map", async ({
