@@ -55,6 +55,28 @@ test("a search without a match still says which San Juan it is for", async ({ pa
   await expectSoundAtAnySize(page);
 });
 
+test("saved results of one San Juan are not taken for those of another", async ({ page }) => {
+  const choose = async (area: string) => {
+    await box(page).fill("san juan");
+    await spots(page).filter({ hasText: area }).first().click();
+  };
+  await openSheet(page);
+  await choose("La Union");
+  await expect(near(page, "San Juan")).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: /^My place/ }).click();
+  await choose("Batangas");
+  await expect(page.locator("#my-place")).toContainText("San Juan, Batangas");
+  await page.route("**/api/nearby", (route) => route.abort());
+  await showHospitals(page);
+  await expect(page.locator("#saved-other")).toHaveText(
+    "You asked for Maxicare near San Juan, Batangas. Nothing is saved for that.",
+  );
+  await expect(page.locator("#asked")).toContainText("near San Juan, La Union");
+  await page.goBack();
+  await expect(page.locator("#offer")).toContainText("Maxicare near San Juan, La Union");
+});
+
 test("the nearest ER to a typed place says which one it is near", async ({ page }) => {
   await page.goto("/er/");
   await page.getByRole("button", { name: "Type a place" }).click();

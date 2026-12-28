@@ -440,7 +440,7 @@ function offerLast(why: string | null) {
   if (!last || !why) return;
   find("[data-why]", HTMLElement, offer).textContent = `${why}.`;
   find("[data-what]", HTMLElement, offer).textContent =
-    `${nameOf(hmoIn(last), nearOf(last.spot, last))}, ${formatSaved(last.at, new Date())}.`;
+    `${nameOf(hmoIn(last), askedNear(last.spot, last))}, ${formatSaved(last.at, new Date())}.`;
 }
 
 // `asked` is what they wanted now. The answer may be for something else, and then says so.
@@ -449,7 +449,7 @@ function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: Asked
   find("#saved-at", HTMLElement).textContent = `Saved ${formatSaved(last.at, new Date())}.`;
   const other = find("#saved-other", HTMLElement);
   other.hidden = isAnswerTo(last, asked.hmo?.id ?? null, asked.spot);
-  other.textContent = `You asked for ${wantedBy(asked.hmo)} near ${nearOf(asked.spot)}. Nothing is saved for that.`;
+  other.textContent = `You asked for ${wantedBy(asked.hmo)} near ${askedNear(asked.spot)}. Nothing is saved for that.`;
   const hmo = hmoIn(last);
   fillAsked(hmo, askedNear(last.spot, last));
   showAnswer({ answer: last.answer, hmo, spot: last.spot, last, at: null });
