@@ -49,7 +49,7 @@ The newest answer someone got, saved on their phone for when there is no signal.
 _Avoid_: History, cache
 
 **Report**:
-What a visitor sends to say a listing is new, wrong or out of date.
+What a visitor sends to say a listing is new, wrong or out of date. On screen we say "update".
 _Avoid_: Vote, review
 
 **Total**:

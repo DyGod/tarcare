@@ -63,7 +63,7 @@ export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
     case "call":
       return "a call to the hospital";
     case "report":
-      return "a visitor's report";
+      return "a visitor's update";
   }
 }
 

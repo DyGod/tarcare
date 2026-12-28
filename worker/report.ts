@@ -88,7 +88,7 @@ const KEEP = `
 const FULL: Answer = [
   {
     problems: {
-      form: `We cannot take more reports today. Try again tomorrow, or write to ${SUPPORT}.`,
+      form: `We cannot take more updates today. Try again tomorrow, or write to ${SUPPORT}.`,
     },
   },
   503,

@@ -80,7 +80,7 @@ test("says where each kind of listing came from", () => {
     "the hospital's website",
     "Maxicare's own list",
     "a call to the hospital",
-    "a visitor's report",
+    "a visitor's update",
   ]);
 });
 
