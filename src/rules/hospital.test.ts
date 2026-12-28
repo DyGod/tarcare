@@ -10,7 +10,7 @@ import {
   shortLinkOf,
   previewOf,
   sourcesOf,
-  titleOf,
+  titlesOf,
 } from "./hospital.ts";
 import type { ListedPlace } from "./listed.ts";
 import type { Listing } from "./listings.ts";
@@ -137,23 +137,74 @@ test("a list shows the cards of at most 4 HMOs, those with their own first, and 
   expect(preview("kaiser", "avega")).toEqual(["Avega", 1]);
 });
 
+const titleFor = (hospital: ReturnType<typeof from>, others: ReturnType<typeof from>[] = []) =>
+  titlesOf([hospital, ...others]).get(hospital.id);
+const LONG = "Saint Somebody Memorial Medical Center of the Province";
+
 test("the title and description say only what the page has", () => {
-  const label = "Ana's General Hospital, Pasig City";
   const many = from({}, ["maxicare", "intellicare", "medicard", "philcare", "icare"]);
-  expect(titleOf(many, label)).toBe(`HMOs at ${label}`);
+  expect(titleFor(many)).toBe("HMOs at Ana's General Hospital, Pasig City");
   expect(descriptionOf(many)).toBe(
     "Ana's General Hospital in Pasig City, Metro Manila lists 5 HMOs: Maxicare, Intellicare, MediCard and 2 more. See where each one comes from and the day we checked.",
   );
   expect(descriptionOf(from({}, ["maxicare"]))).toContain("lists 1 HMO: Maxicare. See");
-  expect(titleOf(from(), label)).toBe(`${label}: phone and directions`);
+  expect(titleFor(from())).toBe("Ana's General Hospital, Pasig City: phone and directions");
   const none = from({ ...missing, phone: null, kind: "infirmary", level: null });
-  expect(titleOf(none, label)).toBe(`${label}: address`);
+  expect(titleFor(none)).toBe("Ana's General Hospital, Pasig City: address");
   expect(descriptionOf(none)).toBe(
     "Ana's General Hospital is an infirmary in Pasig City, Metro Manila. We do not know yet which HMOs it takes, so ask before you go.",
   );
   expect(descriptionOf(from())).toMatch(
     / is a Level 2 hospital in .* call and ask: \(02\) 8123 4567\.$/,
   );
+});
+
+test("a title is at most 60 characters where it can be, and never cuts a name", () => {
+  // Only the end goes first, then the town.
+  expect(titleFor(from({ name: "SAINT SOMEBODY MEMORIAL HOSPITAL" }))).toBe(
+    "Saint Somebody Memorial Hospital, Pasig City",
+  );
+  expect(titleFor(from({ name: "SAINT SOMEBODY MEMORIAL MEDICAL CENTER" }))).toBe(
+    "Saint Somebody Memorial Medical Center, Pasig City",
+  );
+  expect(titleFor(from({ name: LONG.toUpperCase() }))).toBe(LONG);
+  const withListing = from({ name: LONG.toUpperCase() }, ["maxicare"]);
+  expect(titleFor(withListing)).toBe(`HMOs at ${LONG}`);
+  const short = from({ name: "SAINT SOMEBODY MEMORIAL MEDICAL" }, ["maxicare"]);
+  expect(titleFor(short)).toBe("HMOs at Saint Somebody Memorial Medical, Pasig City");
+  // A name that is too long on its own stays whole.
+  const longer = `${LONG} and the Whole Wide World of Many More Words`;
+  expect(titleFor(from({ name: longer.toUpperCase() }))).toBe(longer);
+});
+
+test("a title keeps what tells two pages apart, even when it is long", () => {
+  const [one, another] = [
+    from({ number: 1, name: LONG.toUpperCase(), street: "MOJON," }),
+    from({ number: 2, name: LONG.toUpperCase(), street: "ERMITA," }),
+  ];
+  const titles = titlesOf([one, another]);
+  expect(titles.get(1)).toBe(`${LONG}, Mojon, Pasig City`);
+  expect(titles.get(2)).toBe(`${LONG}, Ermita, Pasig City`);
+  const [first, second] = [
+    hospitalFrom({ ...listed, number: 3, name: LONG.toUpperCase() }, [listing("maxicare", 3)]),
+    from({ number: 4, name: LONG.toUpperCase(), province: "BATANGAS", region: "REGION IV-A" }),
+  ];
+  const [listing3, listing4] = [...titlesOf([first, second]).values()];
+  expect(listing3).toBe(`HMOs at ${LONG}, Pasig City, Metro Manila`);
+  expect(listing4).toBe(`${LONG}, Pasig City, Batangas`);
+});
+
+test("no title is the same as that of another page", () => {
+  const same = [
+    from({ number: 5, name: LONG.toUpperCase() }),
+    from({ number: 6, name: LONG.toUpperCase(), province: "BATANGAS", region: "REGION IV-A" }),
+    hospitalFrom({ ...listed, number: 7, name: LONG.toUpperCase(), street: "MOJON," }, [
+      listing("maxicare", 7),
+    ]),
+  ];
+  const titles = [...titlesOf(same).values()];
+  expect(new Set(titles).size).toBe(titles.length);
+  expect(titles).not.toContain(LONG);
 });
 
 test("the label of a page is short, and tells apart places with the same name", () => {

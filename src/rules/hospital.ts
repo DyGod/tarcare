@@ -158,10 +158,30 @@ export function labelsOf(hospitals: Hospital[]): Map<number, string> {
   return labels;
 }
 
-// "HMOs" comes first, because people search for it and only the start of a long title shows.
-export function titleOf({ listings, phone, at }: Hospital, label: string): string {
-  if (listings.length) return `HMOs at ${label}`;
-  return `${label}: ${listed([...(phone ? ["phone"] : []), at ? "directions" : "address"])}`;
+// Search engines cut a title longer than this.
+const MOST_TITLE = 60;
+
+// The title of each page: "HMOs" first, because people search for it and only the start of a long title
+// shows. What goes first when it is too long is the end, then the town. A name is never cut, and the town
+// stays when another place has the same name, because it tells them apart.
+export function titlesOf(hospitals: Hospital[]): Map<number, string> {
+  const labels = labelsOf(hospitals);
+  const named = Map.groupBy(hospitals, ({ name }) => name);
+  return new Map(
+    hospitals.map(({ id, name, listings, phone, at }) => {
+      const label = labels.get(id) ?? name;
+      const whole = listings.length ? `HMOs at ${label}` : label;
+      const tries = listings.length
+        ? [whole]
+        : [
+            `${label}: ${listed([...(phone ? ["phone"] : []), at ? "directions" : "address"])}`,
+            label,
+          ];
+      const bare = listings.length ? `HMOs at ${name}` : name;
+      const isOnly = named.get(name)?.length === 1;
+      return [id, tries.find(({ length }) => length <= MOST_TITLE) ?? (isOnly ? bare : whole)];
+    }),
+  );
 }
 
 // As many as search engines show.
