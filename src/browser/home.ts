@@ -843,13 +843,10 @@ addEventListener("popstate", () => {
     const typed = now.er && (now.spot === null || now.spot === "here") ? step?.spot : null;
     mark(
       {
+        ...afresh(),
         step: "start",
         spot: typed ?? now.spot,
         er: location.pathname !== HOME.path,
-        fills: false,
-        why: "",
-        map: false,
-        choice: null,
       },
       "replaceState",
     );

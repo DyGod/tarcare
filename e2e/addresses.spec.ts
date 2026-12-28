@@ -285,6 +285,19 @@ test("a link for the map without an HMO asks for it, and then opens the map", as
   await expect(startTitle(page)).toBeVisible();
 });
 
+test("a link for the map still opens it after another place is filled in on the start", async ({
+  page,
+}) => {
+  await page.goto("/#hmo=icare&near=here&map=1");
+  await page.getByRole("button", { name: "My place My location" }).click();
+  await input(page).fill("cubao");
+  await page.locator("#spots button").first().click();
+  await expect(page.getByRole("button", { name: "My place Cubao" })).toBeVisible();
+  await showHospitals(page);
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page).toHaveURL("/#hmo=icare&near=cubao,quezon-city&map=1");
+});
+
 test("a link for another HMO is used, and the person's own one is one tap away", async ({
   page,
 }) => {
