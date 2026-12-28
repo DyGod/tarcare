@@ -4,6 +4,7 @@
 
 - Names, levels, addresses and phone numbers come from [PhilHealth's list of accredited hospitals and infirmaries](https://www.philhealth.gov.ph/partners/providers/facilities/accredited/), updated 30 September 2026. The list also has email addresses. We leave them out.
 - Coordinates come from OpenStreetMap, extracted on 22 December 2026. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+- Pins in `place-edits.json` with `"from": "overture"` come from the places of [Overture Maps](https://docs.overturemaps.org/attribution/), release 2026-12-16.0, under [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/). Most began as the Facebook page of the hospital, and one came from Foursquare, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They have no `osm`.
 - The file is shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 `number` is ours, and it is in the address of the page. It began as the one in PhilHealth's list, which counts anew each time. `pnpm places` keeps the number that a place already has, and gives a new place a number that was never used.
@@ -29,7 +30,7 @@
 `place-edits.json` holds what a person changed, laid over `places.json` by [`src/rules/listed.ts`](../src/rules/listed.ts). `pnpm places` never writes it, so making `places.json` again loses no edit. It is under the same licence.
 
 - An edit has the number and the listed name of the place, and only the fields that changed. If the number and the name are no longer together in `places.json`, everything stops until someone looks.
-- `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap and not from Google Maps, which does not allow it.
+- `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap or Overture Maps, and not from Google Maps, which does not allow it.
 - The first edits came from a search of the map extract on 23 December 2026. A pin found that way stays `check` until a person looks, and a pin on the wrong place is taken away. The admin counts what is left to do.
 
 `town-pages.json` names the towns with a page of their own. Only `pnpm town` writes it, after it has looked at the real listings, and the owner confirms each town first. [plan.md](../docs/plan.md#town-pages) has the rule. Never edit it by hand, and never delete a line.

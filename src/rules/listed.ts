@@ -45,6 +45,7 @@ export function asShown(place: ListedPlace): Omit<Place, keyof Point | "checked"
 // Where a pin came from. The file is public, so it never names a person.
 export const PIN_FROM = {
   map: "OpenStreetMap",
+  overture: "Overture Maps",
   website: "The hospital's own website",
   call: "A call to the hospital",
   visit: "A visit",
