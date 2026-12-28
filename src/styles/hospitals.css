@@ -189,7 +189,8 @@ h3 {
   align-content: start;
 }
 
-.hmos {
+.hmos,
+.towns {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
   column-gap: 2rem;
@@ -242,12 +243,6 @@ h3 {
   font-size: var(--text-small);
   line-height: 1.2;
   text-decoration: none;
-}
-
-/* One hospital after another reads best down, not across. */
-.towns {
-  columns: 17rem;
-  column-gap: 2rem;
 }
 
 /* The card clips the band along its top. */
@@ -308,11 +303,31 @@ h3 {
   }
 }
 
+.even {
+  display: grid;
+}
+
+/* Every place in a list is as high as the one that needs the most, and nothing is cut off. */
+.towns,
+.even {
+  grid-auto-rows: 1fr;
+}
+
 .place {
+  align-content: center;
   margin-inline: calc(-1 * var(--gap-small));
   padding: var(--gap-small);
   border-top: 1px solid var(--rule);
-  break-inside: avoid;
+}
+
+/* As high without a phone number as with one. */
+.place small {
+  min-height: 1.625rem;
+}
+
+/* Room for a name of two lines, so that those of one town are as high as those of the next. */
+.towns > .place {
+  min-height: 7.875rem;
 }
 
 /* Above the link of the place, with room around it for a finger that misses. */
@@ -331,6 +346,7 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
+  min-height: 1.25rem;
   margin-top: 0.25rem;
   color: var(--soft);
   font-size: var(--text-fine);

@@ -53,7 +53,7 @@ const groups = [
     id: "infirmaries",
     link: "Infirmaries",
     title: "Infirmaries",
-    about: "An infirmary may not have an ER. Where we show no HMO, we do not know yet.",
+    about: "An infirmary may not have an ER.",
     places: all.filter(({ kind }) => kind === "infirmary"),
   },
 ].filter(({ places }) => places.length);
@@ -102,7 +102,7 @@ const parts = [
             {hmos.map(({ hmo, places }) => (
               <Group {hmo}>
                 <p class="small">We know of {countPlaces(places)}</p>
-                <ul>
+                <ul class="even">
                   {places.map((place) => (
                     <PlaceItem
                       {place}

@@ -248,14 +248,16 @@ const saidOf = (html: string) =>
       .map((one) => [Number(one.split("/")[0]), one]),
   );
 
-// The few cards of the HMOs of a place in a list. Says if there are any.
+// The few cards of the HMOs of a place in a list, or that we do not know them. Says if there are any.
 function expectPreview(id: number, said: string, address: string): boolean {
   const its = (listingsOf.get(id) ?? []).map(({ hmo }) => hmo);
   const shown = /<p class="preview">[^]*?<\/p>/.exec(said)?.[0] ?? "";
-  // Without a listing we only do not know, so there must be no word or sign of an HMO.
-  expect(shown !== "", `${id} at ${address}`).toBe(its.length > 0);
   expect(said.split("</li>")[0]?.replace(shown, "")).not.toMatch(/HMO|#card-/);
-  if (!shown) return false;
+  if (!its.length) {
+    expect(shown, `${id} at ${address}`).toMatch(/>\s*HMOs not known yet\s*</);
+    expect(shown).not.toContain("#card-");
+    return false;
+  }
   const own = HMOS.filter((hmo) => hmo.main && its.includes(hmo.id)).slice(0, 4);
   const known = own.length ? own : HMOS.filter((hmo) => its.includes(hmo.id)).slice(0, 1);
   const more = its.length - known.length;
@@ -267,7 +269,7 @@ function expectPreview(id: number, said: string, address: string): boolean {
   return true;
 }
 
-test("a province's page names at most 4 HMOs of a place, counts the rest, and says nothing without any", () => {
+test("a province's page names at most 4 HMOs of a place, counts the rest, and says when we know none", () => {
   expect(provincePages.length).toBeGreaterThan(50);
   // Some hospitals have a name that is also one of an HMO.
   const names = new Set(hospitals.map(({ name }) => name));

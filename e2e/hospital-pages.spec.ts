@@ -135,6 +135,30 @@ test("a list by town shows a few HMOs of a hospital, and the name of the town st
   }
 });
 
+test("each hospital in a list is as high as the others, with or without HMOs or a phone number", async ({
+  page,
+}) => {
+  const uneven = () =>
+    page.locator("ul:has(> .place)").evaluateAll((lists) =>
+      lists.flatMap((list) => {
+        const high = [...list.children].map((place) => place.getBoundingClientRect().height);
+        return Math.max(...high) - Math.min(...high) > 0.5 ? [high.join(" ")] : [];
+      }),
+    );
+  for (const address of [PROVINCE, TOWN]) {
+    await page.goto(address);
+    const listed = page.locator(".towns > .place");
+    await expect(listed.filter({ hasText: "HMOs not known yet" }).first()).toBeVisible();
+    await expect(listed.filter({ has: page.locator(".hmo-card") }).first()).toBeVisible();
+    await expect(listed.filter({ hasNot: page.locator("[data-phone]") }).first()).toBeVisible();
+    expect(await uneven()).toEqual([]);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    expect(await uneven()).toEqual([]);
+  }
+});
+
 test("a tap anywhere on a hospital in a list opens its page, but one on its number calls it", async ({
   page,
 }) => {
