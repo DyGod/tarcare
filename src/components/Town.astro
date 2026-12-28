@@ -93,8 +93,10 @@ const parts = [
             <nav aria-label="HMOs">
               <Jump
                 to={hmos.map(({ hmo, places }) => ({
-                  ...{ hmo, name: hmo.name },
-                  ...{ href: `#${hmo.id}`, many: places.length },
+                  hmo,
+                  name: hmo.name,
+                  href: `#${hmo.id}`,
+                  many: places.length,
                 }))}
               />
             </nav>

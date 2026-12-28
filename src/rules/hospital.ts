@@ -76,8 +76,10 @@ function nameGroups<Key>(groups: Map<Key, Listing[]>): Group<Key>[] {
   const named = all
     .filter((one) => one !== rest)
     .map(([key, its]) => ({
-      ...{ key, who: listed(its.map(nameOf)) },
-      ...{ many: its.length > 1, isRest: false },
+      key,
+      who: listed(its.map(nameOf)),
+      many: its.length > 1,
+      isRest: false,
     }));
   return rest ? [...named, { key: rest[0], who: "the others", many: true, isRest: true }] : named;
 }

@@ -2,7 +2,6 @@ import { checkNumbers, isLine, type ListedPlace } from "./listed.ts";
 import { isDay, manilaDay } from "./listings.ts";
 import { isObject } from "./nearby.ts";
 
-// The hospital's own website, as data/websites.json has it.
 export interface Website {
   number: number;
   // The name in places.json. A new list may have another one at this number.

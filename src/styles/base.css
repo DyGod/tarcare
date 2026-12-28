@@ -161,7 +161,6 @@ svg {
   stroke-linecap: round;
 }
 
-/* The card of someone without an HMO. */
 .none {
   fill: var(--ghost);
 }
