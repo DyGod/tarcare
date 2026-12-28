@@ -134,9 +134,11 @@ h2 {
   gap: var(--gap-small);
 }
 
-.ways > .small {
-  align-self: center;
-  text-align: center;
+.ways > .act[data-no-phone] {
+  border-color: var(--ghost);
+  background: var(--ghost);
+  color: var(--soft);
+  cursor: not-allowed;
 }
 
 .ways > * {

@@ -446,7 +446,7 @@ h3 {
 }
 
 /* Most people need directions, and the number to call is above the button too. */
-.ways > [data-call] {
+.ways > :is([data-call], [data-no-phone]) {
   flex: 1 1 6rem;
 }
 
@@ -517,11 +517,6 @@ h3 {
   .ways {
     display: grid;
     grid-template-columns: 1fr 1.8fr;
-  }
-
-  /* These words need more room than Call. */
-  .ways:has([data-no-phone]:not([hidden])) {
-    grid-template-columns: 1fr 1fr;
   }
 }
 

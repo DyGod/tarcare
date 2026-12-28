@@ -84,7 +84,7 @@ test("a place without a phone number, or without a position too, still helps", a
   await page.goto(NO_PHONE);
   await expect(link(page, "Directions")).toBeVisible();
   await expect(link(page, "Call")).toHaveCount(0);
-  await expect(page.getByText("We have no phone number")).toBeVisible();
+  await expect(page.getByRole("button", { name: "We have no phone number" })).toBeDisabled();
   await expect(share(page)).toBeVisible();
   await page.goto(NO_POINT_OR_PHONE);
   await expect(link(page, "Search Google Maps")).toBeVisible();

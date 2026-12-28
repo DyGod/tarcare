@@ -126,7 +126,7 @@ test("a card says all it knows, also to whoever cannot see it, and nothing that 
   }
   await expect(known.locator("small").getByText("(02) 8123 4567")).toBeVisible();
   await expect(known.getByRole("link", { name: /^Call .+, \(02\) 8123 4567$/ })).toBeVisible();
-  await expect(other.getByText("We have no phone number")).toBeVisible();
+  await expect(other.getByRole("button", { name: "We have no phone number" })).toBeDisabled();
   await expect(other.getByRole("link", { name: /^Call/ })).toBeHidden();
 
   // The text can be large and the day can have a year. The icon to suggest an update stays beside it.

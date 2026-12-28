@@ -23,7 +23,11 @@ const ways = place ? (["directions", "call"] as const) : (["call", "directions"]
               <Icon name="phone" size={24} />Call
             </a>
           )}
-          {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
+          {!place?.phone && (
+            <button type="button" class="act" data-no-phone disabled hidden={!place} title="We have no phone number">
+              <Icon name="no-phone" size={24} /><span class="unseen">We have no phone number</span>
+            </button>
+          )}
         </Fragment>
       ) : place && !place.at ? (
         <a class="act solid long" href={mapSearchFor(place)} target="_blank" rel="noopener">
