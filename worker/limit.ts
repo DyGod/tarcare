@@ -7,19 +7,23 @@ export function networkOf(address: string): string {
   return start.split(":").slice(0, 4).join(":");
 }
 
+// When counting fails, people still get their answer.
+const hasRoom = async (counter: RateLimit, key: string) =>
+  (await counter.limit({ key }).catch(() => ({ success: true }))).success;
+
 // Covers every address of the API, so a new one cannot be forgotten. The network is only counted in
 // Cloudflare's memory for a minute. We never store or log it.
 export const limited: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const { path } = c.req;
-  const { LOOKS, REPORTS, TOTALS } = c.env;
-  const counter = path === "/api/report" ? REPORTS : path === "/api/tap" ? TOTALS : LOOKS;
+  const { LOOKS, PLACES, ALL_PLACES, REPORTS, TOTALS } = c.env;
+  const own = { "/api/places": PLACES, "/api/report": REPORTS, "/api/tap": TOTALS }[path] ?? LOOKS;
   const network = networkOf(c.req.header("CF-Connecting-IP") ?? "");
-  // Each address has its own count, so typing a place never uses up the nearest ER. When counting
-  // fails, people still get their answer.
-  const { success } = await counter
-    .limit({ key: `${path} ${network}` })
-    .catch(() => ({ success: true }));
-  if (success) return next();
+  // Each address has its own count, so typing a place never uses up the nearest ER.
+  const allowed =
+    (await hasRoom(own, `${path} ${network}`)) &&
+    // Each search reads many rows. One network over its own limit does not use up that of everyone.
+    (path !== "/api/places" || (await hasRoom(ALL_PLACES, "places")));
+  if (allowed) return next();
   c.header("Retry-After", "60");
-  return c.json({ error: "Too many requests from your network. Wait a minute." }, 429);
+  return c.json({ error: "Too many requests. Wait a minute." }, 429);
 };

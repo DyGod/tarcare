@@ -14,13 +14,22 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
-  // The database still has to be made, and its id put here. See "Before launch" in docs/plan.md.
-  "d1_databases": [{ "binding": "DB", "database_name": "tarcare" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tarcare",
+      "database_id": "45d67aca-7bdd-4757-a6cd-414ff266d325",
+    },
+  ],
   // For each network, in one minute. Many people on mobile data share one, so finding a hospital has
-  // plenty of room. A number is never used twice, or two sites would share a count. TOTALS also has one
-  // count for all searches and one for all taps, because each writes a row. See "Totals" in docs/plan.md.
+  // plenty of room. Typing one place slowly asks up to 13 times, and fast only once. ALL_PLACES is one
+  // count for the place searches of everyone, because each reads about 200 rows. TOTALS also has one
+  // count for all searches and one for all taps, because each writes a row. See "Totals" in
+  // docs/plan.md. A number is never used twice, or two sites would share a count.
   "ratelimits": [
     { "name": "LOOKS", "namespace_id": "7001", "simple": { "limit": 300, "period": 60 } },
+    { "name": "PLACES", "namespace_id": "7007", "simple": { "limit": 120, "period": 60 } },
+    { "name": "ALL_PLACES", "namespace_id": "7008", "simple": { "limit": 1200, "period": 60 } },
     { "name": "REPORTS", "namespace_id": "7002", "simple": { "limit": 10, "period": 60 } },
     { "name": "TOTALS", "namespace_id": "7005", "simple": { "limit": 20, "period": 60 } },
   ],
@@ -40,6 +49,8 @@
       ],
       "ratelimits": [
         { "name": "LOOKS", "namespace_id": "7003", "simple": { "limit": 300, "period": 60 } },
+        { "name": "PLACES", "namespace_id": "7009", "simple": { "limit": 120, "period": 60 } },
+        { "name": "ALL_PLACES", "namespace_id": "7010", "simple": { "limit": 1200, "period": 60 } },
         { "name": "REPORTS", "namespace_id": "7004", "simple": { "limit": 10, "period": 60 } },
         { "name": "TOTALS", "namespace_id": "7006", "simple": { "limit": 20, "period": 60 } },
       ],

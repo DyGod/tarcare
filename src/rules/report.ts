@@ -6,6 +6,9 @@ export { manilaDay } from "./listings.ts";
 
 export const SUPPORT = "support@tarcare.com";
 
+// What the report form tells Turnstile it is for, so that an answer from another form is no use here.
+export const ACTION = "report";
+
 export const HOW = {
   told: "I was told at the hospital",
   called: "I called the hospital",

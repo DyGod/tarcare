@@ -16,7 +16,7 @@
 2. **Draft the screen**, if it has one that is not designed yet. Rough drafts first, then pick.
 3. **Test the rule first.** Write the failing test in `src/rules/`, then the code.
 4. **Build through every layer**, thinnest version first: rule, API, page.
-5. **Check.** Run `pnpm check`, then `pnpm e2e`. Look at the screen at 360px and 1280px, by keyboard, and with JavaScript off.
+5. **Check.** Run `pnpm check`, then `pnpm e2e`. GitHub runs only `pnpm check`, on each pull request. Look at the screen at 360px and 1280px, by keyboard, and with JavaScript off.
 6. **Review and verify**, by two people or agents who did not build it. See [Who does what](#who-does-what).
 7. **Open one pull request onto the branch before it.** The first one goes onto `dev`, which starts level with `main`. [CONTRIBUTING.md](../CONTRIBUTING.md) has the format. Say what was not checked.
 8. **Score**, when the change touches a page. The [scorecard](scorecard.md) must not go down.

@@ -35,7 +35,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 | Hospital pages  | Built ahead of time from the same files that fill the database. See [Hospital pages](#hospital-pages)                                 |
 | Map             | MapLibre with OpenFreeMap, about 420 KB, loaded only after a tap. The page of a hospital has a picture of it, which we draw ourselves |
 | Offline         | A small service worker keeps the site's own files on the phone. See [Offline](#offline)                                               |
-| Spam protection | Rate limits and quiet checks. Turnstile is built, but off                                                                             |
+| Spam protection | Rate limits, quiet checks, and Turnstile on the report form                                                                           |
 
 First load budget: 60 KB compressed, page painted within 1.5 seconds and results within 2.5 seconds on a throttled phone. We confirm these numbers when the first page is measured.
 
@@ -71,9 +71,9 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 ## Before launch
 
 - Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
-- Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. The database of tarcare.com still has to be made: run `pnpm exec wrangler d1 create tarcare`, and put its id in `wrangler.jsonc`. The command stops before it deploys only while there is no such database. Once there is one, it deploys, also when the id is missing, because wrangler finds a database by its name. The domain must be in the same Cloudflare account.
-- Decide about [Turnstile](#turnstile).
-- Check that the D1 plan is large enough for a flood of searches. A place search reads about 200 rows, and the free plan allows 5 million a day. It also allows 100,000 row writes a day for the whole account, and when either is used up, no search works until 8 in the morning. See [Totals](#totals) for what a flood can write.
+- Run [`pnpm deploy:live`](#what-each-site-shows). Nobody has run it yet. Its database was made on 28 December 2026 and is empty until then, so nothing stops the command any more: it fills the database and puts tarcare.com online.
+- Give the Worker of tarcare.com the secret of [Turnstile](#turnstile), right after its first deploy.
+- Know what a flood can use. The Cloudflare account is on the paid Workers plan, which has 25 billion row reads and 50 million row writes a month. A place search reads about 200 rows. `ALL_PLACES` in `wrangler.jsonc` stops them at 1,200 a minute at one location of Cloudflare, which is at most about 10 billion rows a month. When it is reached, only the place search says to wait, and the nearest ER goes on. dev and live share the account.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
@@ -159,7 +159,7 @@ We count what people look for, so that we know which HMOs and towns to collect f
 - The day is the one in Manila. The town is that of a hospital, with its province, and never that of the person or what they typed. Outside our area it is `none`.
 - Nothing ties two searches together, or a tap to a search. We keep no time, IP address, browser, position, typed words or name of a hospital. The body of a tap is only its kind, and it is sent without cookies and without the address of the page.
 - Counting comes after the answer. When it fails, that 1 is lost, the log says only the kind of error, and nobody notices.
-- Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, which leaves room for a deploy on the free plan. The limit is not exact, and a flood through two locations can write 115,200 a day, more than the free plan allows. Reports have no limit for everyone together, only one for each network, and a flood of them can use up the writes too. In a busier minute the totals are too low. Raise the limit once the plan allows more.
+- Each 1 is one row write. `TOTALS` in `wrangler.jsonc` stops at 20 searches and 20 taps a minute, for everyone at one location of Cloudflare together. A flood through one location then writes at most about 57,600 rows a day, or 1.7 million a month, of the 50 million in the paid plan. All reports together stop at 200 a day. In a busier minute the totals are too low. The plan now has room for a higher limit.
 - Anyone can send searches, so the totals are a hint and no proof.
 - A page of a town has no script, so a tap on a phone number there is not counted. Nor is a link that someone opens with the middle button of a mouse, or from the menu of the browser.
 - A small total can be one person. Whatever shows these totals leaves out those under 5 and names no day, as these do. The admin does the same.
@@ -173,12 +173,14 @@ pnpm exec wrangler d1 execute DB --remote --env dev --command "SELECT kind, sum(
 
 ## Turnstile
 
-Cloudflare Turnstile checks that a person sent a report. It is built and tested, but off, because it loads a script from another site and needs keys that only the owner can make. Without the keys, no page may load anything from it. To turn it on:
+Cloudflare Turnstile checks that a person sent a report. The owner agreed to it on 28 December 2026, for the report form only. dev.tarcare.com and tarcare.com share one widget. Its site key is in `src/data/site.ts`. A site with a key has the widget and a wider content security policy on the report page only, and the terms page says so. This Mac and the tests have none, so they load nothing from another site.
 
-1. The owner changes which outside addresses [coding-standards.md](coding-standards.md) and [scorecard.md](scorecard.md) allow, and adds Turnstile to the terms page.
-2. The owner makes a widget for the site in Cloudflare, which gives a site key and a secret.
-3. Deploy with the site key: `TURNSTILE_SITE_KEY=... pnpm deploy:live`, or `deploy:dev`. Every later deploy needs it too. Only the report page then gets the widget and a wider content security policy.
-4. Right after, set the secret: `wrangler secret put TURNSTILE_SECRET --env=`, or `--env dev`. With the secret and no site key, every report is refused.
+The Worker takes only an answer from our own form, on the address that the report was sent to. It checks this only when it has the secret, so do both, in this order:
+
+1. Deploy, so that the form has the widget.
+2. Right after, give that Worker the secret, `TURNSTILE_SECRET`. It stays there through later deploys.
+
+With the secret and no widget, every report is refused. With the widget and no secret, every report is taken. So never deploy older code, from before the site key, without `wrangler secret delete TURNSTILE_SECRET` first. tarcare.com needs its own secret at the launch: `wrangler secret list --env=` shows if it is there.
 
 ## Addresses
 

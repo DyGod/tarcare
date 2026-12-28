@@ -8,8 +8,8 @@ const ADD = {
 };
 
 // Adds 1 to a total of today. Run it after the answer, which never depends on it: when it fails, that 1
-// is lost. Without a limit for everyone together, a flood could use up the row writes of the day, and
-// then the free plan answers no search either.
+// is lost. Without a limit for everyone together, a flood could write without end, and each row
+// counts for the plan of the database.
 export async function addOne(env: Env, to: keyof typeof ADD, ...what: string[]) {
   try {
     const { success } = await env.TOTALS.limit({ key: to });

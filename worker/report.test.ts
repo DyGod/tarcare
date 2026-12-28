@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { manilaDay } from "../src/rules/report.ts";
 import app from "./index.ts";
 import { networkOf } from "./limit.ts";
-import { allow, asD1, migrated } from "./made-up.ts";
+import { allow, asD1, migrated, refuse } from "./made-up.ts";
 
 let database: DatabaseSync;
 const kept = () => database.prepare("SELECT * FROM reports").all();
@@ -96,6 +96,38 @@ test("keeps at most 20 reports a day about one place and HMO, and still says tha
   expect(kept()).toHaveLength(23);
 });
 
+test("keeps at most 200 reports a day in all, and then says so", async () => {
+  database.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 199)
+    INSERT INTO reports (place, hmo, accepted, day, how) SELECT i + 100, 'avega', 1, '${today}', 'told' FROM n`);
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(200);
+  const full = await send({ ...good, hmo: "avega" });
+  expect([full.status, await full.json()]).toEqual([
+    503,
+    { problems: { form: expect.stringContaining("write to support@tarcare.com") as string } },
+  ]);
+  expect(kept()).toHaveLength(200);
+  // As after a lost answer. This one was kept.
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(200);
+  // The oldest one is now more than a day ago.
+  database.exec(
+    "UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours') WHERE id = 1",
+  );
+  expect((await send({ ...good, hmo: "avega" })).status).toBe(200);
+  expect(kept()).toHaveLength(201);
+});
+
+test("still says thank you for one of 20 about the same place and HMO when the day is full", async () => {
+  database.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+    INSERT INTO reports (place, hmo, accepted, day, how)
+    SELECT iif(i <= 20, 12, i + 100), 'maxicare', 0, '${today}', 'told' FROM n`);
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(200);
+});
+
 test("changes nothing that the site shows", async () => {
   const shown = () =>
     ["places", "listings"].map((table) => database.prepare(`SELECT * FROM ${table}`).all());
@@ -158,13 +190,25 @@ test("asks Cloudflare nothing without a Turnstile key", async () => {
 test("with a Turnstile key, keeps only what Cloudflare says a person sent", async () => {
   const fetched = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetched);
-  fetched.mockResolvedValueOnce(Response.json({ success: false }));
-  expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(403);
+  const passed = { success: true, action: "report", hostname: "localhost" };
+  for (const answer of [
+    { ...passed, success: false },
+    // From another form, or from a page that someone else made with our site key.
+    { ...passed, action: "login" },
+    { ...passed, hostname: "example.com" },
+    { success: true },
+  ]) {
+    fetched.mockResolvedValueOnce(Response.json(answer));
+    expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(403);
+  }
+  const long = { ...good, "cf-turnstile-response": "a".repeat(2_049) };
+  expect((await send(long, { TURNSTILE_SECRET })).status).toBe(403);
+  expect(fetched).toHaveBeenCalledTimes(4);
   expect(kept()).toEqual([]);
-  fetched.mockResolvedValueOnce(Response.json({ success: true }));
+  fetched.mockResolvedValueOnce(Response.json(passed));
   expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(200);
   expect(kept()).toHaveLength(1);
-  const [address, request] = fetched.mock.calls[1] ?? [];
+  const [address, request] = fetched.mock.calls[4] ?? [];
   expect(address).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
   // No IP address goes with it.
   expect(JSON.parse(request?.body as string)).toEqual({
@@ -182,23 +226,44 @@ test("keeps nothing when Cloudflare cannot be asked", async () => {
   expect(said.mock.calls).toEqual([["TypeError"]]);
 });
 
+const paths = [...new Set(app.routes.map(({ path }) => path))].filter((path) => path !== "/api/*");
+
+test("no address of the API takes what another website can send without asking", async () => {
+  expect(paths).toContain("/api/places");
+  // It is refused before it is counted, or it would use up the limits of whoever opens that website.
+  const env = {
+    LOOKS: refuse,
+    PLACES: refuse,
+    ALL_PLACES: refuse,
+    REPORTS: refuse,
+    TOTALS: refuse,
+  };
+  for (const path of paths)
+    for (const type of ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"]) {
+      const request = { method: "POST", headers: { "Content-Type": type }, body: "{}" };
+      expect([path, (await app.request(path, request, env)).status]).toEqual([path, 415]);
+    }
+});
+
 test("every address of the API is limited, by network, with its own count", async () => {
   const keys: string[] = [];
-  const refuse = {
+  const full = {
     limit: ({ key }: { key: string }) => {
       keys.push(key);
       return Promise.resolve({ success: false });
     },
   };
-  const paths = [...new Set(app.routes.map(({ path }) => path))].filter(
-    (path) => path !== "/api/*",
-  );
-  expect(paths).toContain("/api/nearby");
   for (const path of paths) {
     const response = await app.request(
       path,
-      { method: "POST", headers: { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" } },
-      { LOOKS: refuse, REPORTS: refuse, TOTALS: refuse },
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6",
+        },
+      },
+      { LOOKS: full, PLACES: full, ALL_PLACES: full, REPORTS: full, TOTALS: full },
     );
     expect([response.status, response.headers.get("Retry-After")]).toEqual([429, "60"]);
   }

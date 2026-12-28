@@ -1,6 +1,7 @@
 ---
 import Email from "../components/Email.astro";
 import Layout from "../components/Layout.astro";
+import { siteKey } from "../data/site.ts";
 ---
 
 <Layout
@@ -87,6 +88,15 @@ import Layout from "../components/Layout.astro";
         came. We do not keep your name, your IP address, your browser or your location. We cannot tell
         who sent it.
       </p>
+      {
+        siteKey && (
+          <p>
+            The report page uses Cloudflare Turnstile to check that a person sends the report, and not a
+            robot. When you open that page, Cloudflare gets your IP address and details of your browser.
+            We only learn if the check passed. If it does not work for you, write to <Email />.
+          </p>
+        )
+      }
       <p>
         Your browser remembers an update you have not sent until you close the tab, so that you can
         refresh or go back.
