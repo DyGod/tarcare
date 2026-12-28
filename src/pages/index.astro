@@ -4,6 +4,7 @@ import Data from "../components/Data.astro";
 import Finder from "../components/Finder.astro";
 import Icon from "../components/Icon.astro";
 import { HOME } from "../rules/address.ts";
+import { MAIN_HMOS, pageOfHmo } from "../rules/hmo-pages.ts";
 import { organizationId } from "../rules/organization.ts";
 ---
 
@@ -34,6 +35,12 @@ import { organizationId } from "../rules/organization.ts";
       <Icon name="hospital" size={40} />Show hospitals
     </button>
   </Fragment>
+  <nav class="hmo-pages" aria-labelledby="hmo-pages" slot="more">
+    <p class="small" id="hmo-pages">Every hospital we know for an HMO</p>
+    <ul class="cities">
+      {MAIN_HMOS.map((hmo) => <li><a href={pageOfHmo(hmo)}>{hmo.name}</a></li>)}
+    </ul>
+  </nav>
   {/* The name that search engines show above our pages. They read it only here. */}
   <Data
     slot="more"

@@ -89,7 +89,10 @@ test("each HMO has its card and the day we checked, and under the list is where 
   await expect(row("Carewell").locator("use")).toHaveAttribute("href", "#card-other");
   await expect(rows.getByTitle(/^Checked \d+ [A-Z][a-z]+ \d{4}$/)).toHaveCount(MANY.listed);
 
-  await expect(rows.getByRole("link")).toHaveCount(0);
+  // Only the name of a main HMO leads on, to the page of that HMO.
+  await expect(row("Maxicare").getByRole("link")).toHaveAttribute("href", "/hmo/maxicare/");
+  await expect(row("Carewell").getByRole("link")).toHaveCount(0);
+  await expect(rows.getByRole("link")).toHaveCount(await rows.locator("a[href^='/hmo/']").count());
 
   const said = page.getByText(SOURCES);
   await expect(said).toBeVisible();

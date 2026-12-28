@@ -15,6 +15,7 @@ import { hospitals } from "../../data/hospitals.ts";
 import { LOOK, pictureOf } from "../../data/pictures.ts";
 import { towns } from "../../data/towns.ts";
 import { ER, hashOf } from "../../rules/address.ts";
+import { pageOfHmo } from "../../rules/hmo-pages.ts";
 import { cardOf, hmoOf } from "../../rules/hmos.ts";
 import {
   answerOf,
@@ -184,7 +185,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
                 return (
                   <li>
                     <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>
-                    <h3>{hmo?.name}</h3>
+                    <h3>{hmo?.main ? <a href={pageOfHmo(hmo)}>{hmo.name}</a> : hmo?.name}</h3>
                     <span class="right"><Checked day={listing.checked} /></span>
                   </li>
                 );

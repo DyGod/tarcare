@@ -64,7 +64,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - The real content is in the HTML. JavaScript adds to it and is never needed to read it.
 - A link goes somewhere. A button does something. Use `dialog`, `details`, `select` and labelled inputs before writing your own, and ARIA only when no element fits.
 - One `h1` for each page, headings in order, and landmarks: `header`, `nav`, `main`, `footer`.
-- Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. A town has a page of its own only where we have enough to say, with every HMO on it. There are no pages for HMO and city pairs.
+- Each hospital has one page, built ahead of time, with its HMOs, their sources and the dates checked. A town has a page of its own only where we have enough to say, with every HMO on it. Each of the 8 main HMOs has one page, with every place that lists it. There are no pages for HMO and city pairs.
 - A page says its language, and so does each part of it in another one. The results, sheets and messages are in English on every page.
 - Anything a person may share or come back to has its own address. The exact location never goes in it.
 - In every link of ours, what someone chose goes after a `#`, which never reaches a server. The page also takes it after a `?`, as in `/?hmo=…&near=…`, which only people type. That does reach the server, once, and the page changes it to a `#` at once. Only `src/rules/address.ts` writes and reads that part. It checks everything, because anyone can type it. `e2e/addresses.spec.ts` has one address of each kind, and none is ever taken away.

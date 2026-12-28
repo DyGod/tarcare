@@ -23,7 +23,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 - The nearest ER is always a Level 1 to 3 hospital, however far it is.
 - The server uses a location to answer one request. It does not store or log it. We keep only [totals](#totals), which say nothing about a person.
 - Nobody can pay for a higher position.
-- There is one page for each hospital, and one for each town where we know enough. See [Town pages](#town-pages). There is none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
+- There is one page for each hospital, and one for each town where we know enough. See [Town pages](#town-pages). Each of the 8 main HMOs has one too, as in [HMO pages](#hmo-pages). There is none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.
 
 ## How it is built
 
@@ -144,6 +144,18 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - The data of a hospital has its point on the map only when its page shows the picture of the map. Its own website is there too, as `sameAs`, when the page links to it.
 - The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
 
+## HMO pages
+
+People search for "{HMO} accredited hospitals", so each of the 8 HMOs with `main: true` in `src/rules/hmos.ts` has `/hmo/{id}/`, and `/hmo/` lists them with how many places we know. The owner approved these on 28 December 2026. No other HMO has one, and none has a link. There are no pages for an HMO and a city together.
+
+- A page has every hospital and infirmary that lists the HMO in the listings of the site being built, by province, and by city for Metro Manila. Cities come first, then provinces A to Z. Each group has an id and is in the list at the top. A row has the name as a link, the town, the phone, the level, the day we checked and, only where it differs from the rest of its group, where the listing is from. A source is said once for the page, or else once for each group. `src/rules/hmo-pages.ts` has the words.
+- Infirmaries are marked as such, and counted apart from hospitals. An HMO with no place yet still has its page, which says that we do not know.
+- When most places come from the HMO's own list, the page says so, and that TarCare is still not that HMO. It never says official, complete, partner or endorsed, and it links to no HMO's own website, because the repo has none.
+- The button "Nearest {HMO} hospital to me" goes to `/#hmo={id}&near=here`. A link never makes the browser ask for the location: the start has both answers filled in and waits for "Show hospitals". When the phone already allows it, the results open at once.
+- Linked from: the name of each main HMO on a hospital page, the HMO's card on a town page, a row of links on the start, the pages of provinces and `/hospitals/`, which also link `/hmo/`. The foot has no link, because "HMOs" makes it wrap to a second line at 1200px.
+- The sitemap gives each HMO page the newest day that it shows. `/hmo/` has none. The page has no script and only a `BreadcrumbList`.
+- With the real listings an HMO can have hundreds of places. `pnpm budget` covers these pages, and a row stays light: a phone number, a day and at most one line of words.
+
 ## In Filipino
 
 - Only the page for the nearest ER is there in Filipino. `/er/` and `/pinakamalapit-na-er/` are one component, `src/components/NearestEr.astro`, and each page holds only its words. So both have the same parts, except the line in Filipino that says what is in English. A change to the words of one also belongs in the other, and the project owner checks each Filipino sentence.
@@ -209,6 +221,7 @@ With the secret and no widget, every report is refused. With the widget and no s
 | `/report/#at=652`                        | The form, for hospital 652                                           |
 | `/hospitals/metro-manila/quezon-city/`   | A town, when it has a page. `#icare` goes to one HMO                 |
 | `/about/`                                | Where the information comes from, how we check it, who to tell       |
+| `/hmo/`, `/hmo/maxicare/`                | The 8 main HMOs, and every place we know that lists one              |
 
 - `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
 - `/`, `/er/` and `/pinakamalapit-na-er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of the HMO and of the ER. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
