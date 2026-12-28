@@ -154,6 +154,7 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: s
     "/report/",
   ],
   ["/report/", (page) => h1(page, "Suggest an update")],
+  ["/about/", (page) => h1(page, "About TarCare and how we check")],
   ["/terms/", (page) => h1(page, "Terms")],
   ["/hospitals/", (page) => h1(page, /hospitals/i)],
   ["/hospitals/652/", (page) => h1(page, /^University of the East/)],

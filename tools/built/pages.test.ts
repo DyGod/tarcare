@@ -22,7 +22,9 @@ import {
 } from "../../src/rules/hospital.ts";
 import { formatDay } from "../../src/rules/listings.ts";
 import { kindLabel } from "../../src/rules/nearby.ts";
+import { LOGO, OPERATOR, organizationId } from "../../src/rules/organization.ts";
 import { pageOfProvince } from "../../src/rules/province.ts";
+import { SUPPORT } from "../../src/rules/report.ts";
 import { aboutTown, pageOfTown } from "../../src/rules/town.ts";
 import { builtFrom } from "./data.ts";
 import { filesOf } from "./files.ts";
@@ -701,8 +703,106 @@ test("only the start says the name of the site to search engines", () => {
       "@type": "WebSite",
       name: "TarCare",
       url: `${SITE}/`,
+      publisher: { "@id": `${SITE}/#organization` },
     },
   ]);
+});
+
+const ABOUT = "/about/";
+
+test("the about page is built, with its own title, description and address", () => {
+  const { title, description, canonical, html } = open(ABOUT);
+  expect(title).toEqual(["About TarCare and how we check"]);
+  expect(title[0]?.length).toBeLessThanOrEqual(60);
+  expect(description[0]?.length).toBeGreaterThan(60);
+  expect(canonical).toEqual([`${SITE}${ABOUT}`]);
+  expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+  expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1]).toBe("About TarCare and how we check");
+});
+
+test("the foot of every page leads to the about page, next to the terms", () => {
+  for (const [address, { html }] of pages) {
+    const [, foot = ""] = /(<footer[^]*?<\/footer>)/.exec(html) ?? [];
+    expect(all(foot, /<a [^>]*?href="(\/[^"]*)"/g), address).toEqual([
+      "/er/",
+      "/hospitals/",
+      "/report/",
+      ABOUT,
+      "/terms/",
+    ]);
+  }
+  expect(open("/terms/").links).toContain(ABOUT);
+});
+
+test("the about page is in the sitemap, and says that a missing HMO is not a no", () => {
+  expect(all(read("sitemap.xml"), /<loc>([^<]*)<\/loc>/g)).toContain(`${SITE}${ABOUT}`);
+  const { text, links } = open(ABOUT);
+  expect(links).toEqual(
+    expect.arrayContaining(["/er/", "/report/", "/terms/", `mailto:${SUPPORT}`]),
+  );
+  // The line for an emergency comes before anything else is said.
+  expect(text.indexOf("Life at risk?")).toBeGreaterThan(-1);
+  expect(text.indexOf("Life at risk?")).toBeLessThan(text.indexOf("What TarCare is"));
+  expect(text).toContain("we do not know");
+  expect(text).toContain("does not mean the hospital refuses it");
+  expect(text).toContain("Call");
+  expect(text).toContain("the last day we saw or heard");
+  expect(text).toContain("TarCare is still being built");
+});
+
+test("the about page names where the information comes from, and no one who stands behind it", () => {
+  const { text } = open(ABOUT);
+  for (const source of [
+    "PhilHealth",
+    "OpenStreetMap",
+    "Overture Maps",
+    "the hospital's own website",
+    "the HMO's own list",
+    "a call to the hospital",
+    "an update from a visitor",
+  ])
+    expect(text, source).toContain(source);
+  // Nobody has said whom to name, or that an HMO approved this.
+  expect(text).not.toMatch(
+    /\b(team|doctors?|volunteers?|founded|founder|partner\w*|approved by|endorse\w*)\b/i,
+  );
+  expect(text).not.toMatch(/\bour (team|staff|company)\b/i);
+});
+
+test("the about page and the terms say who runs TarCare, and not that it is registered", () => {
+  expect(OPERATOR).toBe("TarCare Inc.");
+  expect(open(ABOUT).text).toContain(`${OPERATOR} runs TarCare.`);
+  expect(open("/terms/").text).toContain(`${OPERATOR} runs TarCare.`);
+  for (const address of [ABOUT, "/terms/"])
+    expect(open(address).text, address).not.toMatch(/regist|incorporat|licen[cs]|legal|company/i);
+  for (const [address, { data }] of publicPages)
+    for (const one of data) expect(one, address).not.toHaveProperty("legalName");
+});
+
+test("only the about page has the data of an organization, which the start names as its publisher", () => {
+  const found = publicPages.flatMap(([address, { data }]) =>
+    data.filter((one) => one["@type"] === "Organization").map((one) => ({ address, ...one })),
+  );
+  expect(found).toEqual([
+    {
+      address: ABOUT,
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": organizationId(new URL(SITE)),
+      name: "TarCare",
+      url: `${SITE}/`,
+      logo: `${SITE}${LOGO}`,
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SUPPORT },
+    },
+  ]);
+  const start = open("/").data.find((one) => one["@type"] === "WebSite");
+  expect(start?.publisher).toEqual({ "@id": organizationId(new URL(SITE)) });
+  // Only what the page shows.
+  expect(open(ABOUT).text).toContain(SUPPORT.replace("@", "@ "));
+  expect(open(ABOUT).html).toContain(`href="mailto:${SUPPORT}"`);
+  // The logo is a file that anyone may fetch, large enough for Google.
+  const [width = 0, height = 0] = pngSizeOf(LOGO.slice(1));
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(112);
 });
 
 test("the breadcrumbs lead up from every hospital, province and town", () => {

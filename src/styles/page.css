@@ -87,11 +87,20 @@ footer {
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0 var(--gap-big);
+    gap: 0 var(--gap);
     justify-self: center;
     width: max-content;
     max-width: calc(100vw - 2 * var(--gap-big));
     font-size: var(--text-fine);
+  }
+
+  /* The links of the foot are five, and a line of 1200px has room for no more than this. */
+  footer .tap {
+    margin-right: 0.375rem;
+  }
+
+  footer .tap:last-child {
+    margin-right: 0;
   }
 }
 

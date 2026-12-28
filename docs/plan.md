@@ -74,6 +74,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 - Run [`pnpm deploy:live`](#what-each-site-shows). Nobody has run it yet. Its database was made on 28 December 2026 and is empty until then, so nothing stops the command any more: it fills the database and puts tarcare.com online.
 - Give the Worker of tarcare.com the secret of [Turnstile](#turnstile), right after its first deploy.
 - Know what a flood can use. The Cloudflare account is on the paid Workers plan, which has 25 billion row reads and 50 million row writes a month. A place search reads about 200 rows. `ALL_PLACES` in `wrangler.jsonc` stops them at 1,200 a minute at one location of Cloudflare, which is at most about 10 billion rows a month. When it is reached, only the place search says to wait, and the nearest ER goes on. dev and live share the account.
+- The owner confirms that TarCare Inc. is registered, before the about and terms pages, which say that it runs TarCare, go to tarcare.com.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
 - Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
@@ -137,9 +138,10 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - `src/components/Layout.astro` puts the same words in the tags for a chat as in the title and description of the page, with one picture for the whole site. The picture is for robots only: no page shows it and no phone loads it. The page for a wrong address has no such tags.
 - `src/components/logo.svg` is the logo, and `src/components/Brand.astro` puts it in the header of every page. `src/components/icon.svg` is its mark without the word, for the tab of a browser.
 - `pnpm looks` draws that picture, `src/components/icon.png` and `public/apple-touch-icon.png` from the two, our tarsier, colours and font. After a change of any of these, run it, look at the files and commit them.
-- The two icons for a tab are in each first load: `icon.svg`, and `icon.png` for a browser that shows no SVG there and for Google. `public/apple-touch-icon.png` is not: an iPhone asks for it by that name when someone puts the site on their home screen, so no page names it.
+- The two icons for a tab are in each first load: `icon.svg`, and `icon.png` for a browser that shows no SVG there and for Google. `public/apple-touch-icon.png` is not: an iPhone asks for it by that name when someone puts the site on their home screen, so no page links to it. Only the data for search engines on `/about/` names it, as the `logo` of the organization.
 - The tags always name tarcare.com, as the canonical address does, also at dev.tarcare.com. So until tarcare.com has the site, a chat app finds no picture, also for a link to dev.
-- `src/pages/index.astro` tells search engines the name of the site. They read it only on the start.
+- `src/pages/index.astro` tells search engines the name of the site. They read it only on the start. It names TarCare as its `publisher`, through the `@id` that `src/rules/organization.ts` gives to the `Organization` on `/about/`, which has the name, address, logo and support email, and nothing more.
+- `/about/` is linked from the foot of every page, next to the terms. It says that a missing HMO means we do not know, and where each kind of information comes from. It says that TarCare Inc. runs TarCare, and no person. `OPERATOR` in `src/rules/organization.ts` holds that name for this page and the terms. Nobody has confirmed that the company is registered, so no page says or implies it, and the data has no `legalName`. It is not kept for use without a signal, because the pages that are add to what every phone downloads.
 - The data of a hospital has its point on the map only when its page shows the picture of the map. Its own website is there too, as `sameAs`, when the page links to it.
 - The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
 
@@ -207,6 +209,7 @@ With the secret and no widget, every report is refused. With the widget and no s
 | `/?hmo=icare&near=pasig`                 | The same as with a `#`, for people who type it. It then gets the `#` |
 | `/report/#at=652`                        | The form, for hospital 652                                           |
 | `/hospitals/metro-manila/quezon-city/`   | A town, when it has a page. `#icare` goes to one HMO                 |
+| `/about/`                                | Where the information comes from, how we check it, who to tell       |
 
 - `tools/database/spots.ts` works out the slug of each spot, which is what an address calls it. No two are the same. To look one up, the API searches for the words in it and returns only the spot that has exactly this slug, or the only city or town with that full name, as in `pasig-city`.
 - `/`, `/er/` and `/pinakamalapit-na-er/` are one component, `Finder.astro`, with one script. Each has its own first screen, and shows the results of the HMO and of the ER. So "Nearest ER now" goes to `/er/#near=here` without loading a page. After a refresh there, Back loads the start.
