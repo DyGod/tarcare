@@ -72,6 +72,20 @@ test("a returning visitor finds the start filled in, and sees the matches after 
   await expect(near(page, "you")).toBeVisible();
 });
 
+test("Forward to a sheet that filled in the start does not bring the old answer back", async ({
+  page,
+}) => {
+  await comeToStart(page);
+  await myHmo(page, "Maxicare").click();
+  await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await expect(myHmo(page, "Etiqa")).toBeVisible();
+  await page.goForward();
+  await expect(hmoSheet(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hmoSheet(page)).toBeHidden();
+  await expect(myHmo(page, "Etiqa")).toBeVisible();
+});
+
 test("a late answer for one HMO never shows under another", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));

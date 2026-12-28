@@ -676,7 +676,8 @@ function goOn(how: "pushState" | "replaceState") {
   const { map, choice, fills } = now;
   const step = !now.hmo && !now.er ? "hmo" : !now.spot || statusOf(now.spot) ? "spot" : "near";
   if (fills && step === "near") {
-    // The start is the step before the sheet.
+    // The start is the step before the sheet. Forward opens the sheet again, with the new answer.
+    mark({}, "replaceState");
     settle();
     back();
     return;
