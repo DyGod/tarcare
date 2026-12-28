@@ -43,7 +43,7 @@ test.describe("without JavaScript", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Maxicare accredited hospitals we know of" }),
     ).toBeVisible();
-    await expect(page).toHaveTitle("Maxicare accredited hospitals by city: TarCare");
+    await expect(page).toHaveTitle("Maxicare accredited hospitals by area: TarCare");
     await expect(page.getByText("This is not Maxicare's own page")).toBeVisible();
     await expect(page.getByText("A plan can still exclude a hospital.")).toBeVisible();
     await expect(

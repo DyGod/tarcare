@@ -529,7 +529,7 @@ function newVersion({ folder, files }: Site, names: "same" | "other" = "other") 
     const text = readFileSync(join(next, file), "utf8")
       // The version and the marks in the pages.
       .replace(/\b[0-9a-f]{16}\b/g, "new-$&")
-      .replaceAll("Locate your nearest ER Now!", "New: locate your nearest ER");
+      .replaceAll("Find HMO accredited hospitals near you", "New: find HMO accredited hospitals");
     writeFileSync(join(next, file), names === "same" ? text : renamed(text));
   }
   if (names === "same") return next;

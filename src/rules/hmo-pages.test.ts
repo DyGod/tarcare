@@ -162,7 +162,7 @@ test("an HMO with no place has no group and no day, and says only that we do not
 
 test("the title and the heading are those of the owner, and the title fits a search result", () => {
   for (const { name } of MAIN_HMOS) {
-    expect(titleOfHmo({ name })).toBe(`${name} accredited hospitals by city: TarCare`);
+    expect(titleOfHmo({ name })).toBe(`${name} accredited hospitals by area: TarCare`);
     expect(titleOfHmo({ name }).length).toBeLessThanOrEqual(60);
   }
   expect(headingOfHmo(MAXICARE)).toBe("Maxicare accredited hospitals we know of");

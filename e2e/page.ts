@@ -78,13 +78,13 @@ export const near = (page: Page, place: string) =>
   page.getByRole("heading", { name: `Near ${place}`, exact: true });
 
 export const startTitle = (page: Page) =>
-  page.getByRole("heading", { name: "Locate your nearest ER Now!" });
+  page.getByRole("heading", { name: "Find HMO accredited hospitals near you" });
 
 // The page for the nearest ER in each language, with the words that the tests look for.
 export const ER_PAGES = {
   en: {
     path: "/er/",
-    heading: "Find the nearest ER",
+    heading: "Find the nearest ER (emergency room)",
     locate: "Use my location",
     type: "Type a place",
     says: [
