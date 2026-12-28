@@ -11,6 +11,7 @@ import {
   countPlaces,
   directionsTo,
   kindOf,
+  listed,
   pageOf,
   SHORT_SOURCES,
   shortLinkOf,
@@ -204,16 +205,6 @@ test("no page of a hospital, province or town says that an HMO is refused", () =
       );
 });
 
-test("a province's page is for finding a place, so it names no HMO", () => {
-  expect(provincePages.length).toBeGreaterThan(50);
-  // Some hospitals have a name that is also one of an HMO.
-  const names = new Set(hospitals.map(({ name }) => name));
-  for (const [address, { html }] of provincePages) {
-    const said = all(html, />([^<]+)</g).filter((text) => !names.has(text));
-    for (const { name } of HMOS) expect(said.join(" "), address).not.toContain(name);
-  }
-});
-
 // The part of a town's page with this id, or nothing.
 const partOf = (html: string, id: string) =>
   html.split(` id="${id}"`)[1]?.split("</section>")[0] ?? "";
@@ -225,6 +216,55 @@ const saidOf = (html: string) =>
       .slice(1)
       .map((one) => [Number(one.split("/")[0]), one]),
   );
+
+test("a province's page names at most 4 HMOs of a place, counts the rest, and says nothing without any", () => {
+  expect(provincePages.length).toBeGreaterThan(50);
+  // Some hospitals have a name that is also one of an HMO.
+  const names = new Set(hospitals.map(({ name }) => name));
+  let previews = 0;
+  for (const [address, { html }] of provincePages) {
+    const said = saidOf(/<ul class="towns">[^]*<\/main>/.exec(html)?.[0] ?? "");
+    expect(said.size).toBe(
+      hospitals.filter(({ province }) => pageOfProvince(province) === address).length,
+    );
+    for (const [id, one] of said) {
+      const its = (listingsOf.get(id) ?? []).map(({ hmo }) => hmo);
+      const shown = /<p class="preview">[^]*?<\/p>/.exec(one)?.[0] ?? "";
+      // Without a listing we only do not know, so there must be no word or sign of an HMO.
+      expect(shown !== "", `${id} at ${address}`).toBe(its.length > 0);
+      expect(one.replace(shown, "")).not.toMatch(/HMO|#card-/);
+      if (!shown) continue;
+      previews += 1;
+      const own = HMOS.filter((hmo) => hmo.main && its.includes(hmo.id)).slice(0, 4);
+      const known = own.length ? own : HMOS.filter((hmo) => its.includes(hmo.id)).slice(0, 1);
+      const more = its.length - known.length;
+      expect(all(shown, /<use href="([^"]*)"/g)).toEqual(known.map(cardOf));
+      const parts = [...known.map(({ name }) => name), ...(more ? [`${more} more`] : [])];
+      expect(plain(shown)).toContain(`>HMOs: ${listed(parts)}</span>`);
+      expect(shown.includes(`>+${more}<`)).toBe(more > 0);
+      expect(shown).not.toContain("<a ");
+    }
+    const elsewhere = html.replace(/<p class="preview">[^]*?<\/p>/g, "");
+    const others = all(elsewhere, />([^<]+)</g).filter((text) => !names.has(text));
+    for (const { name } of HMOS) expect(others.join(" "), address).not.toContain(name);
+    expect(html.split('id="card-other"').length - 1, address).toBe(html.includes("<use ") ? 1 : 0);
+  }
+  expect(previews).toBeGreaterThan(30);
+});
+
+test("a province's page has a header for each town, with how many places it has", () => {
+  for (const [address, { html }] of provincePages) {
+    const its = hospitals.filter(({ province }) => pageOfProvince(province) === address);
+    const towns = Map.groupBy(its, ({ town }) => town);
+    const headers = [...html.matchAll(/<h2>([^<]*)<\/h2><p class="small">([^<]*)</g)];
+    expect(
+      headers.map(([, town = "", many = ""]) => `${plain(town)}: ${many}`).sort(),
+      address,
+    ).toEqual(
+      towns.size > 1 ? [...towns].map(([town, all]) => `${town}: ${countPlaces(all)}`).sort() : [],
+    );
+  }
+});
 
 test("a town's page has every place in it, with its level, phone, HMOs and days", () => {
   for (const [address, { town, places, near, ...name }] of towns) {

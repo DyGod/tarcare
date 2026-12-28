@@ -1,0 +1,34 @@
+---
+import { formatKm } from "../rules/distance.ts";
+import { pageOf, type Hospital } from "../rules/hospital.ts";
+import Icon from "./Icon.astro";
+import Kind from "./Kind.astro";
+
+// One place in a list of them.
+interface Props {
+  place: Hospital & { km?: number };
+  // Makes the phone number a link of its own.
+  canCall?: boolean;
+}
+const { place, canCall = false } = Astro.props;
+const { id, name, town, phone, km } = place;
+---
+
+<li class="place">
+  <a class="tap" href={pageOf(id)}>{name}</a>
+  <p class="meta">
+    {km !== undefined && <span class="where"><span>{formatKm(km)}</span> <span data-town>{town}</span></span>}
+    <small>
+      {
+        phone &&
+          (canCall ? (
+            <a data-phone href={`tel:${phone.dial}`}><Icon name="phone" size={16} />{phone.show}</a>
+          ) : (
+            <span data-phone><Icon name="phone" size={16} />{phone.show}</span>
+          ))
+      }
+      <Kind {place} />
+    </small>
+  </p>
+  <slot />
+</li>

@@ -1,5 +1,5 @@
 import type { Point } from "./distance.ts";
-import { HMOS, hmoOf } from "./hmos.ts";
+import { HMOS, hmoOf, type Hmo } from "./hmos.ts";
 import { asShown, isMapped, type ListedPlace } from "./listed.ts";
 import type { Listing } from "./listings.ts";
 import { readableName } from "./names.ts";
@@ -73,6 +73,17 @@ export const SHORT_SOURCES = {
   call: "by phone",
   report: "from a visitor",
 } satisfies Record<Exclude<Listing["source"], "website">, string>;
+
+const MOST_CARDS = 4;
+
+// The HMOs whose cards show in a list of places, and how many more there are. One without a card of its
+// own only counts, unless no other has one.
+export function previewOf(listings: Listing[]): { shown: Hmo[]; more: number } {
+  const hmos = listings.map(({ hmo }) => hmoOf(hmo)).filter((hmo) => hmo !== null);
+  const own = hmos.filter(({ main }) => main).slice(0, MOST_CARDS);
+  const shown = own.length ? own : hmos.slice(0, 1);
+  return { shown, more: hmos.length - shown.length };
+}
 
 export const kindOf = (place: Pick<Place, "kind" | "level">) =>
   kindLabel(place) + (place.kind === "hospital" ? " hospital" : "");

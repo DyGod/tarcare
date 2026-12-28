@@ -16,7 +16,6 @@ import {
   dataOf,
   descriptionOf,
   directionsTo,
-  kindOf,
   labelsOf,
   mapSearchFor,
   SHORT_SOURCES,
@@ -68,7 +67,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
         {street && <span>{street}</span>}
         <small>
           {phone && <span data-phone>{phone.show}</span>}
-          <span class="rank" title={kindOf(hospital)}><Icon name="level" size={16} /><Kind place={hospital} /></span>
+          <Kind place={hospital} />
         </small>
       </p>
       <Ways place={hospital}>

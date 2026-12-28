@@ -79,7 +79,8 @@ h3 {
 }
 
 .hospital,
-.town {
+.town,
+.province {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
@@ -126,10 +127,66 @@ h3 {
   margin-top: var(--gap-big);
 }
 
-.towns h2 {
-  font-size: var(--text-brand);
+/* The name of a town is a band along the top of its card. */
+.province section {
+  overflow: clip;
   scroll-margin-top: var(--gap);
-  break-after: avoid;
+}
+
+.province h2 {
+  margin: calc(-1 * var(--gap-big)) calc(-1 * var(--inset)) 0;
+  padding: var(--gap-small) var(--inset);
+  background: var(--mint);
+  font-size: var(--text-brand);
+}
+
+/* It stays while its hospitals go by, but not where it would take too much of a small screen. */
+@media (height >= 30rem) {
+  @container (width >= 16rem) {
+    .province h2 {
+      position: sticky;
+      z-index: 2;
+      top: 0;
+    }
+
+    /* What the keyboard scrolls to must not end up behind it, also when a long name takes two lines. */
+    .province li > .tap {
+      scroll-margin-top: 5rem;
+    }
+  }
+}
+
+.place {
+  margin-inline: calc(-1 * var(--gap-small));
+  padding-inline: var(--gap-small);
+}
+
+.place [data-phone] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* With room around it for a finger that misses. */
+.place a[data-phone] {
+  margin: -0.25rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  color: var(--soft);
+  font-size: var(--text-fine);
+}
+
+.preview .hmo-card {
+  /* On a narrow screen they do not grow with the text, so that all of it stays on one line. */
+  width: min(1.75rem, 9vw);
+  height: 1.25rem;
 }
 
 .towns li {
@@ -138,21 +195,10 @@ h3 {
   break-inside: avoid;
 }
 
-.towns h2 + ul li:first-child {
-  border-top: 0;
-}
-
 .hospital h1,
 .towns a:not([href^="tel:"]),
 .towns .where {
   font-weight: var(--weight-key);
-}
-
-.towns p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--gap);
 }
 
 .town section {
@@ -177,7 +223,7 @@ h3 {
   font-weight: 400;
 }
 
-.by-hmo li span {
+.by-hmo li > span {
   display: inline-block;
 }
 

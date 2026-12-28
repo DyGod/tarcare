@@ -1,6 +1,5 @@
 ---
 import { ER, HOME, hashOf } from "../rules/address.ts";
-import { formatKm } from "../rules/distance.ts";
 import { countPlaces, pageOf } from "../rules/hospital.ts";
 import { formatDay } from "../rules/listings.ts";
 import { AROUND, pageOfProvince } from "../rules/province.ts";
@@ -16,9 +15,12 @@ import {
 } from "../rules/town.ts";
 import "../styles/hospitals.css";
 import Crumbs from "./Crumbs.astro";
+import HmoCards from "./HmoCards.astro";
+import HmoPreview from "./HmoPreview.astro";
 import Icon from "./Icon.astro";
 import Kind from "./Kind.astro";
 import Layout from "./Layout.astro";
+import PlaceItem from "./PlaceItem.astro";
 
 interface Props {
   page: Town;
@@ -135,14 +137,7 @@ const parts = [
           <p>{about}</p>
           <ul class="towns">
             {places.map((place) => (
-              <li>
-                <a class="tap" href={pageOf(place.id)}>{place.name}</a>
-                <p class="small">
-                  <Kind {place} />
-                  {place.phone && (
-                    <a class="tap" href={`tel:${place.phone.dial}`}>{place.phone.show}</a>
-                  )}
-                </p>
+              <PlaceItem {place} canCall>
                 {daysOf(place.listings).map(({ day, hmos }) => (
                   <Fragment>
                     <ul class="names">
@@ -155,7 +150,7 @@ const parts = [
                     </p>
                   </Fragment>
                 ))}
-              </li>
+              </PlaceItem>
             ))}
           </ul>
         </section>
@@ -167,18 +162,15 @@ const parts = [
       <ul class="towns">
         {
           outside.map((place) => (
-            <li>
-              <a class="tap" href={pageOf(place.id)}>{place.name}</a>
-              <p class="small">
-                <span class="where"><span>{formatKm(place.km)}</span> <span data-town>{place.town}</span></span>
-                <Kind {place} />
-                {!place.isSure && <span>Nobody has checked its place on the map</span>}
-              </p>
-            </li>
+            <PlaceItem {place}>
+              {!place.isSure && <p class="small">Nobody has checked its place on the map</p>}
+              <HmoPreview {place} />
+            </PlaceItem>
           ))
         }
       </ul>
       <p>Or see the <a href={ER.path + hashOf({ near })}>nearest ER to the center</a>.</p>
     </section>
   </main>
+  {outside.some(({ listings }) => listings.length) && <HmoCards />}
 </Layout>

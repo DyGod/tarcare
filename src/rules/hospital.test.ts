@@ -8,6 +8,7 @@ import {
   newestDay,
   pageOf,
   shortLinkOf,
+  previewOf,
   SHORT_SOURCES,
   sourceOf,
   titleOf,
@@ -84,6 +85,22 @@ test("says where each kind of listing came from", () => {
     "a visitor's update",
   ]);
   expect(Object.values(SHORT_SOURCES)).toEqual(["from the HMO", "by phone", "from a visitor"]);
+});
+
+test("a list shows the cards of at most 4 HMOs, those with their own first, and counts the rest", () => {
+  const preview = (...hmos: string[]) => {
+    const { shown, more } = previewOf(from({}, hmos).listings);
+    return [...shown.map(({ name }) => name), more];
+  };
+  expect(preview()).toEqual([0]);
+  expect(preview("kaiser", "icare", "maxicare")).toEqual(["Maxicare", "iCare", 1]);
+  expect(preview("maxicare", "intellicare", "medicard", "philcare", "icare", "avega")).toEqual([
+    ...["Maxicare", "Intellicare", "MediCard", "PhilCare"],
+    2,
+  ]);
+  // Without any of its own, a number alone would say too little.
+  expect(preview("kaiser")).toEqual(["Kaiser", 0]);
+  expect(preview("kaiser", "avega")).toEqual(["Avega", 1]);
 });
 
 test("the title and description say only what the page has", () => {

@@ -1,0 +1,23 @@
+---
+import { cardOf } from "../rules/hmos.ts";
+import { listed, previewOf, type Hospital } from "../rules/hospital.ts";
+
+// Needs HmoCards.astro on the page. Shows nothing without a listing, because we then only do not know.
+interface Props {
+  place: Pick<Hospital, "listings">;
+}
+const { shown, more } = previewOf(Astro.props.place.listings);
+const names = [...shown.map(({ name }) => name), ...(more ? [`${more} more`] : [])];
+---
+
+{
+  shown.length > 0 && (
+    <p class="preview">
+      <span class="unseen">HMOs: {listed(names)}</span>
+      {shown.map((hmo) => (
+        <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>
+      ))}
+      {more > 0 && <span aria-hidden="true">+{more}</span>}
+    </p>
+  )
+}

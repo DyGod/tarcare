@@ -104,6 +104,40 @@ test("each HMO has its card, the day we checked and where that is from, in littl
   }
 });
 
+test("a list by town shows a few HMOs of a hospital, and the name of the town stays in view", async ({
+  page,
+}) => {
+  await page.goto(PROVINCE);
+  const main = page.getByRole("main");
+  const town = main
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Quezon City" }) });
+  await expect(town.getByText(/^\d+ hospitals and \d+ infirmar/)).toBeVisible();
+  const place = town.getByRole("listitem").filter({ hasText: "World Citi Medical Center" });
+  await expect(place.getByText("(02) 8423 7100")).toBeVisible();
+  await expect(place.getByText("L3", { exact: true })).toBeVisible();
+  await expect(place.locator(".hmo-card")).toHaveCount(4);
+  await expect(place.getByText("+7", { exact: true })).toBeVisible();
+  await expect(place.locator(".preview")).toMatchAriaSnapshot(
+    "- paragraph: 'HMOs: Maxicare, PhilCare, iCare, ValuCare and 7 more'",
+  );
+
+  // Going down and up again by keyboard, what has the focus is never behind the name of the town.
+  const header = town.getByRole("heading");
+  await place.scrollIntoViewIfNeeded();
+  // Not 1, because it can stand between two pixels.
+  await expect(header).toBeInViewport({ ratio: 0.95 });
+  await place.getByRole("link").focus();
+  for (const key of ["Tab", "Tab", ...Array<string>(12).fill("Shift+Tab")]) {
+    await page.keyboard.press(key);
+    const name = await header.boundingBox();
+    const focused = await page.locator(":focus").boundingBox();
+    if (!name || !focused) throw new Error("Nothing has the focus.");
+    const isBehind = focused.y < name.y + name.height && focused.y + focused.height > name.y;
+    expect(isBehind).toBe(false);
+  }
+});
+
 test("a result leads to the hospital's page, and Back to the results", async ({ page }) => {
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
