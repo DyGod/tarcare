@@ -1174,6 +1174,28 @@ test("a double click on a pin only chooses it, and the card of the ER is red", a
   await expect(directions).not.toHaveCSS("background-color", red);
 });
 
+test("the second tap of a double tap on a pin finds nothing on the card that just came", async ({
+  page,
+}) => {
+  await openMap(page);
+  await settled(page);
+  // What a tap would land on right now, of all that lies on the map.
+  const taken = (from: Element, isTapped: boolean) => {
+    if (isTapped) from.dispatchEvent(new MouseEvent("click"));
+    const all = document.querySelectorAll("#chosen a, #chosen button, #map-tools button");
+    return [...all].flatMap((one) => {
+      const { x, y, width, height } = one.getBoundingClientRect();
+      const top = document.elementFromPoint(x + width / 2, y + height / 2);
+      return width && one.contains(top) ? [one.ariaLabel ?? one.textContent.trim()] : [];
+    });
+  };
+  // Both at once, because a slow test would come too late.
+  expect(await erPin(page).evaluate(taken, true)).toEqual([]);
+  await expect(chosen(page)).toBeVisible();
+  await settled(page);
+  expect(await chosen(page).evaluate(taken, false)).toContain(PASIG_ER);
+});
+
 const risk = (page: Page) => page.locator("#risk");
 const tarsier = (page: Page) => page.locator("#perch");
 

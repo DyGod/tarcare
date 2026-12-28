@@ -108,9 +108,11 @@ svg {
   outline-offset: 3px;
 }
 
-/* A new sheet or screen takes no taps yet. See settle() in page.ts. */
-.settling {
-  pointer-events: none;
+/* A new sheet or screen takes no taps yet, also where a part of it asks for them, as what lies on the
+   map does. See settle() in page.ts. */
+.settling,
+.settling * {
+  pointer-events: none !important;
 }
 
 /* Titles take focus when a screen changes so that screen readers start there. */
