@@ -1,7 +1,7 @@
 /* The open map fills the window, and everything else lies on it. From top to bottom: what was asked and
    the nearest ER, what is of the map (the free part with its buttons, and the card of a chosen
-   hospital), the tarsier, the list as a drawer, and the credit along the edge of the window. What is drawn on the map comes later, with
-   its own styles: map.css. */
+   hospital), the tarsier, the list as a drawer, and the credit along the edge of the window. What is
+   drawn on the map comes later, with its own styles: map.css. */
 html:has(.with-map) {
   overflow: hidden;
   overscroll-behavior: none;

@@ -265,7 +265,7 @@ function rowFor(place: NearbyPlace, shown: Shown) {
   const { hmo, answer } = shown;
   const row = document.importNode(placeTemplate.content, true);
   const page = find("[data-page]", HTMLAnchorElement, row);
-  page.href = pageOf(place.id);
+  page.href = page.dataset.page = pageOf(place.id);
   page.textContent = place.name;
   find("[data-er]", HTMLElement, row).hidden = place.id !== answer.er.id;
   find("[data-km]", HTMLElement, row).textContent = kmOf(place.km, shown);

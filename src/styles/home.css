@@ -319,7 +319,6 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
   }
 }
 
-/* The link to the page of the hospital. */
 h3 > [href] {
   display: inline-block;
   margin-block: -0.25rem;

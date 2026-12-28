@@ -48,10 +48,7 @@ const headingOf = (within: Element) => find("h3", HTMLElement, within);
 // Beside the map, all of a row chooses its hospital, and the name on the card is the link to its page.
 function linkNames(isLinked: boolean) {
   for (const link of list.querySelectorAll<HTMLAnchorElement>("[data-page]")) {
-    const page = link.getAttribute("href") ?? link.dataset.page;
-    if (!page) continue;
-    link.dataset.page = page;
-    if (isLinked) link.href = page;
+    if (isLinked) link.href = link.dataset.page ?? "";
     else link.removeAttribute("href");
   }
 }
