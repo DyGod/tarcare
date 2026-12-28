@@ -10,6 +10,7 @@ export interface ListedPlace {
   name: string;
   kind: "hospital" | "infirmary";
   level: number | null;
+  owner?: "government" | "private" | null;
   phone: string | null;
   street: string | null;
   town: string;

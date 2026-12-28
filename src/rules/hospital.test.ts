@@ -165,6 +165,13 @@ test("the data for search engines never calls an infirmary a hospital", () => {
   });
 });
 
+test("the data has the website of the hospital beside our own page, only when we know it", () => {
+  const site = new URL("https://tarcare.com");
+  const website = "https://ana.example.com/";
+  expect(dataOf(from({ website }), site)).toEqual({ ...dataOf(from(), site), sameAs: website });
+  expect(dataOf(from(), site)).not.toHaveProperty("sameAs");
+});
+
 test("the data has the map point only of a place with a picture of the map", () => {
   const site = new URL("https://tarcare.com");
   const geo = { "@type": "GeoCoordinates", latitude: 14.5, longitude: 121 };

@@ -6,8 +6,9 @@ import Icon from "./Icon.astro";
 // Without a place, the page's script fills it.
 interface Props {
   place?: Pick<Place, "kind" | "level">;
+  size?: number;
 }
-const { place } = Astro.props;
+const { place, size = 16 } = Astro.props;
 ---
 
-<span class="rank" title={place && kindOf(place)}><Icon name="level" size={16} /><span class="level"><span aria-hidden="true" data-kind>{place && shortKind(place)}</span><span class="unseen" data-kind-whole>{place && kindLabel(place)}</span></span></span>
+<span class="rank" title={place && kindOf(place)}><Icon name="level" {size} /><span class="level"><span aria-hidden="true" data-kind>{place && shortKind(place)}</span><span class="unseen" data-kind-whole>{place && kindLabel(place)}</span><slot /></span></span>

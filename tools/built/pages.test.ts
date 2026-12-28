@@ -12,6 +12,7 @@ import {
   directionsTo,
   kindOf,
   listed,
+  mapSearchFor,
   pageOf,
   SHORT_SOURCES,
   shortLinkOf,
@@ -134,18 +135,20 @@ test("every place has a page that says all we know about it, without a script", 
     const words = [
       place.name,
       kindLabel(place),
-      place.area,
+      place.town,
+      place.province,
+      place.owner === "government" ? "Government" : "Private",
       place.phone?.show ?? "We have no phone number",
-      "A plan can still exclude a hospital.",
-      "If a life is at risk, go to the nearest ER first.",
+      "Life at risk? Go to the nearest ER first.",
       ...(place.kind === "infirmary" ? ["An infirmary may not have an ER."] : []),
-      ...(place.at && !place.isSure ? ["Nobody has checked its place on the map yet."] : []),
-      ...(place.at ? [] : ["We do not know its place on the map yet"]),
+      ...(place.at && !place.isSure ? ["Nobody has checked its place on the map."] : []),
+      ...(place.at ? [] : ["Not on our map yet, so our search does not show it."]),
       `${
         listingsOf.has(place.id)
-          ? "If your HMO is not here, we do not know if it is accepted."
-          : "We do not know yet which HMOs it takes."
-      } ${place.phone ? "Call and ask." : "Ask your HMO, or at the hospital."}`,
+          ? "A plan can still exclude this hospital."
+          : "We do not know yet which HMOs it takes. A plan can also exclude a hospital."
+      } ${place.phone ? "Call first." : "Ask your HMO or the hospital first."}`,
+      ...(listingsOf.has(place.id) ? ["HMO not here? We do not know if it is accepted."] : []),
     ];
     expect(plain(html)).toContain(`title="${kindOf(place)}"`);
     if (!place.phone) expect(text, pageOf(place.id)).not.toMatch(/\bcall\b/i);
@@ -153,9 +156,31 @@ test("every place has a page that says all we know about it, without a script", 
     expect(links.filter((link) => link === "/er/")).toHaveLength(2);
     expect(html.includes("TarCare is not an HMO")).toBe(true);
     expect(links.filter((link) => link.includes("google.com/maps/dir"))).toEqual(
-      way ? [way, ...picturesOn(html).map(() => way)] : [],
+      way ? [way, way, ...picturesOn(html).map(() => way)] : [],
     );
   }
+});
+
+test("a page leads to the hospital's own website, or else once to a search for it", () => {
+  let known = 0;
+  for (const place of hospitals) {
+    const { html, text, links } = open(pageOf(place.id));
+    const { website } = place;
+    const [link = "", ...more] =
+      html.match(/<a [^>]*title="The hospital's own website"[^>]*>/g) ?? [];
+    expect(more).toEqual([]);
+    expect(link !== "", pageOf(place.id)).toBe(website !== null);
+    if (website) {
+      known += 1;
+      expect(plain(link)).toContain(`href="${website}" target="_blank" rel="nofollow noopener"`);
+    }
+    expect(/ Website /.test(text)).toBe(website !== null);
+    const searches = links.filter((one) => one.includes("google.com/maps/search"));
+    // Without a point, the search is the large button.
+    expect(searches).toEqual(website && place.at ? [] : [mapSearchFor(place)]);
+    expect(text.split("Search Google Maps")).toHaveLength(searches.length + 1);
+  }
+  expect(known).toBeGreaterThan(100);
 });
 
 test("a hospital's page has one small script, and that of a province or a town has none", () => {
@@ -175,6 +200,7 @@ test("a page names the HMOs its place lists, with card, source and day, and no o
   for (const { id } of hospitals) {
     const { html, text } = open(pageOf(id));
     const its = listingsOf.get(id) ?? [];
+    expect(text).toContain(`Accredited HMO List ${its.length ? `${its.length} A` : "We"} `);
     const rows = plain(/<ul class="hmos">([^]*?)<\/ul>/.exec(html)?.[1] ?? "").split("<li>");
     expect(all(html, /<h3[^>]*>([^<]*)<\/h3>/g).sort()).toEqual(
       its.map(({ hmo }) => hmoOf(hmo)?.name).sort(),
@@ -524,11 +550,13 @@ test("each short link leads to a page that is there", () => {
 
 test("the data for search engines says only what the page shows", () => {
   for (const place of hospitals) {
-    const { html, data, text } = open(pageOf(place.id));
+    const { html, data, text, links } = open(pageOf(place.id));
     const about = data.find((one) => one["@type"] !== "BreadcrumbList") ?? {};
     expect(about["@type"]).toBe(place.kind === "hospital" ? "Hospital" : "MedicalOrganization");
     expect(about.url).toBe(`${SITE}${pageOf(place.id)}`);
     expect(about.telephone).toBe(place.phone?.dial);
+    expect(about.sameAs, pageOf(place.id)).toBe(place.website ?? undefined);
+    if (about.sameAs) expect(links).toContain(about.sameAs);
     const { streetAddress, addressLocality, addressRegion } = about.address as Record<
       string,
       string | undefined

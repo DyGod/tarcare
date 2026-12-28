@@ -8,18 +8,22 @@ const { name, lat, lon } = JSON.parse(main?.dataset.spot ?? "{}") as {
   name: string;
 } & Partial<Point>;
 
-async function showDistance(line: Element, to: Point) {
+async function showDistance(line: HTMLElement, to: Point) {
   // Nobody asked for it, so the browser must never ask them.
   if (!(await isLocationAllowed())) return;
   try {
     const km = distanceKm(await locate(), to);
-    line.textContent = `${formatKm(km)} away in a straight line`;
+    const how = document.createElement("span");
+    how.className = "unseen";
+    how.textContent = " in a straight line";
+    line.title = "In a straight line";
+    line.replaceChildren(formatKm(km), how);
   } catch {
     // The phone cannot tell where it is. The page has all else.
   }
 }
 
-const away = document.querySelector("[data-away]");
+const away = document.querySelector<HTMLElement>("[data-away]");
 if (away && lat !== undefined && lon !== undefined) void showDistance(away, { lat, lon });
 
 // They closed the share menu, or tapped twice and it is still open.

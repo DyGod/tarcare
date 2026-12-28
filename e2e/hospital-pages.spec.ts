@@ -60,7 +60,7 @@ test.describe("without JavaScript", () => {
     );
     await expect(link(page, "Directions")).toBeVisible();
     await expect(link(page, "Call")).toHaveAttribute("href", /^tel:\+63/);
-    await expect(page.getByText("A plan can still exclude a hospital.")).toBeVisible();
+    await expect(page.getByText("A plan can still exclude this hospital.")).toBeVisible();
   });
 
   test("a hospital that is not on the map gets no directions", async ({ page }) => {
@@ -68,7 +68,7 @@ test.describe("without JavaScript", () => {
     await expect(link(page, "Directions")).toHaveCount(0);
     await expect(link(page, "Search Google Maps")).toHaveAttribute("href", /search.*Bangued/);
     await expect(
-      page.getByText("We do not know yet which HMOs it takes. Call and ask."),
+      page.getByText("We do not know yet which HMOs it takes. A plan can also exclude a hospital."),
     ).toBeVisible();
   });
 });
@@ -212,7 +212,7 @@ test("finding others near a hospital starts from it, and Back leads to it again"
 }) => {
   await page.goto(MANY.address);
   const name = await title(page).innerText();
-  await link(page, "Find other hospitals near here").click();
+  await link(page, "Other hospitals near here").click();
   await page.locator("#which").getByRole("button", { name: "Maxicare" }).click();
   await expect(near(page, name)).toBeVisible();
   await expect(page).toHaveURL("/#hmo=maxicare&near=659&others=1");
@@ -226,7 +226,7 @@ test("someone who allows their location still gets what is near the hospital", a
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
   await page.goto(NO_HMO);
-  await link(page, "Find other hospitals near here").click();
+  await link(page, "Other hospitals near here").click();
   await expect(
     page.getByRole("heading", {
       name: /^No other Maxicare .* confirmed near Abra Provincial Hospital yet$/,
@@ -237,7 +237,7 @@ test("someone who allows their location still gets what is near the hospital", a
 test("others near a hospital never hide that it is also the nearest ER", async ({ page }) => {
   await page.goto(LONE);
   const name = await title(page).innerText();
-  await link(page, "Find other hospitals near here").click();
+  await link(page, "Other hospitals near here").click();
   await page.locator("#which").getByRole("button", { name: "Maxicare" }).click();
   // It lists Maxicare itself, and no other hospital within reach does.
   await expect(
@@ -261,7 +261,7 @@ test("while the hospital is looked up, and when that fails, nothing they picked 
     await asked;
     await route.abort();
   });
-  await link(page, "Find other hospitals near here").click();
+  await link(page, "Other hospitals near here").click();
   await page.locator("#which").getByRole("button", { name: "Maxicare" }).click();
   await expect(page.getByRole("status").getByText("Finding the hospital")).toBeVisible();
   await expect(page.locator("#asked")).toContainText("Maxicare near the hospital you came from");

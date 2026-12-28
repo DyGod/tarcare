@@ -25,6 +25,7 @@ export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   area: string;
   province: string;
   part: ReturnType<typeof partOf>;
+  owner: "government" | "private" | null;
   // Its own one. Null when we know of none.
   website: string | null;
   // Null when we do not know it. A wrong point would be worse.
@@ -45,6 +46,7 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
     area: areaOf(place),
     province: provinceOf(place),
     part: partOf(place),
+    owner: place.owner ?? null,
     website: place.website ?? null,
     at: isMapped(place) ? { lat: place.lat, lon: place.lon } : null,
     isSure: place.position === "sure",
@@ -141,7 +143,7 @@ export const newestDay = (listings: Listing[]): string | null =>
 // For search engines. It says only what the page shows, so no HMO, and the map point only of a place with
 // a picture of the map.
 export function dataOf(
-  { id, name, kind, phone, street, town, province, at }: Hospital,
+  { id, name, kind, phone, street, town, province, at, website }: Hospital,
   site: URL,
   hasPicture = false,
 ) {
@@ -153,6 +155,8 @@ export function dataOf(
     "@type": kind === "hospital" ? "Hospital" : "MedicalOrganization",
     name,
     url: new URL(pageOf(id), site).href,
+    // The address above is our own page about it, and this is its own.
+    ...(website && { sameAs: website }),
     ...(phone && { telephone: phone.dial }),
     address: {
       "@type": "PostalAddress",

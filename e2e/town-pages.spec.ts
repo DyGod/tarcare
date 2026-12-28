@@ -50,7 +50,7 @@ test.describe("without JavaScript", () => {
     await expect(icare.getByRole("listitem").last()).toContainText("Infirmary");
     await icare.getByRole("listitem").first().getByRole("link").click();
     await expect(page.locator(".hmos h3").filter({ hasText: /^iCare$/ })).toBeVisible();
-    await link(page, "See which hospitals in Quezon City list your HMO").click();
+    await link(page, "Quezon City hospitals by HMO").click();
     await expect(page).toHaveURL(LARGEST);
   });
 

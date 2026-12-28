@@ -13,15 +13,28 @@ h3 {
   font-size: var(--text-action);
 }
 
-.ways > .long {
-  flex-basis: 100%;
-  min-height: 4rem;
-  font-size: var(--text-brand);
+.hospital .ways > .act {
+  flex: 1 1 6rem;
 }
 
-/* Two still fit beside each other on the smallest phone. */
-.hospital .ways > :not(.long) {
-  flex-basis: min(7.5rem, 100%);
+/* What most come for gets the most room. */
+.hospital .ways > .solid {
+  flex: 2 1 9rem;
+}
+
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap-small);
+}
+
+.named > h1 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.named > p {
+  flex-basis: 100%;
 }
 
 /* It has its place from the start, but shows only once it works. */
@@ -29,25 +42,24 @@ h3 {
   visibility: hidden;
 }
 
-/* The distance comes later, or never. Its room is there from the start, so that nothing moves. */
-[data-away] {
-  min-height: 1lh;
+/* Its icon lines up with the name, and what a finger needs around it goes into the edge of the card. */
+[data-share] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.375rem -0.625rem -0.375rem 0;
+  padding: 0;
 }
 
-@container (width < 18rem) {
-  [data-away] {
-    min-height: 2lh;
-  }
-}
-
-.picture {
-  margin-inline: calc(-1 * var(--inset));
-}
-
-/* The room is here too, because Safari takes it away from a picture that fails. */
 .picture > a {
+  position: relative;
   display: block;
-  aspect-ratio: 7 / 4;
+  overflow: hidden;
+  /* So low that Call and Directions are in view with it, and never so high that its sides are cut off.
+     The room is here and not in the picture, because Safari takes it away from one that fails. */
+  height: min(45cqi, clamp(4.5rem, 100svh - 36rem, 9rem));
+  border-radius: var(--round-small);
   background: var(--map-land);
 }
 
@@ -58,24 +70,115 @@ h3 {
 .picture img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
 }
 
 .picture > .small {
-  padding-inline: var(--inset);
   font-size: var(--text-credit);
+}
+
+.unsure,
+.to-er {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  padding: var(--gap-small) var(--gap);
+  border-radius: var(--round-small);
+  background: var(--land);
+  line-height: 1.25;
+}
+
+.to-er {
+  min-height: 3rem;
+  padding-inline: var(--inset);
+  background: var(--red);
+  box-shadow: var(--lift);
+  color: var(--white);
+  text-decoration: none;
+}
+
+.to-er > .icon {
+  border: 2px solid var(--white);
+  border-radius: 0.5rem;
+}
+
+.facts > li {
+  border-top: 1px solid var(--rule);
+}
+
+.facts :is(a, p) {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  line-height: 1.25;
+}
+
+.facts :is(a, p) > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.facts strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap-small);
+}
+
+.facts strong > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.facts .small {
+  display: block;
+}
+
+.facts .rank {
+  gap: var(--gap);
+}
+
+.facts .level {
+  color: inherit;
+}
+
+/* The distance comes later, or never. Its room is there from the start, so that nothing moves. */
+[data-away] {
+  min-width: 5rem;
+  min-height: 1lh;
+  text-align: right;
+}
+
+.count {
+  display: inline-block;
+  min-width: 1.75em;
+  padding: 0.125rem 0.5em;
+  border-radius: var(--round);
+  background: var(--mint);
+  font-size: var(--text-small);
+  letter-spacing: 0;
+  text-align: center;
+  vertical-align: 0.1em;
+}
+
+.hospital h2 {
+  font-size: var(--text-brand);
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--gap-big);
+  gap: 0 2rem;
 }
 
-.links > .tap {
-  display: inline-flex;
+.links a {
+  display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--gap-small);
+  min-height: 2.75rem;
+  line-height: 1.2;
 }
 
 .hospital,
@@ -89,8 +192,8 @@ h3 {
 
 .hmos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-  column-gap: var(--gap-big);
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  column-gap: 2rem;
 }
 
 .hmos li {
@@ -98,13 +201,18 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--gap-small);
-  min-height: 3.125rem;
+  min-height: 2.75rem;
   padding-block: 0.25rem;
   border-top: 1px solid var(--rule);
 }
 
 .hmos h3 {
   flex: 1 1 5rem;
+}
+
+.hmos .hmo-card {
+  width: 2.125rem;
+  height: 1.5rem;
 }
 
 .hmos .right {
@@ -298,28 +406,53 @@ h3 {
   break-inside: avoid;
 }
 
+/* Under a long name, Call and Directions are in view on a small phone too. */
+@media (height < 46rem) {
+  .hospital .card:has(> .ways) {
+    row-gap: var(--gap-small);
+    padding-block: var(--gap);
+  }
+}
+
 @media (width >= 48rem) {
-  .hospital {
-    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-    align-items: start;
+  .hospital .card:has(> .picture) {
+    grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 26rem);
+    column-gap: var(--gap-big);
   }
 
-  .hospital .crumbs {
-    grid-column: 1 / -1;
+  .picture {
+    display: flex;
+    grid-area: 1 / 1 / span 3;
+    flex-direction: column;
+  }
+
+  .picture > a {
+    flex: 1;
+    height: auto;
+    min-height: 9rem;
+  }
+
+  /* Else its own height would decide that of the card. */
+  .picture img {
+    position: absolute;
   }
 }
 
 /* The name says it all when large text leaves no room. */
 @container (width < 12rem) {
-  .hmos .hmo-card {
+  .hmos .hmo-card,
+  .hospital :is(.facts, .unsure, .to-er) .icon {
     display: none;
   }
 }
 
 /* The longest word in a name, or on a button, must fit on a line. */
 @container (width < 12rem) {
-  .card :is(h1, h2),
-  .ways > .long {
+  .card :is(h1, h2) {
     font-size: var(--text-action);
+  }
+
+  .hospital .act {
+    font-size: var(--text-body);
   }
 }
