@@ -409,7 +409,7 @@ h3 > [href]:hover {
 }
 
 h3,
-.risk [data-near] {
+.notice [data-near] {
   font-weight: var(--weight-key);
 }
 
