@@ -1,5 +1,7 @@
 import { withoutUnchecked, type ListedPlace } from "../rules/listed.ts";
+import { withWebsites } from "../rules/websites.ts";
 import { everyPlace } from "./places.ts";
+import { websites } from "./websites.ts";
 
 interface Site {
   // The real ones are private, so they are not in this repo.
@@ -60,4 +62,4 @@ export const siteKey = process.env.TURNSTILE_SITE_KEY ?? site.siteKey;
 // Every place, as a site may show it. One whose position it may not show has none here, so nothing that
 // comes after can show it either.
 export const placesOn = (name: SiteName, places = everyPlace()): ListedPlace[] =>
-  SITES[name].unchecked ? places : withoutUnchecked(places);
+  withWebsites(SITES[name].unchecked ? places : withoutUnchecked(places), websites);

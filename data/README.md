@@ -33,6 +33,13 @@
 - `pin` is a position that was placed, moved or taken away by hand. A wrong pin is worse than none. `from` says what it came from, and never who. Take points from OpenStreetMap or Overture Maps, and not from Google Maps, which does not allow it.
 - The first edits came from a search of the map extract on 23 December 2026. A pin found that way stays `check` until a person looks, and a pin on the wrong place is taken away. The admin counts what is left to do.
 
+`websites.json` has the hospital's own website, where we know one. The page of a place links to it. Without one, the page offers a search on Google Maps.
+
+- `number` and `listed` belong together as in `place-edits.json`, and everything stops when they no longer do. [`src/rules/websites.ts`](../src/rules/websites.ts) checks the rest: no number is there twice, and each address starts with `http://` or `https://`.
+- `from` says where the address was found: `overture` and `openstreetmap` are the sources above, under the same licences, and `search` is a search of the web. `checked` is the day we looked at the site.
+- Only the site of the hospital itself belongs here. That of its province, city or university does not.
+- Take a site out when it has spam or another owner. On 28 December 2026 we took out that of place 568, because someone had hidden links to casinos in it.
+
 `town-pages.json` names the towns with a page of their own. Only `pnpm town` writes it, after it has looked at the real listings, and the owner confirms each town first. [plan.md](../docs/plan.md#town-pages) has the rule. Never edit it by hand, and never delete a line.
 
 `spots.json` lists about 37,000 cities, towns, barangays and landmarks that people can type to say where they are. Cities and towns are from the whole country, so that we can say when we do not cover one. The rest are only from the area we cover. Hospitals are added from `places.json` when the database is filled.

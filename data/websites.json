@@ -1,0 +1,793 @@
+[
+  {
+    "number": 20,
+    "listed": "NOTRE DAME DE CHARTRES HOSPITAL",
+    "website": "https://notredamebaguio.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 44,
+    "listed": "ALMORA GENERAL HOSPITAL",
+    "website": "https://www.almorageneralhospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 89,
+    "listed": "THE BLACK NAZARENE HOSPITAL, INC.",
+    "website": "https://tbnhi.net/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 107,
+    "listed": "METRO VIGAN HOSPITAL",
+    "website": "https://www.metroviganhospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 108,
+    "listed": "NORTHSIDE DOCTORS HOSPITAL",
+    "website": "https://northsidedoctorshospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 150,
+    "listed": "JULIUS K. QUIAMBAO (JKQ) MEDICAL AND WELLNESS CENTER, INC.",
+    "website": "https://jkqmwc.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 176,
+    "listed": "URDANETA SACRED HEART HOSPITAL",
+    "website": "https://www.urdanetasacredhearthospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 193,
+    "listed": "DIVINE MERCY WELLNESS AND MEDICAL CENTER",
+    "website": "https://dmwmc.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 285,
+    "listed": "ANGELES MEDICAL CENTER, INC.",
+    "website": "https://www.angelesmed.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 315,
+    "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER-BALIWAG, INC.",
+    "website": "https://alliedcarebaliwag.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 334,
+    "listed": "GRACE MEDICAL CENTER",
+    "website": "https://gracemedicalcenter.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 374,
+    "listed": "SACRED HEART HOSPITAL OF MALOLOS, INC.",
+    "website": "https://sacredheartmalolos.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 379,
+    "listed": "SANTOS GENERAL HOSPITAL MALOLOS, INC.",
+    "website": "https://www.santosgen.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 381,
+    "listed": "SKYLINE HOSPITAL AND MEDICAL CENTER",
+    "website": "https://www.skylinehospital.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 406,
+    "listed": "HEART OF JESUS HOSPITAL",
+    "website": "http://heartofjesushospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 407,
+    "listed": "IMMACULATE CONCEPTION MEDICAL CENTER OF CENTRAL LUZON, INC.",
+    "website": "https://www.icmcne.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 411,
+    "listed": "NUEVA ECIJA GOOD SAMARITAN HEALTH SYSTEM, INC. (EXT.)",
+    "website": "https://goodsammed.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 459,
+    "listed": "PAMPANGA MEDICAL SPECIALIST HOSPITAL, INC.",
+    "website": "https://pmsh.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 460,
+    "listed": "PAMPANGA PREMIER MEDICAL CENTER, INC.",
+    "website": "https://ppmc.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 466,
+    "listed": "SAN FERNANDINO HOSPITAL, INC.",
+    "website": "https://sanfernandinohospitalinc.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 470,
+    "listed": "THE MEDICAL CITY CLARK, INC.",
+    "website": "https://www.themedicalcityclark.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 472,
+    "listed": "V.L. MAKABALI MEMORIAL HOSPITAL, INC.",
+    "website": "https://vlmakabalihospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 475,
+    "listed": "CENTRAL LUZON DOCTORS' HOSPITAL, INC",
+    "website": "https://www.cldh.net/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 487,
+    "listed": "LOVING MOTHER GENERAL HOSPITAL AND DIAGNOSTIC CENTER INC.",
+    "website": "https://lmghdc.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 497,
+    "listed": "TARLAC MEDICAL CENTER",
+    "website": "https://tarlacmedicalcenter.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 502,
+    "listed": "OSPITAL NG STA. CRUZ",
+    "website": "https://ospitalngstacruzza.wixsite.com/osczambales",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 504,
+    "listed": "SAINT PIO'S MEDICAL CENTER, INC.",
+    "website": "https://sites.google.com/view/saintpiomedical",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 512,
+    "listed": "CAMARIN DOCTORS HOSPITAL",
+    "website": "https://camarindoctorshospital.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 515,
+    "listed": "MANILA CENTRAL UNIVERSITY-DR. FILEMON D. TANCHOCO, SR. MEDICAL FOUNDATION, INC.",
+    "website": "https://www.mcuhospital.org/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 522,
+    "listed": "AMOSUP SEAMEN'S HOSPITAL",
+    "website": "https://amosup.org/union-programs/family-medical-dental-plan/facilities-programs/seamens-hospital-intramuros-manila/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 523,
+    "listed": "CHINESE GENERAL HOSPITAL & MEDICAL CENTER",
+    "website": "https://cghmc.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 528,
+    "listed": "HOSPITAL OF THE INFANT JESUS MEDICAL CENTER",
+    "website": "https://hijmc.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 531,
+    "listed": "MANILA DOCTORS HOSPITAL",
+    "website": "https://www.maniladoctors.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 535,
+    "listed": "METROPOLITAN MEDICAL CENTER",
+    "website": "https://metropolitanmedicalcenter.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 536,
+    "listed": "OSPITAL NG MAYNILA MEDICAL CENTER",
+    "website": "https://www.ommc.manila.gov.ph/home",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 539,
+    "listed": "OUR LADY OF LOURDES HOSPITAL",
+    "website": "https://www.lourdeshospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 540,
+    "listed": "PERPETUAL SUCCOR HOSPITAL & MATERNITY, INC.",
+    "website": "https://perpetualsuccorhospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 547,
+    "listed": "UP-PHILIPPINE GENERAL HOSPITAL",
+    "website": "https://www.pgh.gov.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 548,
+    "listed": "A. ZARATE GENERAL HOSPITAL",
+    "website": "https://azarategeneralhospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 559,
+    "listed": "MAKATI LIFE MEDICAL CENTER",
+    "website": "https://www.makatilife.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 565,
+    "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER MANDALUYONG, INC.",
+    "website": "https://acemandaluyong.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 576,
+    "listed": "ST. ANTHONY MEDICAL CENTER OF MARIKINA, INC.",
+    "website": "https://www.saintanthony.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 582,
+    "listed": "ASIAN HOSPITAL, INC.",
+    "website": "https://www.asianhospital.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 583,
+    "listed": "MEDICAL CENTER MUNTINLUPA, INC.",
+    "website": "https://www.medicalcentermuntinlupa.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 586,
+    "listed": "NAVOTAS CITY HOSPITAL",
+    "website": "https://www.navotascityhospital.health/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 588,
+    "listed": "MEDICAL CENTER PARAÑAQUE, INC.",
+    "website": "https://medicalcenterparanaque.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 589,
+    "listed": "OLIVAREZ GENERAL HOSPITAL, INC.",
+    "website": "https://www.olivarezgeneralhospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 602,
+    "listed": "HOLYLIFE HOSPITAL",
+    "website": "https://holylife.pages.dev/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 611,
+    "listed": "THE MEDICAL CITY",
+    "website": "https://themedicalcity.com/ortigas/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 619,
+    "listed": "CAPITOL MEDICAL CENTER, INC.",
+    "website": "https://capitolmedical.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 620,
+    "listed": "COMMONWEALTH HOSPITAL AND MEDICAL CENTER",
+    "website": "https://commonwealthmedph.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 622,
+    "listed": "DE LOS SANTOS MEDICAL CENTER",
+    "website": "https://www.delossantosmed.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 623,
+    "listed": "DILIMAN DOCTORS HOSPITAL, INC.",
+    "website": "https://dilimandoctorshospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 624,
+    "listed": "DR. FE DEL MUNDO MEDICAL CENTER",
+    "website": "https://fedelmundo.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 641,
+    "listed": "PHILIPPINE CHILDREN'S MEDICAL CENTER",
+    "website": "https://pcmc.gov.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 650,
+    "listed": "ST. LUKE'S MEDICAL CENTER",
+    "website": "https://www.stlukes.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 652,
+    "listed": "UNIVERSITY OF THE EAST RAMON MAGSAYSAY MEMORIAL MEDICAL CENTER, INC.",
+    "website": "https://www.uerm.edu.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 654,
+    "listed": "UROLOGY CENTER OF THE PHILIPPINES, INC.",
+    "website": "https://urologycenterphil.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 659,
+    "listed": "WORLD CITI MEDICAL CENTER",
+    "website": "https://www.worldcitimedicalcenter.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 660,
+    "listed": "CARDINAL SANTOS MEDICAL CENTER",
+    "website": "https://cardinalsantos.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 663,
+    "listed": "BICUTAN MEDICAL CENTER, INC.",
+    "website": "https://bicutanmed.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 674,
+    "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER VALENZUELA, INC.",
+    "website": "https://acemcvalenzuela.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 675,
+    "listed": "FATIMA UNIVERSITY MEDICAL CENTER CORPORATION",
+    "website": "https://www.fumc.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 687,
+    "listed": "BINANGONAN LAKEVIEW HOSPITAL, INC.",
+    "website": "https://www.ourblh.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 691,
+    "listed": "CLINICA ANTIPOLO HOSPITAL AND WELLNESS CENTER, INC.",
+    "website": "https://cahwci.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 693,
+    "listed": "FATIMA UNIVERSITY MEDICAL CENTER ANTIPOLO CORP.",
+    "website": "https://www.fumc.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 695,
+    "listed": "MANILA EAST MEDICAL CENTER",
+    "website": "https://www.manilaeastmedicalcenter.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 698,
+    "listed": "METRO RIZAL DOCTORS HOSPITAL AND HEALTH SERVICES COOPERATIVE",
+    "website": "https://www.metrodocshospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 700,
+    "listed": "ORTIGAS HOSPITAL AND HEALTHCARE CENTER, INC.",
+    "website": "https://www.ortigashospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 732,
+    "listed": "CAVITE EAST ASIA MEDICAL CENTER, INC.",
+    "website": "https://southeastasianhospital.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 741,
+    "listed": "DIVINE GRACE MEDICAL CENTER",
+    "website": "https://divinegracemedicalcenter.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 746,
+    "listed": "FIRST FILIPINO SAINT HOSPITAL",
+    "website": "https://firstfilipinosainthospitalnaiccavite.wordpress.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 755,
+    "listed": "M.V. SANTIAGO MEDICAL CENTER",
+    "website": "https://www.mvsantiago.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 768,
+    "listed": "OUR LADY OF THE PILLAR MEDICAL CENTER",
+    "website": "https://olpmcmed.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 774,
+    "listed": "SILANG SPECIALISTS MEDICAL CENTER, INC.",
+    "website": "https://ssmc.onespecialistshospitals.com/mainpage",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 778,
+    "listed": "ST. DOMINIC MEDICAL CENTER, INC.",
+    "website": "https://sdmc.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 781,
+    "listed": "ST. PAUL HOSPITAL CAVITE, INC.",
+    "website": "https://www.sphcavite2007.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 788,
+    "listed": "AMSI DOCTORS' MEDICAL CENTER INC.",
+    "website": "https://amsidoctors.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 793,
+    "listed": "CALAMBA DOCTORS' HOSPITAL",
+    "website": "https://calambadoctorshospital.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 794,
+    "listed": "CALAMBA MEDICAL CENTER, INC.",
+    "website": "https://cmc.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 797,
+    "listed": "DIVINE MERCY HOSPITAL, INC.",
+    "website": "https://www.newdivinemercyhospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 801,
+    "listed": "FIRST CABUYAO HOSPITAL AND MEDICAL CENTER, INC.",
+    "website": "https://www.fchmci.net/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 804,
+    "listed": "GLOBAL CARE MEDICAL CENTER OF CANLUBANG,INC.",
+    "website": "https://www.globalcarehospitals.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 806,
+    "listed": "HEALTHSERV LOS BAÑOS MEDICAL CENTER",
+    "website": "https://healthserv.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 808,
+    "listed": "HOLY ROSARY OF CABUYAO HOSPITAL, INC.",
+    "website": "https://hrochospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 826,
+    "listed": "SAN PABLO COLLEGES MEDICAL CENTER",
+    "website": "https://spcmc.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 834,
+    "listed": "ST. JAMES HOSPITAL, INC.",
+    "website": "https://stjameshospital.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 838,
+    "listed": "THE MEDICAL CITY SOUTH LUZON",
+    "website": "https://themedicalcitysouthluzon.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 839,
+    "listed": "UNIHEALTH-SOUTHWOODS HOSPITAL AND MEDICAL CENTER, INC.",
+    "website": "https://unihealthsouthwoodshospital.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 843,
+    "listed": "WESTLAKE MEDICAL CENTER",
+    "website": "https://westlakemed.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 849,
+    "listed": "ST. ANNE GENERAL HOSPITAL, INC.",
+    "website": "https://www.stannegenhospital.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 883,
+    "listed": "BATANGAS HEALTHCARE SPECIALISTS MEDICAL CENTER",
+    "website": "https://bhsmc.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 913,
+    "listed": "MEDICAL CENTER WESTERN BATANGAS",
+    "website": "https://www.mcwb.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 916,
+    "listed": "METRO LIPA MEDICAL CENTER",
+    "website": "https://metrolipamedicalcenter.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 918,
+    "listed": "METRO SAN JOSE MEDICAL CENTER",
+    "website": "https://metrosjmc.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 919,
+    "listed": "N.L. VILLA MEMORIAL MEDICAL CENTER",
+    "website": "https://www.villahospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 930,
+    "listed": "SAN ANTONIO MEDICAL CENTER OF LIPA, INC.",
+    "website": "http://www.samcli.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 999,
+    "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER-PALAWAN, INC.",
+    "website": "https://acemcpalawan.org/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1027,
+    "listed": "ESTEVEZ MEMORIAL HOSPITAL, INC.",
+    "website": "https://estevezhospital.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1040,
+    "listed": "TANCHULING GENERAL HOSPITAL, INC",
+    "website": "https://tgh.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1078,
+    "listed": "VILLANUEVA-TANCHULING MATERNITY AND GENERAL HOSPITAL INCORPORATED",
+    "website": "https://www.vtmghi.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1100,
+    "listed": "BICOL ACCESS HEALTH CENTRUM",
+    "website": "https://bicolaccesshealth.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1292,
+    "listed": "CHONG HUA HOSPITAL",
+    "website": "https://chonghua.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1294,
+    "listed": "PERPETUAL SUCCOUR HOSPITAL OF CEBU, INC.",
+    "website": "https://perpetualsuccourcebu.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1300,
+    "listed": "VISAYAS MED-CEBU",
+    "website": "https://visayasmed.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1598,
+    "listed": "ALTERADO GENERAL HOSPITAL, INC.",
+    "website": "https://alteradogeneralhospitalph.com/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1607,
+    "listed": "CURE PHILIPPINES, INC.",
+    "website": "https://philippines.cure.org/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1608,
+    "listed": "DAVAO DOCTORS HOSPITAL (CLINICA HILARIO), INC.",
+    "website": "https://ddh.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1609,
+    "listed": "DAVAO MEDICAL SCHOOL FOUNDATION, INC",
+    "website": "https://www.dmsf.edu.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1617,
+    "listed": "MALTA MEDICAL CENTER, INC.",
+    "website": "https://www.malta.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1619,
+    "listed": "METRO DAVAO MEDICAL AND RESEARCH CENTER, INC.",
+    "website": "https://mdmrci.com.ph/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1657,
+    "listed": "RIVERA MEDICAL CENTER, INC.",
+    "website": "https://www.rmci.com.ph/",
+    "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1660,
+    "listed": "TAGUM GLOBAL MEDICAL CENTER, INC.",
+    "website": "https://tagumglobalmedicalcenterinc.com/",
+    "from": "openstreetmap",
+    "checked": "2026-12-28"
+  }
+]

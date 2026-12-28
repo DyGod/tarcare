@@ -25,6 +25,8 @@ export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   area: string;
   province: string;
   part: ReturnType<typeof partOf>;
+  // Its own one. Null when we know of none.
+  website: string | null;
   // Null when we do not know it. A wrong point would be worse.
   at: Point | null;
   // Whether that point is right beyond doubt.
@@ -43,6 +45,7 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
     area: areaOf(place),
     province: provinceOf(place),
     part: partOf(place),
+    website: place.website ?? null,
     at: isMapped(place) ? { lat: place.lat, lon: place.lon } : null,
     isSure: place.position === "sure",
     listings: all
