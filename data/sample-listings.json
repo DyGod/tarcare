@@ -268,6 +268,7 @@
   { "place": 600, "hmo": "etiqa", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },
   { "place": 600, "hmo": "amaphil", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },
   { "place": 600, "hmo": "eastwest", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },
+  { "place": 601, "hmo": "maxicare", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },
   { "place": 606, "hmo": "intellicare", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },
   { "place": 606, "hmo": "medicard", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },
   { "place": 606, "hmo": "cocolife", "source": "website", "page": "https://example.com/made-up", "checked": "2026-10-08" },

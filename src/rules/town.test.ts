@@ -65,23 +65,22 @@ test.each([
   expect(pageOfTown(found)).toBe(page);
 });
 
-test("a town needs 3 hospitals with a known HMO before it gets a page", () => {
+test("a town needs 5 hospitals with a known HMO before it gets a page", () => {
   const known = () => place(["icare"]);
-  expect(moreNeeded([known(), known(), known(), place()])).toBe(0);
-  expect(moreNeeded([known(), known(), known(), known()])).toBe(0);
-  expect(moreNeeded([known(), known(), place()])).toBe(1);
-  expect(moreNeeded([place()])).toBe(3);
+  expect(moreNeeded([known(), known(), known(), known(), known(), place()])).toBe(0);
+  expect(moreNeeded([known(), known(), known(), known(), known(), known()])).toBe(0);
+  expect(moreNeeded([known(), known(), known(), known(), place()])).toBe(1);
+  expect(moreNeeded([place()])).toBe(5);
   // Many HMOs at one hospital are still one hospital.
-  expect(moreNeeded([place(["icare", "maxicare", "etiqa"])])).toBe(2);
+  expect(moreNeeded([place(["icare", "maxicare", "etiqa"])])).toBe(4);
 });
 
-test("neither an infirmary nor an HMO's own list helps a town to get a page", () => {
-  const two = [place(["icare"]), place(["icare"])];
-  expect(moreNeeded([...two, place(["icare"], infirmary)])).toBe(1);
-  const fromHmo = { source: "hmo" };
-  expect(moreNeeded([...two, place(["maxicare"], {}, fromHmo)])).toBe(1);
-  for (const source of ["website", "call", "report"])
-    expect(moreNeeded([...two, place(["maxicare"], {}, { source })]), source).toBe(0);
+test("an infirmary does not help a town to get a page, and a list from any source does", () => {
+  const four = [place(["icare"]), place(["icare"]), place(["icare"]), place(["icare"])];
+  expect(moreNeeded([...four, place(["icare"], infirmary)])).toBe(1);
+  // The listings that come here were already filtered by what the site may show.
+  for (const source of ["hmo", "website", "call", "report"])
+    expect(moreNeeded([...four, place(["maxicare"], {}, { source })]), source).toBe(0);
 });
 
 test("says how many hospitals there are and of how many we know the HMOs, without infirmaries", () => {

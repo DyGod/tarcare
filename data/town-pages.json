@@ -13,5 +13,20 @@
     "province": "Davao City",
     "town": "Davao City",
     "seal": "22a6418da98c19d5"
+  },
+  {
+    "province": "Laguna",
+    "town": "Calamba",
+    "seal": "3fc684f1a0fd49ec"
+  },
+  {
+    "province": "Pampanga",
+    "town": "San Fernando",
+    "seal": "a452151ae26662ef"
+  },
+  {
+    "province": "Bulacan",
+    "town": "San Jose del Monte",
+    "seal": "c5ce1fc4255f4de8"
   }
 ]

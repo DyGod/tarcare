@@ -20,7 +20,7 @@
     "spots": "node tools/places/spots.ts",
     "pictures": "node tools/pictures/draw.ts",
     "looks": "node tools/looks/draw.ts",
-    "town": "FOR_SITE=${FOR_SITE:-dev} node tools/towns/add.ts",
+    "town": "FOR_SITE=live node tools/towns/add.ts",
     "prepare": "husky",
     "dev": "pnpm build && pnpm db:local && wrangler dev",
     "build": "astro build",
