@@ -12,7 +12,7 @@ export type ReportEnv = Env & {
   // Set it only together with the site key. See "Turnstile" in docs/plan.md.
   TURNSTILE_SECRET?: string;
 };
-type Answer = [answer: ReportAnswer, status: 200 | 400 | 403];
+type Answer = [answer: ReportAnswer, status: 200 | 400 | 403 | 503];
 
 // Nobody fills in the form faster than this.
 const FASTEST_MS = 2_000;
@@ -45,6 +45,13 @@ async function passesTurnstile(secret: string | undefined, token: unknown): Prom
   return isObject(answer) && answer.success === true;
 }
 
+// For everyone together, far more than people send. More would bury the honest ones.
+const MOST_A_DAY = 200;
+// Looks only at the newest, because the table keeps every report. Their numbers only go up.
+const IN_A_DAY = `
+  SELECT count(*) FROM (SELECT came FROM reports ORDER BY id DESC LIMIT ${MOST_A_DAY})
+  WHERE came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')`;
+
 // The same report twice in 10 minutes is kept once. A second tap on Send, or a try after a lost
 // answer, looks like that. About one place and HMO, 20 reports a day are enough for a person to
 // decide on, and more would only bury the others. Senders are thanked all the same: theirs may be
@@ -59,7 +66,17 @@ const KEEP = `
   ) AND (
     SELECT count(*) FROM reports
     WHERE place = ?1 AND hmo = ?2 AND came > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')
-  ) < 20`;
+  ) < 20 AND (${IN_A_DAY}) < ${MOST_A_DAY}`;
+
+// A sender is told, because their report may be honest and email still works.
+const FULL: Answer = [
+  {
+    problems: {
+      form: `We cannot take more reports today. Try again tomorrow, or write to ${SUPPORT}.`,
+    },
+  },
+  503,
+];
 
 // Keeps a report for a person to check. Nothing the site shows is read from it.
 export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer> {
@@ -73,6 +90,14 @@ export async function takeReport(sent: unknown, env: ReportEnv): Promise<Answer>
   const page = new Request(`https://tarcare.com${pageOf(place)}`, { method: "HEAD" });
   if (!(await env.ASSETS.fetch(page)).ok) return [{ problems: { place: NOT_OUR_PLACE } }, 400];
   if (!(await passesTurnstile(env.TURNSTILE_SECRET, body["cf-turnstile-response"]))) return REFUSED;
-  await env.DB.prepare(KEEP).bind(place, hmo, Number(accepted), day, how, link).run();
+  const { meta } = await env.DB.prepare(KEEP)
+    .bind(place, hmo, Number(accepted), day, how, link)
+    .run();
+  if (!meta.changes) {
+    const newest = await env.DB.prepare(`SELECT (${IN_A_DAY}) AS number`).first<{
+      number: number;
+    }>();
+    if (newest && newest.number >= MOST_A_DAY) return FULL;
+  }
   return [{ sent: true }, 200];
 }

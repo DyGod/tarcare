@@ -16,8 +16,12 @@ export function migrated(): DatabaseSync {
 export function asD1(database: DatabaseSync): D1Database {
   const statement = (text: string, values: SQLInputValue[] = []) => ({
     bind: (...bound: SQLInputValue[]) => statement(text, bound),
-    run: () => Promise.try(() => database.prepare(text).run(...values)),
+    run: () =>
+      Promise.try(() => ({
+        meta: { changes: Number(database.prepare(text).run(...values).changes) },
+      })),
     all: () => Promise.try(() => ({ results: database.prepare(text).all(...values) })),
+    first: () => Promise.try(() => database.prepare(text).get(...values) ?? null),
   });
   const d1: unknown = {
     prepare: (text: string) => statement(text),

@@ -1,4 +1,4 @@
-import { Hono, type MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { isSlug, numberIn } from "../src/rules/address.ts";
@@ -23,15 +23,15 @@ app.use("/api/*", async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
 });
 app.use("/api/*", limited);
-
 // Another website can only send this type with our permission, which we never give.
-const onlyJson: MiddlewareHandler = async (c, next) =>
+app.use("/api/*", async (c, next) =>
   c.req.header("Content-Type")?.startsWith("application/json")
     ? next()
-    : c.json({ error: "Send JSON." }, 415);
+    : c.json({ error: "Send JSON." }, 415),
+);
 
 // The location and the HMO come in the body because addresses end up in logs. Never log them here.
-app.post("/api/nearby", onlyJson, bodyLimit({ maxSize: 1024 }), async (c) => {
+app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   const at: unknown = await c.req.json().catch(() => null);
   if (!isPoint(at)) return c.json({ error: "Send a location as lat and lon." }, 400);
   const wanted = "hmo" in at ? hmoOf(at.hmo) : undefined;
@@ -49,7 +49,7 @@ app.post("/api/nearby", onlyJson, bodyLimit({ maxSize: 1024 }), async (c) => {
   return c.json(answer);
 });
 
-app.post("/api/tap", bodyLimit({ maxSize: 64 }), onlyJson, async (c) => {
+app.post("/api/tap", bodyLimit({ maxSize: 64 }), async (c) => {
   const tap: unknown = await c.req.json().catch(() => null);
   if (!isTap(tap)) return c.json({ error: "Send the kind of a tap." }, 400);
   c.executionCtx.waitUntil(addOne(c.env, "taps", tap));
@@ -92,7 +92,6 @@ app.post(
     onError: (c) =>
       c.json({ problems: { form: "This report is too long." } } satisfies ReportAnswer, 413),
   }),
-  onlyJson,
   async (c) => c.json(...(await takeReport(await c.req.json().catch(() => null), c.env))),
 );
 

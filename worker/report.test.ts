@@ -96,6 +96,26 @@ test("keeps at most 20 reports a day about one place and HMO, and still says tha
   expect(kept()).toHaveLength(23);
 });
 
+test("keeps at most 200 reports a day in all, and then says so", async () => {
+  database.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 199)
+    INSERT INTO reports (place, hmo, accepted, day, how) SELECT i + 100, 'avega', 1, '${today}', 'told' FROM n`);
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(200);
+  const full = await send({ ...good, hmo: "avega" });
+  expect([full.status, await full.json()]).toEqual([
+    503,
+    { problems: { form: expect.stringContaining("write to support@tarcare.com") as string } },
+  ]);
+  expect(kept()).toHaveLength(200);
+  // The oldest one is now more than a day ago.
+  database.exec(
+    "UPDATE reports SET came = strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-25 hours') WHERE id = 1",
+  );
+  expect((await send({ ...good, hmo: "avega" })).status).toBe(200);
+  expect(kept()).toHaveLength(201);
+});
+
 test("changes nothing that the site shows", async () => {
   const shown = () =>
     ["places", "listings"].map((table) => database.prepare(`SELECT * FROM ${table}`).all());
@@ -182,6 +202,18 @@ test("keeps nothing when Cloudflare cannot be asked", async () => {
   expect(said.mock.calls).toEqual([["TypeError"]]);
 });
 
+const paths = [...new Set(app.routes.map(({ path }) => path))].filter((path) => path !== "/api/*");
+
+test("no address of the API takes what another website can send without asking", async () => {
+  expect(paths).toContain("/api/places");
+  const env = { LOOKS: allow, PLACES: allow, ALL_PLACES: allow, REPORTS: allow, TOTALS: allow };
+  for (const path of paths)
+    for (const type of ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"]) {
+      const request = { method: "POST", headers: { "Content-Type": type }, body: "{}" };
+      expect([path, (await app.request(path, request, env)).status]).toEqual([path, 415]);
+    }
+});
+
 test("every address of the API is limited, by network, with its own count", async () => {
   const keys: string[] = [];
   const refuse = {
@@ -190,15 +222,11 @@ test("every address of the API is limited, by network, with its own count", asyn
       return Promise.resolve({ success: false });
     },
   };
-  const paths = [...new Set(app.routes.map(({ path }) => path))].filter(
-    (path) => path !== "/api/*",
-  );
-  expect(paths).toContain("/api/nearby");
   for (const path of paths) {
     const response = await app.request(
       path,
       { method: "POST", headers: { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" } },
-      { LOOKS: refuse, REPORTS: refuse, TOTALS: refuse },
+      { LOOKS: refuse, PLACES: refuse, ALL_PLACES: refuse, REPORTS: refuse, TOTALS: refuse },
     );
     expect([response.status, response.headers.get("Retry-After")]).toEqual([429, "60"]);
   }
