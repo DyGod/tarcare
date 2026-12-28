@@ -97,7 +97,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 
 **Safety and privacy**
 
-- A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server and Cloudflare Web Analytics.
+- A strict content security policy, with no inline script. The data for search engines in a page is not a script. The only outside addresses are the map's tile server, Cloudflare Web Analytics and, on the report page alone, Cloudflare Turnstile. Turnstile never goes on the way to a hospital: a failed check could cost someone time in an emergency.
 - The site is only used over HTTPS. A page with a script moves there by itself, and after one visit the browser asks for nothing else for a year.
 - The page of a hospital uses a location only when the browser already allows it, for the distance. It never asks, and sends it nowhere.
 - A location is used for one request and dropped. Only the town of the nearest ER goes in a total. A location is sent in the body, not in the address, because addresses end up in logs. The same goes for what someone types in the page.

@@ -27,7 +27,9 @@ function build(siteKey: string) {
 }
 
 test("without a site key, nothing on the site names Turnstile", () => {
-  expect(build("").naming).toEqual([]);
+  const { read, naming } = build("");
+  expect(naming).toEqual([]);
+  expect(read("terms/index.html")).not.toContain("Turnstile");
 }, 60_000);
 
 test("with a site key, only the report page may load it", () => {
@@ -35,6 +37,7 @@ test("with a site key, only the report page may load it", () => {
   const { read, naming } = build("1x00000000000000000000AA");
   expect(naming).toEqual(["_headers", "report/index.html"]);
   expect(read("report/index.html")).toContain('data-sitekey="1x00000000000000000000AA"');
+  expect(read("terms/index.html")).toContain("Cloudflare Turnstile");
   const [everywhere = "", ...others] = read("_headers").split(/\n(?=\S)/);
   expect(everywhere).not.toContain("challenges.cloudflare.com");
   const report = others.find((rule) => rule.startsWith("/report/*\n  ! Content-Security-Policy\n"));
