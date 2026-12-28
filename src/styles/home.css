@@ -436,8 +436,7 @@ h3 {
 }
 
 .meta > .where {
-  flex-wrap: wrap;
-  gap: 0 0.25rem;
+  display: block;
   color: var(--plum);
   font-weight: var(--weight-key);
 }
@@ -476,24 +475,26 @@ h3 {
   line-height: 1.2;
 }
 
-/* A finger needs more than the icon. The room above and below stays clear of the name and the buttons. */
+.meta .right {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* A finger needs more than the icon. The room above and below stays clear of the name and the buttons.
+   Neither grows with the text, so that large text keeps the icon beside the day. */
 .meta [data-report] {
   display: inline-flex;
   justify-content: flex-end;
-  width: 2.75rem;
-  margin: -0.375rem 0 -0.375rem -1.25rem;
-  padding-block: 0.75rem;
-}
-
-.meta .level + [data-report] {
-  margin-left: auto;
+  width: 44px;
+  margin: -6px 0 -6px -12px;
+  padding-block: 12px;
 }
 
 .checked {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  margin-left: auto;
   white-space: nowrap;
 }
 

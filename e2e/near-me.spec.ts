@@ -98,6 +98,54 @@ test("fits a small screen with text at twice the size", async ({ page }) => {
   await expectNothingCutOff(page);
 });
 
+test("a card says all it knows, also to whoever cannot see it, and nothing that it does not", async ({
+  page,
+}) => {
+  await page.route("**/api/nearby", async (route) => {
+    const response = await route.fetch();
+    const answer = (await response.json()) as { places: object[] };
+    const [first, ...rest] = answer.places;
+    const other = { phone: null, kind: "infirmary", level: null, town: "Taguig" };
+    const phone = { show: "(02) 8123 4567", dial: "+63281234567" };
+    const known = { level: 3, kind: "hospital", town: "Pasig City", checked: "2024-12-22", phone };
+    const places = [{ ...first, ...known }, { ...first, ...known, ...other }, ...rest];
+    await route.fulfill({ response, json: { ...answer, places } });
+  });
+  await comeBack(page);
+  const cards = page.locator("#places > li");
+  const [known, other] = [cards.nth(0), cards.nth(1)];
+  await expect(known.locator(".where")).toHaveText(/^[\d.]+\skm Pasig City$/);
+  for (const [card, short, whole] of [
+    [known, "L3", "Level 3"],
+    [other, "Inf", "Infirmary"],
+  ] as const) {
+    await expect(card.getByText(short, { exact: true })).toBeVisible();
+    await expect(card.locator(".meta")).toMatchAriaSnapshot(
+      `- paragraph: /${whole} Checked 22 Dec 2024/`,
+    );
+  }
+  await expect(known.locator("small").getByText("(02) 8123 4567")).toBeVisible();
+  await expect(known.getByRole("link", { name: /^Call .+, \(02\) 8123 4567$/ })).toBeVisible();
+  await expect(other.getByText("We have no phone number")).toBeVisible();
+  await expect(other.getByRole("link", { name: /^Call/ })).toBeHidden();
+
+  // The text can be large and the day can have a year. The icon to suggest an update stays beside it.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  for (const card of [known, other]) {
+    const day = await card.locator("[data-checked]").boundingBox();
+    const update = await card.getByRole("link", { name: /^Suggest an update for / }).boundingBox();
+    expect(update?.x).toBeGreaterThan(day?.x ?? Infinity);
+  }
+
+  // Without an HMO, nobody asked if one was checked.
+  await page.getByRole("button", { name: /Change HMO or place$/ }).click();
+  await page.getByRole("button", { name: "Nearest ER now" }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole("link", { name: /^Suggest an update for / })).toBeVisible();
+  await expect(cards).not.toContainText("Checked");
+});
+
 test("without an HMO, the API lists every hospital around Pasig City Hall", async ({ request }) => {
   const at = { lat: PASIG.latitude, lon: PASIG.longitude };
   const response = await request.post("/api/nearby", { data: at });
