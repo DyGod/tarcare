@@ -8,12 +8,13 @@ import HmoCards from "../../components/HmoCards.astro";
 import Icon from "../../components/Icon.astro";
 import Kind from "../../components/Kind.astro";
 import Layout from "../../components/Layout.astro";
+import PlaceItem from "../../components/PlaceItem.astro";
 import TownLink from "../../components/TownLink.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { LOOK, pictureOf } from "../../data/pictures.ts";
 import { towns } from "../../data/towns.ts";
-import { hashOf } from "../../rules/address.ts";
+import { ER, hashOf } from "../../rules/address.ts";
 import { cardOf, hmoOf } from "../../rules/hmos.ts";
 import {
   answerOf,
@@ -21,6 +22,7 @@ import {
   descriptionOf,
   directionsTo,
   mapSearchFor,
+  nearbyHospitals,
   shortLinkOf,
   sourcesOf,
   titlesOf,
@@ -43,6 +45,7 @@ export function getStaticPaths() {
 const { hospital, title, town } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings, website } = hospital;
 const provincePage = pageOfProvince(province);
+const nearby = nearbyHospitals(hospital, hospitals);
 const picture = pictureOf(hospital);
 const owner = hospital.owner === "government" ? "Government" : hospital.owner && "Private";
 const sources = sourcesOf(listings);
@@ -209,7 +212,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
           {
             at ? (
               <a href={`/${hashOf({ near: String(id), others: true })}`}>
-                <Icon name="hospital" size={24} />Other hospitals near here
+                <Icon name="hospital" size={24} />Search your HMO at other hospitals near here
               </a>
             ) : (
               <a href={provincePage}><Icon name="hospital" size={24} />Other hospitals in {province}</a>
@@ -225,6 +228,21 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
         }
       </ul>
     </section>
+    {
+      nearby.length > 0 && (
+        <section class="card">
+          <h2>Other hospitals nearby</h2>
+          <p class="small">
+            In a straight line, not by road. Not for emergencies: <a href={ER.path}>find an ER</a> first.
+          </p>
+          <ul class="even">
+            {nearby.map((place) => (
+              <PlaceItem place={{ ...place, phone: null }} />
+            ))}
+          </ul>
+        </section>
+      )
+    }
   </main>
   {(listings.length > 0 || town) && <HmoCards />}
   <script>

@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { LOOK, pictureFor } from "../../src/data/pictures.ts";
 import { townsIn } from "../../src/data/towns.ts";
+import { formatKm } from "../../src/rules/distance.ts";
 import { ER_VERSIONS } from "../../src/rules/address.ts";
 import { cardOf, HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import {
@@ -14,6 +15,7 @@ import {
   kindOf,
   listed,
   mapSearchFor,
+  nearbyHospitals,
   pageOf,
   shortLinkOf,
   sourcesOf,
@@ -152,11 +154,75 @@ test("every place has a page that says all we know about it, without a script", 
     expect(plain(html)).toContain(`title="${kindOf(place)}"`);
     if (!place.phone) expect(text, pageOf(place.id)).not.toMatch(/\bcall\b/i);
     for (const word of words) expect(text, pageOf(place.id)).toContain(word);
-    expect(links.filter((link) => link === "/er/")).toHaveLength(2);
+    // The third is in the part with the hospitals nearby.
+    expect(links.filter((link) => link === "/er/")).toHaveLength(
+      nearbyHospitals(place, hospitals).length ? 3 : 2,
+    );
     expect(html.includes("TarCare is not an HMO")).toBe(true);
     expect(links.filter((link) => link.includes("google.com/maps/dir"))).toEqual(
       way ? [way, way, ...picturesOn(html).map(() => way)] : [],
     );
+  }
+});
+
+test("a page leads on to the hospitals nearest to it, each to a page that is there, and says what that is worth", () => {
+  const part = (html: string) =>
+    /<section class="card"><h2>Other hospitals nearby<\/h2>[^]*?<\/section>/.exec(html)?.[0];
+  let withPart = 0;
+  for (const place of hospitals) {
+    const address = pageOf(place.id);
+    const { html, text } = open(address);
+    const nearby = nearbyHospitals(place, hospitals);
+    const shown = part(html);
+    if (!nearby.length) {
+      expect(shown, address).toBeUndefined();
+      expect(text, address).not.toContain("Other hospitals nearby");
+      continue;
+    }
+    withPart++;
+    expect(place.at, address).not.toBeNull();
+    expect(shown, address).toBeDefined();
+    const said = shown ?? "";
+    const hrefs = all(said, /<a [^>]*?href="(\/hospitals\/[^"]*)"/g);
+    expect(hrefs, address).toEqual(nearby.map(({ id }) => pageOf(id)));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs, address).not.toContain(address);
+    for (const href of hrefs) expect(pages.has(href), `${href} from ${address}`).toBe(true);
+    const items = said.split('<li class="place">').slice(1);
+    expect(items).toHaveLength(nearby.length);
+    nearby.forEach((other, index) => {
+      const item = plain(items[index] ?? "");
+      expect(item).toContain(other.name);
+      expect(item).toContain(other.town);
+      expect(item).toContain(kindLabel(other));
+      expect(item).toContain(formatKm(other.km));
+      expect(other.kind).toBe("hospital");
+      expect(item).not.toContain("tel:");
+    });
+    const [intro = ""] = all(said, /<p class="small">([^]*?)<\/p>/g);
+    const words = intro.replace(/<[^>]*>/g, "");
+    expect(words).toContain("In a straight line, not by road.");
+    expect(words).toContain("Not for emergencies: find an ER first.");
+    expect(all(said, /<a [^>]*?href="(\/er\/)"/g)).toEqual(["/er/"]);
+    expect(words).not.toMatch(/accept|HMO|list/i);
+    // It is the last card, and the search for more is still above it.
+    expect(html.indexOf("Other hospitals nearby")).toBeGreaterThan(
+      html.indexOf("Accredited HMO List"),
+    );
+    expect(/<\/section>\s*<\/main>/.test(html.slice(html.indexOf("Other hospitals nearby")))).toBe(
+      true,
+    );
+    expect(text).toContain("Search your HMO at other hospitals near here");
+  }
+  expect(withPart).toBeGreaterThan(0);
+});
+
+test("a place without a position leads to its province, and has no hospitals nearby", () => {
+  for (const place of hospitals.filter(({ at }) => !at)) {
+    const { text, links } = open(pageOf(place.id));
+    expect(text).not.toContain("Other hospitals nearby");
+    expect(text).toContain(`Other hospitals in ${place.province}`);
+    expect(links).toContain(pageOfProvince(place.province));
   }
 });
 

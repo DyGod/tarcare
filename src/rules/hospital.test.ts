@@ -6,6 +6,7 @@ import {
   descriptionOf,
   hospitalFrom,
   labelsOf,
+  nearbyHospitals,
   newestDay,
   pageOf,
   shortLinkOf,
@@ -322,4 +323,62 @@ test("tells how much there is in a province, and its highest level", () => {
     "We list 5 hospitals in Bataan. 4 of the hospitals are Level 3, the highest level here.",
   );
   expect(about(small, small)).toBe("We list 2 infirmaries in Bataan, and no hospital.");
+});
+
+// One degree of latitude is about 111 km, so a hundredth is about 1.1 km.
+const at = (number: number, north: number, change: Partial<ListedPlace> = {}) =>
+  from({ number, name: `PLACE ${number}`, lat: 14.5 + north, ...change });
+
+test("the hospitals nearby are the nearest ones, nearest first, without itself", () => {
+  const here = at(1, 0);
+  const every = [here, at(2, 0.05), at(3, 0.01), at(4, -0.03)];
+  expect(nearbyHospitals(here, every).map(({ id }) => id)).toEqual([3, 4, 2]);
+});
+
+test("it gives the distance of each, in a straight line", () => {
+  const here = at(1, 0);
+  const [only] = nearbyHospitals(here, [here, at(2, 0.1)]);
+  expect(only?.km).toBeCloseTo(11.1, 1);
+});
+
+test("at the same distance, the lowest number goes first, whatever the order they came in", () => {
+  const here = at(1, 0);
+  const others = [at(9, 0.02), at(5, -0.02), at(7, 0.02)];
+  expect(nearbyHospitals(here, [here, ...others]).map(({ id }) => id)).toEqual([5, 7, 9]);
+  expect(nearbyHospitals(here, [...others.reverse(), here]).map(({ id }) => id)).toEqual([5, 7, 9]);
+});
+
+test("at most 5 are given", () => {
+  const here = at(1, 0);
+  const others = [2, 3, 4, 5, 6, 7, 8].map((number) => at(number, number / 100));
+  expect(nearbyHospitals(here, [here, ...others]).map(({ id }) => id)).toEqual([2, 3, 4, 5, 6]);
+});
+
+test("an infirmary is never one of them, however near", () => {
+  const here = at(1, 0);
+  const near = at(2, 0.001, { kind: "infirmary", level: null });
+  expect(nearbyHospitals(here, [here, near, at(3, 0.2)]).map(({ id }) => id)).toEqual([3]);
+});
+
+test("one that is not on the map is left out", () => {
+  const here = at(1, 0);
+  expect(nearbyHospitals(here, [here, at(2, 0, missing), at(3, 0.1)]).map(({ id }) => id)).toEqual([
+    3,
+  ]);
+});
+
+test("one beyond the reach of a search is left out, and with none within it there is no list", () => {
+  const here = at(1, 0);
+  expect(nearbyHospitals(here, [here, at(2, 0.4), at(3, 0.5)]).map(({ id }) => id)).toEqual([2]);
+  expect(nearbyHospitals(here, [here, at(3, 0.5)])).toEqual([]);
+});
+
+test("a place without a position has none nearby", () => {
+  const nowhere = at(1, 0, missing);
+  expect(nearbyHospitals(nowhere, [nowhere, at(2, 0.01)])).toEqual([]);
+});
+
+test("an infirmary has hospitals nearby too", () => {
+  const small = at(1, 0, { kind: "infirmary", level: null });
+  expect(nearbyHospitals(small, [small, at(2, 0.01)]).map(({ id }) => id)).toEqual([2]);
 });
