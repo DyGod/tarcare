@@ -21,6 +21,20 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 59,
+    "listed": "LUIS HORA MEMORIAL REGIONAL HOSPITAL",
+    "website": "https://luishora.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 64,
+    "listed": "DAGUPAN DOCTORS VILLAFLOR MEMORIAL HOSPITAL, INC.",
+    "website": "https://villaflorhospital.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 69,
     "listed": "REGION I MEDICAL CENTER",
     "website": "https://r1mc.doh.gov.ph/",
@@ -39,6 +53,13 @@
     "listed": "THE BLACK NAZARENE HOSPITAL, INC.",
     "website": "https://tbnhi.net/",
     "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 103,
+    "listed": "ILOCOS SUR MEDICAL CENTER",
+    "website": "https://ismc.doh.gov.ph/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -98,6 +119,20 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 208,
+    "listed": "ST. PAUL HOSPITAL OF TUGUEGARAO, INC.",
+    "website": "https://spchcm.com/hospitals/spht",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 277,
+    "listed": "DE VERA MEDICAL CENTER, INC.",
+    "website": "https://dvmci.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 281,
     "listed": "SOUTHERN ISABELA MEDICAL CENTER",
     "website": "https://simc.doh.gov.ph/",
@@ -126,6 +161,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 314,
+    "listed": "ALLIED CARE EXPERTS (ACE) MALOLOS DOCTORS, INC.",
+    "website": "https://www.acemalolosdoctors.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 315,
     "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER-BALIWAG, INC.",
     "website": "https://alliedcarebaliwag.com/",
@@ -137,6 +179,20 @@
     "listed": "GRACE MEDICAL CENTER",
     "website": "https://gracemedicalcenter.com.ph/",
     "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 339,
+    "listed": "HEALTHWAY QUALIMED HOSPITAL SAN JOSE DEL MONTE",
+    "website": "https://healthwaymedicalnetwork.com.ph/our-network/healthway-qualimed-hospital-san-jose-del-monte/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 341,
+    "listed": "JONI VILLANUEVA GENERAL HOSPITAL",
+    "website": "https://jvgh.doh.gov.ph/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -182,6 +238,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 410,
+    "listed": "NUEVA ECIJA GOOD SAMARITAN HEALTH SYSTEM, INC.",
+    "website": "https://goodsammed.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 411,
     "listed": "NUEVA ECIJA GOOD SAMARITAN HEALTH SYSTEM, INC. (EXT.)",
     "website": "https://goodsammed.com.ph/",
@@ -192,6 +255,20 @@
     "number": 449,
     "listed": "JOSE B. LINGAD MEMORIAL GENERAL HOSPITAL",
     "website": "https://jblmgh.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 455,
+    "listed": "MOTHER TERESA OF CALCUTTA MEDICAL CENTER",
+    "website": "https://calcuttamed.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 456,
+    "listed": "OFW HOSPITAL",
+    "website": "https://ofwhospital.info/",
     "from": "search",
     "checked": "2026-12-28"
   },
@@ -420,6 +497,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 561,
+    "listed": "ST. CLARE'S MEDICAL CENTER, INC.",
+    "website": "https://stclaresmedicalcenter.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 565,
     "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER MANDALUYONG, INC.",
     "website": "https://acemandaluyong.com.ph/",
@@ -546,6 +630,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 625,
+    "listed": "DR. JESUS C. DELGADO MEMORIAL HOSPITAL",
+    "website": "https://jdmh.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 628,
     "listed": "EAST AVENUE MEDICAL CENTER",
     "website": "https://eamc.doh.gov.ph/",
@@ -567,6 +658,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 638,
+    "listed": "NOVALICHES GENERAL HOSPITAL AND MEDICAL CENTER, INC.",
+    "website": "https://sites.google.com/view/novagencomph/about-novagen",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 641,
     "listed": "PHILIPPINE CHILDREN'S MEDICAL CENTER",
     "website": "https://pcmc.gov.ph/",
@@ -577,6 +675,13 @@
     "number": 643,
     "listed": "PHILIPPINE ORTHOPEDIC CENTER",
     "website": "https://poc.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 645,
+    "listed": "PROVIDENCE HOSPITAL, INC.",
+    "website": "https://providencehospital.com.ph/",
     "from": "search",
     "checked": "2026-12-28"
   },
@@ -742,6 +847,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 761,
+    "listed": "METRO SOUTH MEDICAL CENTER",
+    "website": "https://msmc.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 768,
     "listed": "OUR LADY OF THE PILLAR MEDICAL CENTER",
     "website": "https://olpmcmed.com/",
@@ -767,6 +879,20 @@
     "listed": "ST. PAUL HOSPITAL CAVITE, INC.",
     "website": "https://www.sphcavite2007.com/",
     "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 782,
+    "listed": "TAGAYTAY MEDICAL CENTER, INC.",
+    "website": "https://tagaytaymed.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 785,
+    "listed": "TANZA SPECIALISTS MEDICAL CENTER, INC.",
+    "website": "https://tsmc.onespecialistshospitals.com/TSMC",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -816,6 +942,13 @@
     "listed": "HEALTHSERV LOS BAÑOS MEDICAL CENTER",
     "website": "https://healthserv.com.ph/",
     "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 807,
+    "listed": "HEALTHWAY QUALIMED HOSPITAL SANTA ROSA",
+    "website": "https://healthwaymedicalnetwork.com.ph/our-network/healthway-qualimed-hospital-santa-rosa/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -878,6 +1011,13 @@
     "number": 884,
     "listed": "BATANGAS MEDICAL CENTER",
     "website": "https://batmc.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 900,
+    "listed": "HEALTHWAY DANIEL O. MERCADO MEDICAL CENTER",
+    "website": "https://healthwaymedicalnetwork.com.ph/our-network/healthway-daniel-o-mercado-medical-center/",
     "from": "search",
     "checked": "2026-12-28"
   },
