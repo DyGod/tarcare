@@ -460,6 +460,7 @@ const deployed = test.extend<{ site: Site }>({
       ".css": "text/css",
       ".woff2": "font/woff2",
       ".png": "image/png",
+      ".svg": "image/svg+xml",
     };
     const server = createServer((request, response) => {
       void (async () => {
@@ -515,7 +516,8 @@ interface Site {
   asked: string[];
 }
 
-const renamed = (text: string) => text.replace(/\.([\w-]{8})\.(js|css|woff2|png)/g, ".new-$1.$2");
+const renamed = (text: string) =>
+  text.replace(/\.([\w-]{8})\.(js|css|woff2|png|svg)/g, ".new-$1.$2");
 // The same site with other words, and mostly other file names, as after a deploy.
 function newVersion({ folder, files }: Site, names: "same" | "other" = "other") {
   const next = join(folder, "new");
