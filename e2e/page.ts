@@ -28,8 +28,9 @@ export const refuseLocation = (page: Page, code: 1 | 2 = 1) =>
   }, code);
 
 // Makes each test someone on another network, so that the limit of one does not stop the next.
+export const ownNetwork = () => ({ "CF-Connecting-IP": `test-${randomUUID()}` });
 export const useOwnNetwork = ({ context }: { context: BrowserContext }) =>
-  context.setExtraHTTPHeaders({ "CF-Connecting-IP": `test-${randomUUID()}` });
+  context.setExtraHTTPHeaders(ownNetwork());
 
 // The server takes no report from someone who was faster than a person can be.
 export const readTheForm = (page: Page) =>

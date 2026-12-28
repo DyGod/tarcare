@@ -13,7 +13,10 @@ import {
   startTitle,
   useMyLocation,
   watchAddresses,
+  useOwnNetwork,
 } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
 const ILOILO = { latitude: 10.7202, longitude: 122.5621 };

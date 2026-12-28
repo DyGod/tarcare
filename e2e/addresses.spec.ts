@@ -16,8 +16,12 @@ import {
   startTitle,
   watchAddresses,
   watchRequests,
+  ownNetwork,
+  useOwnNetwork,
 } from "./page.ts";
 import { answerTiles } from "./tiles.ts";
+
+test.beforeEach(useOwnNetwork);
 
 test.beforeEach(({ context }) => answerTiles(context));
 test.afterEach(({ context }) => context.unrouteAll({ behavior: "ignoreErrors" }));
@@ -205,7 +209,10 @@ test("results get an address that opens the same for someone else", async ({ pag
   await page.locator("#places .num").first().press("Enter");
   await expect(page).toHaveURL(/#hmo=etiqa&near=paranaque&map=1&at=\d+$/);
 
-  const other = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const other = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+    extraHTTPHeaders: ownNetwork(),
+  });
   await answerTiles(other);
   const theirs = await other.newPage();
   await theirs.goto(page.url());

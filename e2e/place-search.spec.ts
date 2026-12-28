@@ -10,7 +10,10 @@ import {
   useMyLocation,
   watchAddresses,
   watchRequests,
+  useOwnNetwork,
 } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 const box = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
 const spots = (page: Page) => page.locator("#spots button");
