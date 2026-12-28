@@ -468,7 +468,13 @@ h3 {
   display: none;
 }
 
-.meta [data-phone]:not(:empty) + .level {
+.rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.meta [data-phone]:not(:empty) + .rank {
   padding-left: var(--gap-small);
   border-left: 1px solid var(--soft);
   line-height: 1.2;

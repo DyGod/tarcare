@@ -52,3 +52,8 @@ export const HMOS: Hmo[] = [
 
 // Takes anything, because an id also comes from a request, a file or an old visit.
 export const hmoOf = (id: unknown): Hmo | null => HMOS.find((hmo) => hmo.id === id) ?? null;
+
+// The choice of someone without an HMO, who wants every hospital near them. It is not one of the HMOs,
+// because no hospital lists it.
+export const NO_HMO: Hmo = { id: "none", name: "No HMO" };
+export const choiceOf = (id: unknown): Hmo | null => (id === NO_HMO.id ? NO_HMO : hmoOf(id));

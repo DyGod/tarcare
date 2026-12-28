@@ -8,7 +8,7 @@ import Sheet from "./Sheet.astro";
 import Unstarted from "./Unstarted.astro";
 import Ways from "./Ways.astro";
 import Tarsier from "./tarsier.svg";
-import { HMOS } from "../rules/hmos.ts";
+import { HMOS, NO_HMO } from "../rules/hmos.ts";
 import "../styles/home.css";
 import "../styles/open-map.css";
 import "../styles/sheets.css";
@@ -206,6 +206,14 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             </li>
           ))
         }
+        <li>
+          <button type="button" value={NO_HMO.id}>
+            {NO_HMO.name}
+            <svg class="hmo-card" aria-hidden="true">
+              <use href={`#card-${NO_HMO.id}`} />
+            </svg>
+          </button>
+        </li>
       </ul>
       <label class="other">
         <span class="unseen">Other HMO</span>
@@ -242,7 +250,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
             <span class="where"><span data-km></span> <span data-town></span></span>
             <small>
               <span data-phone></span>
-              <Kind />
+              <span class="rank"><Icon name="level" size={16} /><Kind /></span>
               <span class="right">
                 <span class="checked" data-checked><Icon name="check" size={18} /><span class="unseen">Checked </span><span data-day></span></span>
                 <a class="tap" data-report href="/report/#from-card" title="Suggest an update"><Icon name="tell" size={20} /></a>

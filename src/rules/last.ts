@@ -1,5 +1,5 @@
 import { distanceKm, type Point } from "./distance.ts";
-import { hmoOf } from "./hmos.ts";
+import { choiceOf } from "./hmos.ts";
 import { formatDay, isDay } from "./listings.ts";
 import {
   isNearbyAnswer,
@@ -19,7 +19,7 @@ export type Named = (Pick<Spot, "name" | "area" | "slug"> & { others?: true }) |
 export interface Last {
   // When it came, as an ISO time.
   at: string;
-  // What it answers. Without an HMO, it was a search for only the nearest ER.
+  // What it answers. Null was a search for only the nearest ER.
   hmo: string | null;
   spot: Named;
   answer: FoundNearby;
@@ -90,7 +90,7 @@ const isDated = ({ checked }: NearbyPlace) => checked === null || isDay(checked)
 export function readLast(value: unknown): Last | null {
   if (!isObject(value)) return null;
   const { at, spot, answer } = value;
-  const hmo = value.hmo === null ? null : hmoOf(value.hmo)?.id;
+  const hmo = value.hmo === null ? null : choiceOf(value.hmo)?.id;
   if (typeof at !== "string" || Number.isNaN(Date.parse(at))) return null;
   // An HMO that we no longer know must not turn into a search for the ER.
   if (hmo === undefined || !isNamed(spot)) return null;

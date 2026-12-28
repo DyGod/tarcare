@@ -116,3 +116,10 @@ test("says when it was saved, in Manila", () => {
   expect(formatSaved("2026-12-22T13:40:00.000Z", now)).toBe("22 Dec, 9:40\u00a0pm");
   expect(formatSaved("2025-12-22T16:05:00.000Z", now)).toBe("23 Dec 2025, 12:05\u00a0am");
 });
+
+test("a search for all hospitals keeps its list, and is no answer for an HMO", () => {
+  const last = readLast(saved(toLast("none", cubao, at, answer, now)));
+  expect(last?.answer.places).toEqual(answer.places);
+  expect(last && isAnswerTo(last, "none", cubao)).toBe(true);
+  expect(last && isAnswerTo(last, "maxicare", cubao)).toBe(false);
+});

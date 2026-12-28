@@ -334,3 +334,58 @@ test("large text on a small screen breaks no HMO name and hides no way to change
   expect(await linesOf(page.locator("#my-hmo b"))).toBe(1);
   await expectSound(page);
 });
+
+test("someone without an HMO gets every hospital near them, and it stays their choice", async ({
+  page,
+}) => {
+  const asked: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/nearby")) asked.push(request.postDataJSON());
+  });
+  await allowLocation(page, PASIG);
+  await page.goto("/");
+  await showHospitals(page);
+  await hmoSheet(page).getByRole("button", { name: "No HMO" }).click();
+  await useMyLocation(page);
+  await expect(near(page, "you")).toBeFocused();
+  await expect(page).toHaveURL("/#hmo=none&near=here");
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).not.toHaveProperty("hmo");
+  const rows = page.locator("#places > li");
+  await expect(rows).toHaveCount(20);
+  await expect(rows.getByText("Nearest ER", { exact: true }).filter({ visible: true })).toHaveCount(
+    1,
+  );
+  // Nothing is said about an HMO that nobody asked for.
+  await expect(rows.locator("[data-checked]")).toHaveCount(0);
+  await expect(page.getByText("Other hospitals may list your HMO too.")).toBeHidden();
+  await expect(page.getByRole("heading", { name: /confirmed near/ })).toHaveCount(0);
+  await expectSound(page);
+  await page.reload();
+  await expect(near(page, "you")).toBeVisible();
+  await page
+    .getByRole("button", { name: "All hospitals near my location Change HMO or place" })
+    .click();
+  await expect(myHmo(page, "No HMO")).toBeVisible();
+  await page.goto("/?again");
+  await expect(myHmo(page, "No HMO")).toBeVisible();
+  await showHospitals(page);
+  await rows
+    .first()
+    .getByRole("link", { name: /^Suggest an update for / })
+    .click();
+  await expect(page.getByRole("button", { name: /^Hospital / })).not.toContainText("Choose");
+  await expect(page.getByRole("combobox", { name: "HMO", exact: true })).toHaveValue("");
+});
+
+test("a link for all hospitals does not take the place of an HMO", async ({ page }) => {
+  await allowLocation(page, PASIG);
+  await page.addInitScript(() => {
+    localStorage.setItem("hmo", "maxicare");
+  });
+  await page.goto("/#hmo=none&near=pasig");
+  await expect(near(page, "Pasig")).toBeVisible();
+  await expect(page.getByText("This link is for all hospitals")).toBeVisible();
+  await page.getByRole("button", { name: "Use Maxicare" }).click();
+  await expect(page).toHaveURL("/#hmo=maxicare&near=pasig");
+});

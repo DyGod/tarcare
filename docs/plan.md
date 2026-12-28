@@ -6,9 +6,9 @@ Someone who needs a hospital soon but whose life is not at risk: a high fever, a
 
 ## What people see
 
-1. Eight HMO buttons and a list of the rest. The phone remembers the choice.
+1. Eight HMO buttons, "No HMO" and a list of the rest. The phone remembers the choice. "No HMO" lists all the nearest hospitals and infirmaries.
 2. "Use my location", or a box to type a city, town, barangay, hospital or landmark. For someone who comes back, both answers may be there already. The start still waits for "Show hospitals", and so it does when an answer is changed there. A link to results opens them at once.
-3. A list of the nearest matches. Each card shows the name, the straight-line distance beside the city, the phone number beside the level as "L3" or "Inf", a check mark with the date we checked, a speech bubble that suggests an update, Call and Directions. The name leads to the page of the hospital. When nothing matches, the tarsier sits on the list, and the list has the nearest hospitals of any kind.
+3. A list of the nearest matches. Each card shows the name, the straight-line distance beside the city, the phone number beside the level as a small hospital with "L3" or "Inf", a check mark with the date we checked, a speech bubble that suggests an update, Call and Directions. The name leads to the page of the hospital. When nothing matches, the tarsier sits on the list, and the list has the nearest hospitals of any kind.
 4. The nearest ER, pinned on top unless it is the first card, and marked "ER" in the list. When it is more than 25 km away and an infirmary is closer, that shows too. "Nearest ER now" shows this without asking for an HMO. So does `/er/`, a page of its own that someone can save or send. It needs one tap, and none when the phone already allows the location. It also says what the levels mean. The same page is there in Filipino, at `/pinakamalapit-na-er/`. What was asked and the nearest ER stay on screen while the list goes by, unless the screen is too low for that.
 5. A form to report a change, called "Suggest an update" on the site. It does not ask for a name.
 6. A map, loaded only when tapped. It fills the window, and everything else lies on it. On a phone, the list is a drawer that a tap or a drag pulls up over the map. With room, it is a column on the left. Its pins have the numbers of the list, and the nearest ER is a red square. A tap on a pin or a row shows that hospital on a card, with its number, and draws a straight line to it from the person. The credit of the map stays along the lower edge, and nothing covers it. The nearest ER stays in view all the time.
@@ -156,6 +156,7 @@ We count what people look for, so that we know which HMOs and towns to collect f
 | `taps`     | A day, a kind, a number                                                 | Each tap on Directions, Call or Share, in the results, on the map or on the page of a hospital. The picture of the map there leads to directions, so it counts too |
 
 - One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot, because to tell these apart we would have to know who asked. The last results on the phone count for nothing.
+- `none` for the HMO is a search for the nearest ER, or for all hospitals by someone without an HMO.
 - The day is the one in Manila. The town is that of a hospital, with its province, and never that of the person or what they typed. Outside our area it is `none`.
 - Nothing ties two searches together, or a tap to a search. We keep no time, IP address, browser, position, typed words or name of a hospital. The body of a tap is only its kind, and it is sent without cookies and without the address of the page.
 - Counting comes after the answer. When it fails, that 1 is lost, the log says only the kind of error, and nobody notices.
@@ -189,6 +190,7 @@ With the secret and no widget, every report is refused. With the widget and no s
 | `/#hmo=icare&near=here`                  | Results near the person                                              |
 | `/#hmo=icare&near=pasig`                 | Results near a city or town                                          |
 | `/#hmo=icare&near=san-fernando,pampanga` | The same, for a name that several share                              |
+| `/#hmo=none&near=here`                   | All hospitals near the person, for someone without an HMO            |
 | `/#hmo=icare&near=cubao,quezon-city`     | Results near a smaller place                                         |
 | `/#hmo=icare&near=652`                   | Results near hospital 652. `&others=1` leaves that one out           |
 | `/#hmo=icare&near=pasig&map=1&at=652`    | The same results on the map, with hospital 652 chosen                |

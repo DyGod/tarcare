@@ -159,6 +159,26 @@ svg {
   stroke-linecap: round;
 }
 
+/* The card of someone without an HMO. */
+.none {
+  fill: var(--ghost);
+}
+
+.none-mark,
+.slash {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.slash {
+  stroke: var(--red);
+  stroke-width: 3.5;
+  opacity: 1;
+}
+
 .pen {
   fill: none;
   stroke: var(--white);

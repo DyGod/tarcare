@@ -1,4 +1,4 @@
-import { hmoOf } from "./hmos.ts";
+import { choiceOf } from "./hmos.ts";
 import { slugOf } from "./words.ts";
 
 // The two pages that find hospitals. On the second one, only the nearest ER is wanted, so it needs no HMO.
@@ -16,7 +16,7 @@ export const ER_VERSIONS = {
 // What one of our addresses says after its #. That part never reaches a server. Never add a position to
 // it, because people send these to each other.
 export interface Link {
-  // Null when it names none, and "" when we do not know the one it names.
+  // "none" for every hospital. Null when it names no HMO, and "" when we do not know the one it names.
   hmo: string | null;
   // "here" for the position of the phone, or the slug of a spot. "" when it cannot be one.
   near: string | null;
@@ -54,7 +54,7 @@ export function readAddress(part: string): Link {
   const near = said.get("near");
   const isOn = (name: string) => said.get(name) === "1";
   return {
-    hmo: hmo ? (hmoOf(hmo.trim().toLowerCase())?.id ?? "") : null,
+    hmo: hmo ? (choiceOf(hmo.trim().toLowerCase())?.id ?? "") : null,
     near: near ? readNear(near) : null,
     others: isOn("others"),
     map: isOn("map"),
