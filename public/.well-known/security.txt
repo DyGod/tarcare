@@ -1,0 +1,6 @@
+Contact: https://github.com/DyGod/tarcare/security/advisories/new
+Contact: mailto:support@tarcare.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, fil
+Canonical: https://tarcare.com/.well-known/security.txt
+Policy: https://github.com/DyGod/tarcare/blob/main/SECURITY.md

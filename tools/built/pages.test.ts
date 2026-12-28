@@ -535,3 +535,9 @@ test("the breadcrumbs lead up from every hospital, province and town", () => {
     }
   }
 });
+
+// It must say until when it is right. When this fails, read the file again and move the day on by a year.
+test("the file for people who find a security problem is not out of date", () => {
+  const [until = ""] = all(read(".well-known/security.txt"), /^Expires: (.*)$/gm);
+  expect(new Date(until).getTime()).toBeGreaterThan(Date.now());
+});
