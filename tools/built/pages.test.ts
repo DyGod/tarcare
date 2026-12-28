@@ -22,7 +22,7 @@ import {
 } from "../../src/rules/hospital.ts";
 import { formatDay } from "../../src/rules/listings.ts";
 import { kindLabel } from "../../src/rules/nearby.ts";
-import { LOGO, OPERATOR, organizationId } from "../../src/rules/organization.ts";
+import { LOGO, organizationId } from "../../src/rules/organization.ts";
 import { pageOfProvince } from "../../src/rules/province.ts";
 import { SUPPORT } from "../../src/rules/report.ts";
 import { aboutTown, pageOfTown } from "../../src/rules/town.ts";
@@ -769,12 +769,13 @@ test("the about page names where the information comes from, and no one who stan
   expect(text).not.toMatch(/\bour (team|staff|company)\b/i);
 });
 
-test("the about page and the terms say who runs TarCare, and not that it is registered", () => {
-  expect(OPERATOR).toBe("TarCare Inc.");
-  expect(open(ABOUT).text).toContain(`${OPERATOR} runs TarCare.`);
-  expect(open("/terms/").text).toContain(`${OPERATOR} runs TarCare.`);
-  for (const address of [ABOUT, "/terms/"])
-    expect(open(address).text, address).not.toMatch(/regist|incorporat|licen[cs]|legal|company/i);
+test("the about page and the terms say that TarCare runs the site, and name no company", () => {
+  for (const address of [ABOUT, "/terms/"]) {
+    expect(open(address).text, address).toContain("TarCare runs this site.");
+    expect(open(address).text, address).not.toMatch(
+      /\binc\b|regist|incorporat|licen[cs]|legal|company/i,
+    );
+  }
   for (const [address, { data }] of publicPages)
     for (const one of data) expect(one, address).not.toHaveProperty("legalName");
 });

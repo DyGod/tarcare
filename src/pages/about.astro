@@ -3,7 +3,7 @@ import Brand from "../components/Brand.astro";
 import Data from "../components/Data.astro";
 import Email from "../components/Email.astro";
 import Layout from "../components/Layout.astro";
-import { OPERATOR, organizationOf } from "../rules/organization.ts";
+import { organizationOf } from "../rules/organization.ts";
 
 const PHILHEALTH = "https://www.philhealth.gov.ph/partners/providers/facilities/accredited/";
 ---
@@ -34,7 +34,7 @@ const PHILHEALTH = "https://www.philhealth.gov.ph/partners/providers/facilities/
         not pay for care.
       </p>
       <h2>Who runs it</h2>
-      <p>{OPERATOR} runs TarCare. You can write to us at <Email />.</p>
+      <p>TarCare runs this site. You can write to us at <Email />.</p>
       <h2>Where the information comes from</h2>
       <ul class="points">
         <li>
