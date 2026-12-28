@@ -812,6 +812,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 667,
+    "listed": "MEDICAL CENTER OF TAGUIG CITY, INC.",
+    "website": "https://medicalcentertaguig.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 670,
     "listed": "ST. LUKE'S MEDICAL CENTER (GLOBAL CITY), INC.",
     "website": "https://www.stlukes.com.ph/",
@@ -987,10 +994,24 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 803,
+    "listed": "GLOBAL CARE MEDICAL CENTER OF BAY, INC.",
+    "website": "https://bay.globalcarehospitals.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 804,
     "listed": "GLOBAL CARE MEDICAL CENTER OF CANLUBANG,INC.",
     "website": "https://www.globalcarehospitals.com/",
     "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 805,
+    "listed": "GLOBAL MEDICAL CENTER OF LAGUNA, INC.",
+    "website": "https://cabuyao.globalcarehospitals.com/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -1057,6 +1078,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 850,
+    "listed": "ACE MEDICAL CENTER SARIAYA, INC.",
+    "website": "https://acemcsariaya.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 883,
     "listed": "BATANGAS HEALTHCARE SPECIALISTS MEDICAL CENTER",
     "website": "https://bhsmc.com.ph/",
@@ -1074,6 +1102,13 @@
     "number": 900,
     "listed": "HEALTHWAY DANIEL O. MERCADO MEDICAL CENTER",
     "website": "https://healthwaymedicalnetwork.com.ph/our-network/healthway-daniel-o-mercado-medical-center/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 906,
+    "listed": "LIPA MEDIX MEDICAL CENTER",
+    "website": "https://lipamedix.com/",
     "from": "search",
     "checked": "2026-12-28"
   },
@@ -1120,10 +1155,45 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 936,
+    "listed": "ST. FRANCES CABRINI MEDICAL CENTER, INC.",
+    "website": "https://cabrinimed.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 982,
+    "listed": "CULION SANITARIUM AND GENERAL HOSPITAL",
+    "website": "https://csgh.com.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 999,
     "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER-PALAWAN, INC.",
     "website": "https://acemcpalawan.org/",
     "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1001,
+    "listed": "OSPITAL NG PALAWAN",
+    "website": "https://onp.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1002,
+    "listed": "PALAWAN MEDICAL MISSION GROUP MULTIPURPOSE COOPERATIVE (PMMGMPC)",
+    "website": "https://palawancoophospital.com/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1016,
+    "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER-LEGAZPI, INC.",
+    "website": "https://acemclegazpi.com/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -1211,6 +1281,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 1296,
+    "listed": "SAINT ANTHONY MOTHER AND CHILD HOSPITAL",
+    "website": "https://samch.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 1297,
     "listed": "SOUTHWESTERN UNIVERSITY MEDICAL CENTER",
     "website": "https://swumed.com/",
@@ -1232,9 +1309,23 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 1307,
+    "listed": "AMOSUP SEAMEN'S HOSPITAL - CEBU",
+    "website": "https://amosup.org/union-programs/family-medical-dental-plan/facilities-programs/seamens-hospital-mandaue-city-cebu/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 1308,
     "listed": "CHONG HUA HOSPITAL MANDAUE",
     "website": "https://chonghua.com.ph/about-chong-hua-hospital-mandaue/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1309,
+    "listed": "EVERSLEY CHILDS SANITARIUM AND GENERAL HOSPITAL",
+    "website": "https://ecs.doh.gov.ph/",
     "from": "search",
     "checked": "2026-12-28"
   },
@@ -1278,6 +1369,13 @@
     "listed": "DAVAO MEDICAL SCHOOL FOUNDATION, INC",
     "website": "https://www.dmsf.edu.ph/",
     "from": "overture",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1613,
+    "listed": "GIG OCA ROBLES SEAMEN'S HOSPITAL",
+    "website": "https://amosup.org/union-programs/family-medical-dental-plan/facilities-programs/gig-oca-robles-seamens-hospital-agdao-davao-city/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
