@@ -419,6 +419,25 @@ for (const [width, height] of [
     }
   });
 
+test("with large text, the card of a hospital without a phone number still shows that", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await comeBack(page);
+  const without = rows(page).filter({ has: page.locator("[data-no-phone]:not([hidden])") });
+  const hospital = await without.first().getByRole("heading").innerText();
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await show(page).click();
+  await isDrawn(page);
+  await pullUp(page);
+  await rows(page).filter({ hasText: hospital }).getByRole("button").click();
+  await expect(chosen(page).locator("[data-no-phone] .icon")).toBeInViewport({ ratio: 1 });
+  await expect(chosen(page).getByRole("link", { name: /^Directions to / })).toBeInViewport({
+    ratio: 1,
+  });
+  await expectNothingCutOff(page);
+});
+
 // How many dots of a picture have each of our colours, as it is on the screen.
 async function countColors(page: Page, picture: Buffer, names: string[]) {
   const colors = await page.evaluate((all) => {

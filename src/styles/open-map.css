@@ -570,7 +570,8 @@ html:has(.with-map) {
     font-size: var(--text-fine);
   }
 
-  .chosen .ways .icon {
+  /* Without a phone number, the icon is all that the button shows. */
+  .chosen .ways > :not([data-no-phone]) .icon {
     display: none;
   }
 
