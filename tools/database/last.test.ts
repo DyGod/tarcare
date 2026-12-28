@@ -85,6 +85,39 @@ test("what is saved is the same for everyone in about a square kilometre", () =>
   }
 });
 
+// Without an HMO the list has every hospital, and in Manila they stand close together. The corners of a
+// square are the farthest from its middle. The squares beside those with a hospital count too.
+test(
+  "the list is the same in all of a square when it has every hospital",
+  { timeout: 30_000 },
+  () => {
+    const all = places.map((place) => ({ ...place, checked: null }));
+    const beside = [-1, 0, 1].flatMap((north) => [-1, 0, 1].map((east) => [north, east] as const));
+    const squares = new Set(
+      all.flatMap(({ lat, lon }) =>
+        beside.map(([y, x]) => `${Math.round(lat * 100) + y},${Math.round(lon * 100) + x}`),
+      ),
+    );
+    const differs = [...squares].filter((square) => {
+      const [y = 0, x = 0] = square.split(",").map(Number);
+      const lists = beside
+        .filter(([north, east]) => Math.abs(north) === Math.abs(east))
+        .map(([north, east]) => ({
+          lat: (y + north * 0.4999) / 100,
+          lon: (x + east * 0.4999) / 100,
+        }))
+        .filter(isCovered)
+        .map((at) =>
+          save(at, all)
+            .answer.places.map(({ id }) => id)
+            .join(),
+        );
+      return new Set(lists).size > 1;
+    });
+    expect(differs).toEqual([]);
+  },
+);
+
 test("the list says no more where hospitals stand close together and none lists the HMO", () => {
   const unlisted = places.map((place) => ({ ...place, checked: null }));
   for (const at of [
