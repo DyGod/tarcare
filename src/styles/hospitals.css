@@ -469,6 +469,7 @@ h3 {
 @container (width < 12rem) {
   .hmos .hmo-card,
   .jump .hmo-card,
+  .band .hmo-card,
   .hospital :is(.facts, .unsure) .icon,
   .to-er > .icon {
     display: none;
@@ -477,7 +478,7 @@ h3 {
 
 /* The longest word in a name, or on a button, must fit on a line. */
 @container (width < 12rem) {
-  .card :is(h1, h2) {
+  .card :is(h1, h2, .band) {
     font-size: var(--text-action);
   }
 

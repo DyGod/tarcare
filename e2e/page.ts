@@ -171,7 +171,7 @@ export async function expectSound(page: Page) {
 export async function expectNothingCutOff(page: Page) {
   const cutOff = await page
     .locator(
-      ".act:visible, .pick:visible, .asked:visible, .sheet button:visible, .sheet select:visible",
+      ".act:visible, .pick:visible, .asked:visible, .band:visible, .sheet button:visible, .sheet select:visible",
     )
     .evaluateAll((all) =>
       all.filter((one) => one.scrollWidth > one.clientWidth).map(({ textContent }) => textContent),
