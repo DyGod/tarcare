@@ -46,8 +46,8 @@ async function read(db: D1Database): Promise<Known> {
   };
 }
 
-// Keeps every place and listing in memory for 5 minutes. The database allows a number of row reads a
-// day, and one search would use a thousand of them. A published change can take as long to show.
+// Keeps every place and listing in memory for 5 minutes. The plan includes a number of row reads,
+// and one search would use a thousand of them. A published change can take as long to show.
 export function remembered() {
   let latest: { known: Promise<Known>; until: number } | null = null;
   return (db: D1Database, request: Pick<ExecutionContext, "waitUntil">): Promise<Known> => {
