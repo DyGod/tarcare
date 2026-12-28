@@ -1,5 +1,12 @@
 [
   {
+    "number": 17,
+    "listed": "BAGUIO GENERAL HOSPITAL AND MEDICAL CENTER",
+    "website": "https://bghmc.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 20,
     "listed": "NOTRE DAME DE CHARTRES HOSPITAL",
     "website": "https://notredamebaguio.com/",
@@ -122,6 +129,13 @@
     "number": 208,
     "listed": "ST. PAUL HOSPITAL OF TUGUEGARAO, INC.",
     "website": "https://spchcm.com/hospitals/spht",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 269,
+    "listed": "REGION II TRAUMA AND MEDICAL CENTER",
+    "website": "https://riitmc.doh.gov.ph/",
     "from": "search",
     "checked": "2026-12-28"
   },
@@ -441,6 +455,13 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 544,
+    "listed": "TONDO MEDICAL CENTER",
+    "website": "https://tmc.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 546,
     "listed": "UNIVERSITY OF SANTO TOMAS HOSPITAL",
     "website": "https://usthospital.com.ph/",
@@ -508,6 +529,13 @@
     "listed": "ALLIED CARE EXPERTS (ACE) MEDICAL CENTER MANDALUYONG, INC.",
     "website": "https://acemandaluyong.com.ph/",
     "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 567,
+    "listed": "NATIONAL CENTER FOR MENTAL HEALTH",
+    "website": "https://ncmh.gov.ph/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -651,9 +679,23 @@
     "checked": "2026-12-28"
   },
   {
+    "number": 633,
+    "listed": "LUNG CENTER OF THE PHILIPPINES",
+    "website": "https://lcp.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
     "number": 635,
     "listed": "NATIONAL CHILDREN'S HOSPITAL",
     "website": "https://nch.doh.gov.ph/",
+    "from": "search",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 636,
+    "listed": "NATIONAL KIDNEY AND TRANSPLANT INSTITUTE",
+    "website": "https://nkti.gov.ph/",
     "from": "search",
     "checked": "2026-12-28"
   },
@@ -669,6 +711,13 @@
     "listed": "PHILIPPINE CHILDREN'S MEDICAL CENTER",
     "website": "https://pcmc.gov.ph/",
     "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 642,
+    "listed": "PHILIPPINE HEART CENTER",
+    "website": "https://phc.gov.ph/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -718,6 +767,13 @@
     "listed": "UROLOGY CENTER OF THE PHILIPPINES, INC.",
     "website": "https://urologycenterphil.com/",
     "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 655,
+    "listed": "VETERANS MEMORIAL MEDICAL CENTER",
+    "website": "https://vmmc.gov.ph/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
@@ -1236,6 +1292,13 @@
     "listed": "METRO DAVAO MEDICAL AND RESEARCH CENTER, INC.",
     "website": "https://mdmrci.com.ph/",
     "from": "openstreetmap",
+    "checked": "2026-12-28"
+  },
+  {
+    "number": 1621,
+    "listed": "SAN PEDRO HOSPITAL OF DAVAO CITY, INC.",
+    "website": "https://sphdavao.com/",
+    "from": "search",
     "checked": "2026-12-28"
   },
   {
