@@ -135,7 +135,6 @@ h2 {
   color: var(--soft);
 }
 
-/* What we know of a hospital, in the results and on its own page. */
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -233,7 +232,12 @@ h2 {
 }
 
 .ways > * {
-  flex: 1 1 min(8rem, 100%);
+  flex: 1 1 6rem;
+}
+
+/* Most people need directions, and the number to call is above the button too. */
+.ways > .solid {
+  flex: 2 1 9rem;
 }
 
 /* Shows the message in place of the dead buttons. See Unstarted.astro. */

@@ -17,15 +17,6 @@ h3 {
   font-size: var(--text-action);
 }
 
-.hospital .ways > .act {
-  flex: 1 1 6rem;
-}
-
-/* What most come for gets the most room. */
-.hospital .ways > .solid {
-  flex: 2 1 9rem;
-}
-
 .named {
   display: flex;
   flex-wrap: wrap;
@@ -231,7 +222,6 @@ h3 {
   flex-basis: 100%;
 }
 
-/* Quieter than what calls or leads there. */
 .sources > a {
   display: flex;
   align-items: center;

@@ -417,15 +417,6 @@ h3 {
   font-weight: var(--weight-firm);
 }
 
-/* Most people need directions, and the number to call is above the button too. */
-.ways > :is([data-call], [data-no-phone]) {
-  flex: 1 1 6rem;
-}
-
-.ways > [data-directions] {
-  flex: 2 1 9rem;
-}
-
 /* With room, the buttons stand beside the name, so that more hospitals fit. */
 @container (width >= 36rem) {
   #places li {
