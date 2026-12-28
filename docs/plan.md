@@ -71,7 +71,7 @@ Update the state in the pull request that changes it. Steps 3 to 18 can be built
 ## Before launch
 
 - Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
-- Set up what [`pnpm deploy:live`](#what-each-site-shows) needs. Nobody has run it yet. The database of tarcare.com still has to be made: run `pnpm exec wrangler d1 create tarcare`, and put its id in `wrangler.jsonc`. The command stops before it deploys only while there is no such database. Once there is one, it deploys, also when the id is missing, because wrangler finds a database by its name. The domain must be in the same Cloudflare account.
+- Run [`pnpm deploy:live`](#what-each-site-shows). Nobody has run it yet. Its database was made on 28 December 2026 and is empty until then, so nothing stops the command any more: it fills the database and puts tarcare.com online.
 - Give the Worker of tarcare.com the secret of [Turnstile](#turnstile), right after its first deploy.
 - Know what a flood can use. The Cloudflare account is on the paid Workers plan, which has 25 billion row reads and 50 million row writes a month. A place search reads about 200 rows. `ALL_PLACES` in `wrangler.jsonc` stops them at 1,200 a minute at one location of Cloudflare, which is at most about 10 billion rows a month. When it is reached, only the place search says to wait, and the nearest ER goes on. dev and live share the account.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
