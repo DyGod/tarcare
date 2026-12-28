@@ -123,3 +123,36 @@ test("someone with another HMO on their phone sees the one they tapped", async (
   await page.goBack();
   await expect(page).toHaveURL(LARGEST);
 });
+
+// Safari once drew all rows in the first column, while it said that they stood in the others.
+test("every row of a list is drawn where it stands, and a tap anywhere on it works", async ({
+  page,
+}) => {
+  for (const [address, rows] of [
+    [LARGEST, ".jump > li"],
+    [LARGEST, ".by-hmo .place"],
+    ["/hospitals/", ".jump > li"],
+  ] as const) {
+    await page.goto(address);
+    const all = page.locator(rows);
+    const lefts = await all.evaluateAll((each) =>
+      each.map((one) => Math.round(one.getBoundingClientRect().left)),
+    );
+    const row = all.nth(lefts.lastIndexOf(Math.max(...lefts)));
+    await row.scrollIntoViewIfNeeded();
+    const clip = await row.boundingBox();
+    if (!clip) throw new Error("The row has no size.");
+    const shown = await page.screenshot({ clip });
+    await row.evaluate((one) => (one.style.visibility = "hidden"));
+    expect((await page.screenshot({ clip })).equals(shown), rows).toBe(false);
+    await row.evaluate((one) => (one.style.visibility = ""));
+    const hits = await row.evaluate((one) => {
+      const { left, right, top, bottom } = one.getBoundingClientRect();
+      const link = one.querySelector("a");
+      return [left + 3, right - 3].map(
+        (x) => document.elementFromPoint(x, (top + bottom) / 2) === link,
+      );
+    });
+    expect(hits, rows).toEqual([true, true]);
+  }
+});

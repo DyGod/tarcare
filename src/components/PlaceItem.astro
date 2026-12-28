@@ -16,7 +16,7 @@ const { place, day } = Astro.props;
 const { id, name, town, phone, km } = place;
 ---
 
-<li class="place whole">
+<li class="place">
   <a class="tap" href={pageOf(id)}>{name}</a>
   <p class="meta">
     {km !== undefined && <span class="where"><span>{formatKm(km)}</span> <span data-town>{town}</span></span>}

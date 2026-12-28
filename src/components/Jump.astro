@@ -11,7 +11,7 @@ interface Props {
 <ul class="jump">
   {
     Astro.props.to.map(({ name, href, many, hmo }) => (
-      <li class="whole">
+      <li>
         {hmo?.main && <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>}
         <a href={href}>{name}</a> <span class="small">{many}</span>
       </li>
