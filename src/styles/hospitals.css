@@ -53,7 +53,7 @@ h3 {
   overflow: hidden;
   /* So low that Call and Directions are in view with it, and never so high that its sides are cut off.
      The room is here and not in the picture, because Safari takes it away from one that fails. */
-  height: min(45cqi, clamp(4.5rem, 100svh - 36rem, 9rem));
+  height: min(45cqi, clamp(4.25rem, 100svh - 36rem, 9rem));
   border-radius: var(--round-small);
   background: var(--map-land);
 }
