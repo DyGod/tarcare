@@ -3,9 +3,11 @@ import {
   allowLocation,
   chooseHmo,
   comeBack,
+  comeToStart,
   expectSound,
   near,
   PASIG,
+  showHospitals,
   startTitle,
   useMyLocation,
   watchRequests,
@@ -31,14 +33,21 @@ test("a new visitor gets Directions in 4 taps", async ({ page }) => {
   await expect(near(page, "you")).toBeFocused();
   const rows = page.locator("#places > li");
   const count = await rows.count();
-  await expect(rows.getByText(/^Checked \d+ [A-Z][a-z]+( \d{4})?$/)).toHaveCount(count);
+  await expect(rows.getByTitle(/^Checked \d+ [A-Z][a-z]+( \d{4})?$/)).toHaveCount(count);
   await expect(rows.getByRole("link", { name: /^Directions to / })).toHaveCount(count);
   await expect(page.getByText("If a life is at risk, go to the nearest ER first.")).toBeVisible();
   await expect(page.getByText("Other hospitals may list your HMO too.")).toBeVisible();
 });
 
-test("a returning visitor sees the matches without a tap", async ({ page }) => {
-  await comeBack(page);
+test("a returning visitor finds the start filled in, and sees the matches after a tap", async ({
+  page,
+}) => {
+  await comeToStart(page);
+  await expect(myHmo(page, "Maxicare")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My place My location" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(startTitle(page)).toBeVisible();
+  await showHospitals(page);
   await expect(near(page, "you")).toBeVisible();
   // A person taps somewhere before going back. Without that, browsers may skip the start.
   await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
@@ -52,6 +61,11 @@ test("a returning visitor sees the matches without a tap", async ({ page }) => {
 
   await myHmo(page, "Maxicare").click();
   await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await expect(myHmo(page, "Etiqa")).toBeVisible();
+  await expect(hmoSheet(page)).toBeHidden();
+  await page.waitForTimeout(300);
+  await expect(startTitle(page)).toBeVisible();
+  await showHospitals(page);
   await expect(
     page.getByRole("button", { name: "Etiqa near my location Change HMO or place" }),
   ).toBeVisible();
@@ -71,6 +85,7 @@ test("a late answer for one HMO never shows under another", async ({ page }) => 
   await page.getByRole("button", { name: "Maxicare near my location Change HMO or place" }).click();
   await myHmo(page, "Maxicare").click();
   await hmoSheet(page).getByRole("button", { name: "Etiqa" }).click();
+  await showHospitals(page);
   await expect(near(page, "you")).toBeVisible();
   const shown = await page.locator("#places").innerText();
   const late = page.waitForResponse("**/api/nearby");
@@ -201,6 +216,9 @@ for (const gap of [150, 300])
     await expect(placeSheet(page)).toBeVisible();
     expect(await saved()).toBe("philcare");
     await doubleTap(placeSheet(page).getByRole("button", { name: "Use my location" }));
+    await expect(startTitle(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await doubleTap(page.getByRole("button", { name: "Show hospitals" }));
     await expect(near(page, "you")).toBeFocused();
     await doubleTap(page.getByRole("button", { name: /Change HMO or place$/ }));
     await expect(startTitle(page)).toBeVisible();
@@ -233,7 +251,7 @@ test("the keyboard does not wait for a sheet to settle", async ({ page }) => {
 
 for (const saved of ["", "gone-hmo", '{"id":"maxicare"}', "__proto__"])
   test(`asks again when the saved HMO is "${saved}"`, async ({ page }) => {
-    await comeBack(page, PASIG, saved);
+    await comeToStart(page, PASIG, saved);
     await expect(myHmo(page, "Choose")).toBeVisible();
     await page.waitForTimeout(300);
     await expect(startTitle(page)).toBeVisible();

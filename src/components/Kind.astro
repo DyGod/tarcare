@@ -1,0 +1,11 @@
+---
+import { kindLabel, shortKind, type Place } from "../rules/nearby.ts";
+
+// Without a place, the page's script fills it.
+interface Props {
+  place?: Pick<Place, "kind" | "level">;
+}
+const { place } = Astro.props;
+---
+
+<span class="level"><span aria-hidden="true" data-kind>{place && shortKind(place)}</span><span class="unseen" data-kind-whole>{place && kindLabel(place)}</span></span>

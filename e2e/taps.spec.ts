@@ -97,11 +97,9 @@ test("nothing else that is tapped is counted", async ({ page }) => {
   let count = 0;
   page.on("request", (request) => (count += Number(isTap(request))));
   await comeBack(page);
-  await way(page, /^Details of /)
-    .first()
-    .click();
+  await page.locator("#places h3").getByRole("link").first().click();
   await page.getByRole("main").getByRole("heading", { level: 1 }).click();
-  await way(page.getByRole("main"), "Report a change").click();
+  await way(page.getByRole("main"), "Suggest an update").click();
   await expect(page).toHaveURL(/\/report\//);
   expect(count).toBe(0);
 });

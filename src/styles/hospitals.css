@@ -17,7 +17,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: var(--gap-small);
-  font-weight: 800;
+  color: var(--soft);
 }
 
 .ways > .long {
@@ -128,8 +128,10 @@ h3 {
   border-top: 0;
 }
 
-.towns a {
-  font-weight: 700;
+.hospital h1,
+.towns a:not([href^="tel:"]),
+.towns .where {
+  font-weight: var(--weight-key);
 }
 
 .towns p {
@@ -157,8 +159,8 @@ h3 {
   border-top: 0;
 }
 
-.by-hmo li a {
-  font-weight: 500;
+.towns.by-hmo li a {
+  font-weight: 400;
 }
 
 .by-hmo li span {

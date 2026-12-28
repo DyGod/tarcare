@@ -76,7 +76,7 @@ test("a result leads to the hospital's page, and Back to the results", async ({ 
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();
   const name = await page.locator("#places h3").first().innerText();
-  await page.getByRole("link", { name: `Details of ${name}` }).press("Enter");
+  await page.getByRole("link", { name, exact: true }).press("Enter");
   await expect(title(page)).toHaveText(name);
   await page.goBack();
   await expect(near(page, "you")).toBeVisible();
@@ -165,7 +165,7 @@ test("the hospital they had open is known without a signal", async ({ page }) =>
   await page.goto(MANY.address);
   const name = await title(page).innerText();
   await page.context().setOffline(true);
-  await link(page, "Report a change").click();
+  await link(page, "Suggest an update").click();
   await expect(page.getByRole("button", { name: /^Hospital / })).toContainText(name);
   await page.context().setOffline(false);
 });
@@ -176,7 +176,7 @@ test("a report says when the hospital could not be looked up, and tries again", 
   await page.goto(MANY.address);
   const name = await title(page).innerText();
   await page.route(`**${MANY.address}`, (route) => route.abort());
-  await link(page, "Report a change").click();
+  await link(page, "Suggest an update").click();
   const place = page.getByRole("button", { name: /^Hospital / });
   await expect(place).toHaveAccessibleDescription(
     "No connection. Check your signal, then try again.",
@@ -199,7 +199,7 @@ test("a report has the hospital filled in, also for one that is not on the map",
 }) => {
   await page.goto(NO_POINT);
   const name = await title(page).innerText();
-  await link(page, "Report a change").click();
+  await link(page, "Suggest an update").click();
   const place = page.getByRole("button", { name: /^Hospital / });
   await expect(place).toContainText(name);
   await expect(place).toContainText("Bangued, Abra");
@@ -210,7 +210,7 @@ test("a report has the hospital filled in, also for one that is not on the map",
   await page.getByLabel("Yes", { exact: true }).check();
   await page.getByLabel("I called the hospital").check();
   await readTheForm(page);
-  await page.getByRole("button", { name: "Send report" }).click();
+  await page.getByRole("button", { name: "Send update" }).click();
   await expect(page.getByText(`PhilCare at ${name}`)).toBeVisible();
 });
 

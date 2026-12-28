@@ -14,6 +14,7 @@ import {
   near,
   PASIG,
   PASIG_ER,
+  showHospitals,
   startTitle,
   watchAddresses,
 } from "./page.ts";
@@ -49,6 +50,7 @@ const isStill = (one: Locator) =>
     await one.page().waitForTimeout(60);
     expect(await box(one)).toEqual(before);
   }).toPass();
+const credit = (page: Page) => page.locator("#map-credit");
 const isDrawn = async (page: Page) => {
   await expect(pins(page).first()).toBeVisible();
   await expect(page.locator("#map-text")).toBeEmpty();
@@ -70,6 +72,9 @@ const isOnTop = (page: Page, name: RegExp) =>
       const { x, y, width, height } = pin.getBoundingClientRect();
       return pin.contains(document.elementFromPoint(x + width / 2, y + height / 2));
     });
+
+// The name of a hospital, which leads to its page.
+const NOT_A_WAY = /^(?!Directions|Call)/;
 
 // New screens take no tap for a moment, and a click that waits would scroll the page.
 const settled = (page: Page) => expect(page.locator("html.settling")).toHaveCount(0);
@@ -102,7 +107,6 @@ test("nothing of the map loads before the tap, and then all pins match the list"
   await page.waitForTimeout(500);
   expect(asked.filter((one) => /map|openfree/i.test(one))).toEqual([]);
 
-  await expect(page.getByText("The map is from OpenFreeMap.")).toBeVisible();
   await show(page).click();
   await expect(map(page)).toBeFocused();
   await isDrawn(page);
@@ -110,16 +114,16 @@ test("nothing of the map loads before the tap, and then all pins match the list"
   const labels = await pins(page).evaluateAll((all) => all.map(({ ariaLabel }) => ariaLabel));
   expect(names.length).toBeGreaterThan(5);
   for (const [i, name] of names.entries())
-    expect(labels[i]).toMatch(new RegExp(`^${i + 1}( Infirmary)?\\. ${RegExp.escape(name)}, \\d`));
+    expect(labels[i]).toMatch(new RegExp(`^${i + 1}( Inf)?\\. ${RegExp.escape(name)}, \\d`));
   expect(labels.slice(names.length)).toEqual([
     expect.stringMatching(`^ER\\. ${PASIG_ER}, 1\\.\\d\\skm, Level 3$`),
   ]);
   await expect(pins(page).filter({ hasText: /^ER$/ })).toBeInViewport();
   await expect(map(page).getByText("You", { exact: true })).toBeInViewport();
   for (const name of ["OpenStreetMap", "OpenMapTiles", "OpenFreeMap"])
-    await expect(map(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    await expect(credit(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
   // Its licence asks for the sign too.
-  await expect(map(page)).toContainText("© OpenMapTiles");
+  await expect(credit(page)).toContainText("© OpenMapTiles");
   await expectSound(page);
 
   // Only OpenFreeMap is asked, and not for the exact position. Our own rules block nothing we need.
@@ -161,7 +165,7 @@ test("a pin and its row are marked together, by pointer and by keyboard", async 
   await pins(page).nth(7).focus();
   for (let i = 0; i < 4; i += 1) await page.keyboard.press("ArrowRight");
   await expect(pins(page).nth(11)).toBeFocused();
-  await expect.poll(() => isOnTop(page, /^12( Infirmary)?\. /)).toBe(true);
+  await expect.poll(() => isOnTop(page, /^12( Inf)?\. /)).toBe(true);
   await page.keyboard.press("Enter");
   expect(await marked(page)).toEqual(["12", "12"]);
   await expect(chosen(page).getByRole("heading")).toBeFocused();
@@ -326,12 +330,13 @@ test("a closer infirmary has a pin that says so, and so does a typed place", asy
   await comeBack(page, CUYO);
   await show(page).click();
   await isDrawn(page);
-  await expect(pins(page)).toHaveText(["1 Infirmary", "ER"]);
-  await expect(pins(page).first()).toHaveAccessibleName(/^1 Infirmary\. Cuyo District Hospital, /);
+  await expect(pins(page)).toHaveText(["1 Inf", "ER"]);
+  await expect(pins(page).first()).toHaveAccessibleName(/^1 Inf\. Cuyo District Hospital, /);
   await page.getByRole("button", { name: /Change HMO or place$/ }).click();
   await page.getByRole("button", { name: /^My place/ }).click();
   await page.getByRole("textbox", { name: "Type a place" }).fill("cubao");
   await page.locator("#spots button").first().click();
+  await showHospitals(page);
   await expect(near(page, "Cubao")).toBeVisible();
   await show(page).click();
   await isDrawn(page);
@@ -469,7 +474,7 @@ for (const [width, height] of [
     for (const i of [7, 1]) {
       await chooseRow(page, i);
       await expect(chosen(page).getByRole("heading")).toBeFocused();
-      const pin = new RegExp(`^${i + 1}( Infirmary)?\\. `);
+      const pin = new RegExp(`^${i + 1}( Inf)?\\. `);
       // There, the card alone fills the screen.
       if (width > 180) await expect.poll(() => isOnTop(page, pin)).toBe(true);
       await chosen(page).getByRole("link").last().click({ trial: true });
@@ -482,12 +487,12 @@ test("two places at one position have two pins that can be read and tapped", asy
   await openMap(page, CAUAYAN);
   const [er, infirmary] = [pins(page).nth(0), pins(page).nth(1)];
   await expect(er).toHaveText("1 ER");
-  await expect(infirmary).toHaveText("2 Infirmary");
+  await expect(infirmary).toHaveText("2 Inf");
   expect(touch(await box(er), await box(infirmary))).toBe(false);
   await settled(page);
   for (const [i, pin] of [infirmary, er].entries()) {
     await pin.click();
-    expect(await marked(page)).toContain(["2 Infirmary", "1 ER"][i]);
+    expect(await marked(page)).toContain(["2 Inf", "1 ER"][i]);
   }
 });
 
@@ -528,6 +533,12 @@ for (const what of ["nearest ER", "map"])
         // A link can go on to a second line.
         const [first = new DOMRect()] = focused.getClientRects();
         const { x, y, width, height } = first;
+        // The middle of the map can be behind the list. All around its buttons, it is free.
+        if (focused.matches("canvas")) {
+          const free = document.querySelector("#map-free")?.getBoundingClientRect() ?? first;
+          const at = document.elementFromPoint(x + 4, free.y + free.height / 2);
+          return at?.closest("#map-box") ? "seen" : focused.outerHTML;
+        }
         const top = document.elementFromPoint(x + width / 2, y + height / 2);
         return focused.contains(top) ? "seen" : focused.outerHTML;
       });
@@ -669,9 +680,9 @@ test("the chosen row stays in view when the phone is turned", async ({ page }) =
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect(rows(page).nth(8).getByRole("heading")).toBeInViewport({ ratio: 1 });
-    for (const name of [/^Directions to /, /^Call /, /^Details of /])
+    for (const name of [/^Directions to /, /^Call /, NOT_A_WAY])
       await expect(chosen(page).getByRole("link", { name })).toBeInViewport({ ratio: 1 });
-    await expect.poll(() => isOnTop(page, /^9( Infirmary)?\. /)).toBe(true);
+    await expect.poll(() => isOnTop(page, /^9( Inf)?\. /)).toBe(true);
   }
 });
 
@@ -696,7 +707,7 @@ test("a card of the first row or of the ER keeps its buttons when the phone is t
 
 // What covers the map.
 const COVERS =
-  "#stay, #results, #map-close, #map-me, .maplibregl-ctrl-group, .map-foot > p, #chosen:not([hidden])";
+  "#stay, #results, #map-close, #map-me, .maplibregl-ctrl-group, #map-credit, #chosen:not([hidden])";
 const controls = (page: Page) => page.locator("#map-close, #map-me, .maplibregl-ctrl-group");
 const dot = (page: Page) => map(page).locator(".you");
 const word = (page: Page) => map(page).getByText("You", { exact: true });
@@ -781,9 +792,9 @@ test("Back from the page of a hospital, and a refresh, bring back what was chose
   const distance = await apart(page, chosenPin(page));
   for (const leave of [
     async () => {
-      await chosen(page)
-        .getByRole("link", { name: /^Details of/ })
-        .click();
+      // In the list beside the map, a tap on the name only chooses the hospital.
+      await expect(row.getByRole("heading").getByRole("link")).toHaveCount(0);
+      await chosen(page).getByRole("heading").getByRole("link").click();
       await expect(page).toHaveURL(/hospitals/);
       await page.goBack();
     },
@@ -995,7 +1006,7 @@ test("the buttons of the map stay clear of the credit and the card", async ({ pa
     await openMap(page, CAUAYAN);
     await rows(page).first().getByRole("button").click();
     await expect(chosen(page)).toBeVisible();
-    const others = await boxes(page.locator(".map-foot > p, #chosen"));
+    const others = await boxes(page.locator("#map-credit, #chosen"));
     for (const button of await boxes(controls(page)))
       expect(others.filter((one) => touch(one, button))).toEqual([]);
   }
@@ -1314,10 +1325,14 @@ test("the credit is never cut off, also with the browser's own text at twice the
     await page.setViewportSize({ width, height });
     for (const at of [PASIG, NORTH_OF_EL_NIDO]) {
       await openMap(page, at);
-      const credit = page.locator("#map-foot > p");
-      await expect(credit).toBeInViewport({ ratio: 1 });
+      await settled(page);
+      await expect(credit(page)).toBeInViewport({ ratio: 1 });
+      // It stays along the lower edge, and all the rest ends above it.
+      const { top, bottom } = await box(credit(page));
+      expect(bottom).toBeCloseTo(height, 0);
+      expect((await box(drawer(page))).bottom).toBeLessThanOrEqual(top);
       const covered = [];
-      for (const link of await credit.getByRole("link").all())
+      for (const link of await credit(page).getByRole("link").all())
         if (!(await isWhole(link))) covered.push(await link.textContent());
       expect(covered).toEqual([]);
     }
@@ -1389,7 +1404,7 @@ for (const [width, height] of [
       left: 0,
       right: width,
       top: 0,
-      bottom: height,
+      bottom: await topOf(credit(page)),
     });
     await isShort(page);
     await expect(near(page, "you")).toBeInViewport({ ratio: 1 });
@@ -1402,7 +1417,8 @@ for (const [width, height] of [
     await expect(risk(page)).toBeInViewport({ ratio: 1 });
     const print = page.getByText("Some hospitals are still missing from our list.");
     await print.scrollIntoViewIfNeeded();
-    await expect(print).toBeInViewport({ ratio: 1 });
+    // The list can end at a part of a pixel.
+    await expect(print).toBeInViewport({ ratio: 0.99 });
     await expect(lastRow(page)).toBeInViewport({ ratio: 1 });
     await isUp(page);
     await isPageStill(page);
@@ -1572,7 +1588,7 @@ test("the drawer works by keyboard, and nothing that is covered gets the focus",
   await expect(bar(page)).toBeFocused();
   // Back from the bar is the nearest ER, because all of the map is behind the drawer.
   await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
-  await expect(risk(page).getByRole("link", { name: /^Call/ })).toBeFocused();
+  await expect(risk(page).getByRole("link", { name: /^Directions/ })).toBeFocused();
   await bar(page).focus();
   for (let i = 0; i < 12; i += 1) {
     await page.keyboard.press(tab);
@@ -1588,7 +1604,7 @@ test("the drawer works by keyboard, and nothing that is covered gets the focus",
   await expect(rows(page).nth(11)).toBeInViewport({ ratio: 0.9 });
 
   // Where only the bar has room, a row that gets the focus pulls the list up.
-  await page.setViewportSize({ width: 375, height: 553 });
+  await page.setViewportSize({ width: 375, height: 520 });
   await rows(page).nth(11).getByRole("button").press("Enter");
   await expect(chosen(page).getByRole("heading")).toBeFocused();
   await isStill(drawer(page));
@@ -1628,7 +1644,7 @@ test("the tarsier sits on the short drawer, and leaves when it is up or a card i
   await expect(tarsier(page)).toBeInViewport({ ratio: 0.9 });
   const sits = await box(tarsier(page));
   expect(Math.abs(sits.bottom - (await topOf(drawer(page))))).toBeLessThan(4);
-  for (const other of await boxes(page.locator("#stay, #map-foot > p, #map-tools > *")))
+  for (const other of await boxes(page.locator("#stay, #map-credit, #map-tools > *")))
     expect(touch(sits, other)).toBe(false);
   await expect(page.getByRole("heading", { name: /^No Maxicare/ })).toBeInViewport({ ratio: 1 });
   await expectSound(page);
@@ -1664,20 +1680,20 @@ for (const [width, height] of [
       left: 0,
       right: width,
       top: 0,
-      bottom: height,
+      bottom: await topOf(credit(page)),
     });
     await expect(bar(page)).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
     await expect(page.locator("footer")).toBeHidden();
     const list = await box(drawer(page));
     expect(list.top).toBeGreaterThan((await box(page.locator("#stay"))).bottom);
-    expect(height - list.bottom).toBeLessThan(24);
+    expect((await topOf(credit(page))) - list.bottom).toBeLessThan(24);
     expect(list.right).toBeLessThanOrEqual(width / 2);
     // The map can be dragged in the gap beside the column too.
     expect(
       await page.evaluate(
-        (x) => document.elementFromPoint(x, innerHeight - 5)?.closest("#map-box") !== null,
-        list.right + 4,
+        ([x = 0, y = 0]) => document.elementFromPoint(x, y)?.closest("#map-box") !== null,
+        [list.right + 4, list.bottom - 5],
       ),
     ).toBe(true);
     await page.mouse.move(list.left + 50, list.bottom - 50);
@@ -1744,7 +1760,7 @@ test("without a map, the browser's own text at twice the size leaves room for th
     row.getByRole("link", { name: /^Directions/ }),
     rows(page)
       .last()
-      .getByRole("link", { name: /^Details/ }),
+      .getByRole("link", { name: /^Suggest an update/ }),
   ]) {
     await one.focus();
     await one.evaluate((element) => {

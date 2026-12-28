@@ -20,6 +20,7 @@ import {
   isPinned,
   kindLabel,
   REACH_KM,
+  shortKind,
   type FoundNearby,
   type NearbyPlace,
 } from "../rules/nearby.ts";
@@ -55,6 +56,9 @@ interface Step {
   spot: Named | Unnamed | null;
   // They want only the nearest ER, so no HMO is asked for. The path of the address says it.
   er: boolean;
+  // The sheet was opened from its own field on the start. The answer then only fills that in, and they
+  // go on with "Show hospitals".
+  fills: boolean;
   // Why a place must be typed.
   why: string;
   // When they chose it. See saveLast(). The map over the same results keeps it.
@@ -78,6 +82,7 @@ let now: Step = {
   linked: false,
   spot: null,
   er: own !== HOME.path,
+  fills: false,
   why: "",
   chosen: 0,
   map: false,
@@ -115,6 +120,7 @@ function readStep(state: unknown): Step | null {
     linked,
     spot: isNamed(state.spot) || isUnnamed(state.spot) ? state.spot : null,
     er: state.er === true,
+    fills: state.fills === true,
     why: typeof why === "string" ? why : "",
     chosen: typeof chosen === "number" ? chosen : 0,
     map: state.map === true,
@@ -258,19 +264,23 @@ function fillAllWays(within: ParentNode, place: NearbyPlace) {
 function rowFor(place: NearbyPlace, shown: Shown) {
   const { hmo, answer } = shown;
   const row = document.importNode(placeTemplate.content, true);
-  find("h3", HTMLElement, row).textContent = place.name;
   const page = find("[data-page]", HTMLAnchorElement, row);
   page.href = pageOf(place.id);
-  page.ariaLabel = `Details of ${place.name}`;
+  page.textContent = place.name;
   find("[data-er]", HTMLElement, row).hidden = place.id !== answer.er.id;
   find("[data-km]", HTMLElement, row).textContent = kmOf(place.km, shown);
-  find("[data-kind]", HTMLElement, row).textContent = kindLabel(place);
+  find("[data-kind]", HTMLElement, row).textContent = shortKind(place);
+  find("[data-kind-whole]", HTMLElement, row).textContent = kindLabel(place);
   find("[data-town]", HTMLElement, row).textContent = place.town;
   const checked = find("[data-checked]", HTMLElement, row);
   // Without an HMO, nobody could tell what was checked.
-  if (hmo && place.checked) checked.textContent = `Checked ${formatDay(place.checked, new Date())}`;
+  if (hmo && place.checked) {
+    const day = formatDay(place.checked, new Date());
+    checked.title = `Checked ${day}`;
+    find("[data-day]", HTMLElement, checked).textContent = day;
+  } else checked.remove();
   const report = find("[data-report]", HTMLAnchorElement, row);
-  report.ariaLabel = `Report a change at ${place.name}`;
+  report.ariaLabel = `Suggest an update for ${place.name}`;
   report.addEventListener("click", (event) => {
     // A new tab cannot read it, so it would wait here for the next form.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -640,6 +650,7 @@ const isOnMap = () => now.step === "near" && now.map;
 
 // What a new choice does not take over. A map that a link asks for stays wanted until it has opened.
 const afresh = () => ({
+  fills: false,
   why: "",
   chosen: Date.now(),
   ...(now.step === "near" && { map: false, choice: null }),
@@ -657,11 +668,21 @@ function markMap(choice: number | null) {
   mark({ map: true, choice }, "pushState");
 }
 
+const back = () => {
+  history.back();
+};
+
 function goOn(how: "pushState" | "replaceState") {
-  const { map, choice } = now;
+  const { map, choice, fills } = now;
   const step = !now.hmo && !now.er ? "hmo" : !now.spot || statusOf(now.spot) ? "spot" : "near";
+  if (fills && step === "near") {
+    // The start is the step before the sheet.
+    settle();
+    back();
+    return;
+  }
   if (step !== "near" || !map) {
-    go({ step }, how);
+    go({ step, fills }, how);
     return;
   }
   mark({ ...afresh(), step, map: false, choice: null }, how);
@@ -693,11 +714,9 @@ function onClick(selector: string, act: () => void) {
     act();
   });
 }
-const back = () => {
-  history.back();
-};
 onClick("#my-place", () => {
-  go({ step: "spot" }, "pushState");
+  // The page of the nearest ER asks for nothing else, so there it goes on by itself.
+  go({ step: "spot", fills: !now.er }, "pushState");
 });
 // Always from where they are now, because a place typed earlier may be far away.
 onClick("#er-now", () => {
@@ -717,7 +736,7 @@ onClick("#use-saved", () => {
 });
 if (own === HOME.path) {
   onClick("#my-hmo", () => {
-    go({ step: "hmo" }, "pushState");
+    go({ step: "hmo", fills: true }, "pushState");
   });
   onClick("#go", () => {
     goOn("pushState");
@@ -826,6 +845,7 @@ addEventListener("popstate", () => {
         step: "start",
         spot: typed ?? now.spot,
         er: location.pathname !== HOME.path,
+        fills: false,
         why: "",
         map: false,
         choice: null,
@@ -885,13 +905,19 @@ async function visit(how: "pushState" | "replaceState") {
   );
   started();
   const mine = now;
-  // A returning visitor sees what is near them without a tap.
+  // A returning visitor finds the start filled in. The page of the nearest ER asks for nothing more.
   const next = spot ?? (er || (hmo && !linked) ? "here" : null);
   const isKnown = hmo !== null || !linked;
   // A link never makes the browser ask for the location. A tap does.
   if (next && isKnown && (next !== "here" || (await isLocationAllowed()))) {
     // By now the person may have tapped something themselves.
     if (now !== mine) return;
+    if (!er && !spot) {
+      mark({ spot: next }, "replaceState");
+      fillForm();
+      await offerWithoutSignal();
+      return;
+    }
     now = { ...now, spot: next };
     goOn(how);
     void nameSpot();

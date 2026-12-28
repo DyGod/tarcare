@@ -37,7 +37,7 @@
   display: block;
   margin-bottom: var(--gap-small);
   padding: 0;
-  font-weight: 700;
+  font-weight: var(--weight-firm);
 }
 
 #report [type="date"],
@@ -101,7 +101,7 @@
 
 .problem {
   margin-top: var(--gap-small);
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 .problem:empty {

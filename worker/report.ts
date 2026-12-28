@@ -21,7 +21,7 @@ const FASTEST_MS = 2_000;
 const REFUSED: Answer = [
   {
     problems: {
-      form: `We could not take this report. Wait a moment, then try again, or write to ${SUPPORT}.`,
+      form: `We could not take this update. Wait a moment, then try again, or write to ${SUPPORT}.`,
     },
   },
   403,

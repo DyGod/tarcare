@@ -1,4 +1,10 @@
-import { Map as LibraryMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import {
+  GeoJSONSource,
+  Map as LibraryMap,
+  Marker,
+  NavigationControl,
+  setWorkerUrl,
+} from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { formatKm, type Point } from "../rules/distance.ts";
 import { kindLabel } from "../rules/nearby.ts";
@@ -53,6 +59,16 @@ export async function prepare() {
   await response.arrayBuffer();
 }
 
+// Straight, as the distances are. Only a service that gets their position could tell the road.
+const lineTo = (at: Point, place: Point | null) => ({
+  type: "Feature" as const,
+  properties: {},
+  geometry: {
+    type: "LineString" as const,
+    coordinates: place ? [at, place].map(({ lon, lat }) => [lon, lat]) : [],
+  },
+});
+
 const toBox = (one: Element): Box => {
   const { left, top, right, bottom } = one.getBoundingClientRect();
   return { left, top, right, bottom };
@@ -90,16 +106,32 @@ export async function drawMap(
 ): Promise<Drawn> {
   signal.throwIfAborted();
   const tokens = getComputedStyle(document.documentElement);
+  const color = (name: string) => tokens.getPropertyValue(`--${name}`).trim();
+  const line = (id: string, token: string, width: number, dashes?: number[]) => ({
+    id,
+    type: "line" as const,
+    source: "way",
+    layout: { "line-cap": "round" as const },
+    paint: {
+      "line-color": color(token),
+      "line-width": width,
+      ...(dashes && { "line-dasharray": dashes }),
+    },
+  });
   const map = new LibraryMap({
     container: box,
     style: {
       version: 8,
       glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
-      sources: { osm: { type: "vector", url: `${TILES}/planet` } },
-      layers: mapLayers(
-        (name) => tokens.getPropertyValue(`--${name}`).trim(),
-        ["Noto Sans Regular", "Noto Sans Bold"],
-      ),
+      sources: {
+        osm: { type: "vector", url: `${TILES}/planet` },
+        way: { type: "geojson", data: lineTo(at, null) },
+      },
+      layers: [
+        ...mapLayers(color, ["Noto Sans Regular", "Noto Sans Bold"]),
+        line("way-edge", "white", 7),
+        line("way", "plum", 3, [1, 2]),
+      ],
     },
     center: at,
     zoom: 12,
@@ -223,6 +255,10 @@ export async function drawMap(
       buttons[i]?.setAttribute("aria-current", String(pin === now));
     });
     if (now) stopAt(pins.indexOf(now));
+    // Only now that the map has loaded, because the check above would take the line for a map.
+    const to = now ?? (pins.length === 1 ? pins[0] : null);
+    const way = map.getSource("way");
+    if (way instanceof GeoJSONSource) void way.setData(lineTo(at, to?.place ?? null));
     return now;
   };
   // Someone may have chosen one while the map was loading.

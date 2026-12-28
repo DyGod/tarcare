@@ -6,6 +6,7 @@ import {
   isPinned,
   isPoint,
   kindLabel,
+  shortKind,
   type Place,
 } from "./nearby.ts";
 
@@ -184,4 +185,6 @@ test("accepts what the API sends and refuses anything else", () => {
 test("an infirmary is never labelled as a hospital level", () => {
   expect(kindLabel({ kind: "infirmary", level: null })).toBe("Infirmary");
   expect(kindLabel({ kind: "hospital", level: 3 })).toBe("Level 3");
+  expect(shortKind({ kind: "infirmary", level: null })).toBe("Inf");
+  expect(shortKind({ kind: "hospital", level: 3 })).toBe("L3");
 });

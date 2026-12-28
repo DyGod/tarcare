@@ -162,7 +162,7 @@ test("a place without a picture, or that nobody has checked, has a page without 
   const unchecked = places.find(({ position }) => position === "check")?.number ?? 0;
   for (const address of [NO_PICTURE, `/hospitals/${unchecked}/`, NO_POINT_OR_PHONE]) {
     await page.goto(address);
-    await expect(link(page, "Report a change")).toBeVisible();
+    await expect(link(page, "Suggest an update")).toBeVisible();
     await expect(page.locator("main img, .picture")).toHaveCount(0);
     await expectSound(page);
   }

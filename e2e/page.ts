@@ -51,13 +51,23 @@ export async function chooseHmo(page: Page, hmo = "Maxicare") {
   await page.locator("#which").getByRole("button", { name: hmo }).click();
 }
 
-// Someone who picked an HMO on an earlier visit and allows their location.
-export async function comeBack(page: Page, at = PASIG, hmo = "maxicare") {
+export const showHospitals = (page: Page) =>
+  page.getByRole("button", { name: "Show hospitals" }).click();
+
+// Someone who picked an HMO on an earlier visit and allows their location. Both answers are then there.
+export async function comeToStart(page: Page, at = PASIG, hmo = "maxicare") {
   await allowLocation(page, at);
   await page.addInitScript((id) => {
     localStorage.setItem("hmo", id);
   }, hmo);
   await page.goto("/");
+}
+
+// The same person, who goes on to the results.
+export async function comeBack(page: Page, at = PASIG, hmo = "maxicare") {
+  await comeToStart(page, at, hmo);
+  await expect(page.locator("#my-place.filled")).toBeVisible();
+  await showHospitals(page);
 }
 
 export const useMyLocation = (page: Page) =>
@@ -67,7 +77,7 @@ export const near = (page: Page, place: string) =>
   page.getByRole("heading", { name: `Near ${place}`, exact: true });
 
 export const startTitle = (page: Page) =>
-  page.getByRole("heading", { name: "Find the nearest hospital that lists your HMO" });
+  page.getByRole("heading", { name: "Locate your nearest ER Now!" });
 
 // The page for the nearest ER in each language, with the words that the tests look for.
 export const ER_PAGES = {

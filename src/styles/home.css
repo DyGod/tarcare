@@ -72,6 +72,18 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   min-height: 3.75rem;
 }
 
+/* The one to tap once both answers are there. */
+#go {
+  min-height: 5rem;
+  font-size: var(--text-title);
+}
+
+@container (width < 12rem) {
+  #go {
+    font-size: var(--text-action);
+  }
+}
+
 .cities {
   display: flex;
   flex-wrap: wrap;
@@ -86,7 +98,7 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   padding: 0 var(--inset-act);
   border: 2px solid var(--rule);
   border-radius: 0.75rem;
-  font-weight: 700;
+  font-weight: var(--weight-firm);
 }
 
 .about {
@@ -154,7 +166,7 @@ footer * {
 }
 
 .asked b {
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 .change {
@@ -162,7 +174,7 @@ footer * {
   align-items: center;
   gap: 0.375rem;
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: var(--weight-firm);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -193,7 +205,7 @@ footer * {
 }
 
 .saved strong {
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 /* The button stands beside the first of the two texts. */
@@ -287,7 +299,7 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
 
 .risk strong {
   display: block;
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
 .risk > .icon {
@@ -307,10 +319,17 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
   }
 }
 
-[data-checked]:not(:empty),
-[data-phone]:not(:empty),
-[data-page] {
-  margin-right: var(--gap-small);
+/* The link to the page of the hospital. */
+h3 > [href] {
+  display: inline-block;
+  margin-block: -0.25rem;
+  padding-block: 0.25rem;
+  text-decoration: underline 1px var(--soft);
+  text-underline-offset: 0.2em;
+}
+
+h3 > [href]:hover {
+  text-decoration-color: currentcolor;
 }
 
 .risk .act {
@@ -355,15 +374,13 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
 }
 
 .to-map {
-  display: flex;
-  flex: 0 1 21rem;
-  align-items: center;
-  gap: var(--gap);
+  flex: 1 1 14rem;
 }
 
 .to-map .act {
-  flex: none;
-  width: auto;
+  min-height: 5rem;
+  padding-block: var(--gap-big);
+  font-size: var(--text-brand);
 }
 
 .inside > .to-map {
@@ -391,6 +408,11 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
   border-top: 1px solid var(--rule);
 }
 
+h3,
+.risk [data-near] {
+  font-weight: var(--weight-key);
+}
+
 h3 {
   font-size: var(--text-action);
 }
@@ -413,18 +435,66 @@ h3 {
   gap: 0.25rem;
 }
 
+.meta > .where {
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  color: var(--plum);
+  font-weight: var(--weight-key);
+}
+
 .er-mark {
   color: var(--red);
-  font-weight: 800;
+  font-weight: var(--weight-firm);
 }
 
-.more {
-  display: inline-block;
+/* Most people need directions, and the number to call is above the button too. */
+.ways > [data-call] {
+  flex: 1 1 6rem;
 }
 
+.ways > [data-directions] {
+  flex: 2 1 9rem;
+}
+
+/* The number stands above Call, and the day on the right above Directions. */
 .meta small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--gap-small);
   flex-basis: 100%;
-  font-size: var(--text-small);
+  font-size: var(--text-fine);
+}
+
+.meta [data-phone]:empty {
+  display: none;
+}
+
+.meta [data-phone]:not(:empty) + .level {
+  padding-left: var(--gap-small);
+  border-left: 1px solid var(--soft);
+  line-height: 1.2;
+}
+
+/* A finger needs more than the icon. The room above and below stays clear of the name and the buttons. */
+.meta [data-report] {
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 2.75rem;
+  margin: -0.375rem 0 -0.375rem -1.25rem;
+  padding-block: 0.75rem;
+}
+
+.meta .level + [data-report] {
+  margin-left: auto;
+}
+
+.checked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 /* With room, the buttons stand beside the name, so that more hospitals fit. */
@@ -446,16 +516,17 @@ h3 {
 
   .ways {
     display: grid;
+    grid-template-columns: 1fr 1.8fr;
+  }
+
+  /* These words need more room than Call. */
+  .ways:has([data-no-phone]:not([hidden])) {
     grid-template-columns: 1fr 1fr;
   }
 }
 
 /* No room for a button beside the text. */
 @container (width < 16rem) {
-  .to-map {
-    flex-wrap: wrap;
-  }
-
   .saved {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gap-small);

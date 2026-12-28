@@ -106,3 +106,8 @@ export function isNearbyAnswer(value: unknown): value is NearbyAnswer {
 export function kindLabel({ kind, level }: Pick<Place, "kind" | "level">): string {
   return kind === "infirmary" ? "Infirmary" : `Level ${level ?? "not known"}`;
 }
+
+// The same for where there is little room. Kind.astro has the whole word for screen readers.
+export function shortKind({ kind, level }: Pick<Place, "kind" | "level">): string {
+  return kind === "infirmary" ? "Inf" : `L${level ?? "?"}`;
+}

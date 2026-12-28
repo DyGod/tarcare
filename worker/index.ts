@@ -90,7 +90,7 @@ app.post(
     // Room for a long link and what Turnstile sends.
     maxSize: 8192,
     onError: (c) =>
-      c.json({ problems: { form: "This report is too long." } } satisfies ReportAnswer, 413),
+      c.json({ problems: { form: "This update is too long." } } satisfies ReportAnswer, 413),
   }),
   onlyJson,
   async (c) => c.json(...(await takeReport(await c.req.json().catch(() => null), c.env))),

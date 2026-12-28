@@ -9,33 +9,38 @@ interface Props {
   place?: Pick<Place, "name" | "phone"> & { area: string; at: Point | null };
 }
 const { place } = Astro.props;
+// In a list, Call stands under the number. On the page of a hospital, Directions has a line of its own.
+const ways = place ? (["directions", "call"] as const) : (["call", "directions"] as const);
 ---
 
 <div class="ways">
   {
-    place && !place.at ? (
-      <a class="act solid long" href={mapSearchFor(place)} target="_blank" rel="noopener">
-        <Icon name="search" size={24} />Search Google Maps
-      </a>
-    ) : (
-      <a
-        class:list={["act solid", { long: place }]}
-        data-directions
-        href={place?.at ? directionsTo(place.at) : "https://www.google.com/maps/dir/"}
-        target="_blank"
-        rel="noopener"
-      >
-        <Icon name="route" size={24} />Directions
-      </a>
+    ways.map((way) =>
+      way === "call" ? (
+        <Fragment>
+          {(!place || place.phone) && (
+            <a class="act" data-call href={`tel:${place?.phone?.dial ?? ""}`}>
+              <Icon name="phone" size={24} />Call
+            </a>
+          )}
+          {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
+        </Fragment>
+      ) : place && !place.at ? (
+        <a class="act solid long" href={mapSearchFor(place)} target="_blank" rel="noopener">
+          <Icon name="search" size={24} />Search Google Maps
+        </a>
+      ) : (
+        <a
+          class:list={["act solid", { long: place }]}
+          data-directions
+          href={place?.at ? directionsTo(place.at) : "https://www.google.com/maps/dir/"}
+          target="_blank"
+          rel="noopener"
+        >
+          <Icon name="route" size={24} />Directions
+        </a>
+      ),
     )
   }
-  {
-    (!place || place.phone) && (
-      <a class="act" data-call href={`tel:${place?.phone?.dial ?? ""}`}>
-        <Icon name="phone" size={24} />Call
-      </a>
-    )
-  }
-  {!place?.phone && <p class="small" data-no-phone hidden={!place}>We have no phone number</p>}
   <slot />
 </div>

@@ -41,7 +41,7 @@ main {
   display: inline-block;
   padding: var(--gap-small);
   font-size: var(--text-brand);
-  font-weight: 800;
+  font-weight: var(--weight-firm);
   text-decoration: none;
 }
 
@@ -73,6 +73,21 @@ footer {
   background: var(--land);
 }
 
+/* All on one line, also under a narrow column. */
+@media (width >= 72rem) {
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 var(--gap-big);
+    justify-self: center;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--gap-big));
+    font-size: var(--text-fine);
+  }
+}
+
 h2 {
   font-size: var(--text-title);
   letter-spacing: -0.02em;
@@ -97,6 +112,15 @@ h2 {
 #cleared:empty,
 [data-shared]:empty {
   position: absolute;
+}
+
+/* So that how far and where stay one thing to read. */
+.where > [data-town]:not(:empty)::before {
+  content: "· " / "";
+}
+
+.level {
+  color: var(--soft);
 }
 
 .card .small,

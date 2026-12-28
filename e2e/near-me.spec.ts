@@ -9,6 +9,7 @@ import {
   neverLocate,
   PASIG,
   PASIG_ER,
+  showHospitals,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -30,7 +31,7 @@ test("shows the nearest places, with directions and a number to call", async ({ 
   await expect(near(page, "you")).toBeFocused();
   const rows = page.locator("#places > li");
   expect(await rows.count()).toBeGreaterThan(5);
-  await expect(rows.first().getByText(/^Checked \d+ [A-Z][a-z]+/)).toBeVisible();
+  await expect(rows.first().getByTitle(/^Checked \d+ [A-Z][a-z]+/)).toBeVisible();
   const metres = await page.locator("[data-km]").evaluateAll((all) =>
     all.map(({ textContent }) => {
       const [amount, unit] = textContent.split(/\s/);
@@ -91,6 +92,7 @@ test("fits a small screen with text at twice the size", async ({ page }) => {
   await expectNothingCutOff(page);
   await page.getByRole("button", { name: "Intellicare" }).click();
   await useMyLocation(page);
+  await showHospitals(page);
   await expect(near(page, "you")).toBeVisible();
   await expectSound(page);
   await expectNothingCutOff(page);

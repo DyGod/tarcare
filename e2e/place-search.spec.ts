@@ -5,6 +5,7 @@ import {
   expectSound,
   near,
   neverLocate,
+  showHospitals,
   startTitle,
   useMyLocation,
   watchAddresses,
@@ -88,6 +89,7 @@ test("back, refresh and another place land where a person expects", async ({ pag
   await place.click();
   await box(page).fill("quiapo");
   await spots(page).first().click();
+  await showHospitals(page);
   await expect(near(page, "Quiapo")).toBeVisible();
   await page.goBack();
   await expect(startTitle(page)).toBeFocused();

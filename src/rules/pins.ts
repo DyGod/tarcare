@@ -1,5 +1,5 @@
 import { distanceKm } from "./distance.ts";
-import type { FoundNearby, NearbyPlace } from "./nearby.ts";
+import { shortKind, type FoundNearby, type NearbyPlace } from "./nearby.ts";
 
 export interface Pin {
   place: NearbyPlace;
@@ -30,7 +30,7 @@ export function pinsFor(
 }
 
 export const pinText = ({ place, number, isEr }: Pin) =>
-  [number, isEr ? "ER" : place.kind === "infirmary" ? "Infirmary" : null]
+  [number, isEr ? "ER" : place.kind === "infirmary" ? shortKind(place) : null]
     .filter((part) => part !== null)
     .join(" ");
 

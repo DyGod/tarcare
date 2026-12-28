@@ -12,6 +12,7 @@ import {
   PASIG,
   PASIG_ER,
   refuseLocation,
+  showHospitals,
   startTitle,
   watchAddresses,
   watchRequests,
@@ -152,7 +153,7 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: s
     (page) => expect(page.locator("#report-place")).toContainText("University of the East"),
     "/report/",
   ],
-  ["/report/", (page) => h1(page, "Report a change")],
+  ["/report/", (page) => h1(page, "Suggest an update")],
   ["/terms/", (page) => h1(page, "Terms")],
   ["/hospitals/", (page) => h1(page, /hospitals/i)],
   ["/hospitals/652/", (page) => h1(page, /^University of the East/)],
@@ -372,6 +373,7 @@ test("an HMO and a place that we do not know are both said at once", async ({ pa
   await page.getByRole("button", { name: "My place" }).click();
   await input(page).fill("cubao");
   await page.locator("#spots button").first().click();
+  await showHospitals(page);
   await asked(page, "Etiqa near Cubao");
   await page.goBack();
   await expect(linked(page)).toBeHidden();

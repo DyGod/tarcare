@@ -14,13 +14,13 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
 ---
 
 <Layout
-  title="Report a change: TarCare"
+  title="Suggest an update: TarCare"
   description="Tell TarCare that a hospital accepts your HMO, or no longer does. We do not ask for your name."
 >
   <header><a class="brand" href="/">TarCare</a></header>
   <main>
     <div class="card">
-      <h1>Report a change</h1>
+      <h1>Suggest an update</h1>
       <div id="ask">
         <p>Did you hear that a hospital accepts an HMO, or no longer does? Tell us.</p>
         <noscript>
@@ -102,23 +102,23 @@ const siteKey = process.env.TURNSTILE_SITE_KEY;
           </div>
           {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} />}
           <p class="small">
-            Reports go into TarCare's own data. We do not ask for your name. A person checks each report
+            Updates go into TarCare's own data. We do not ask for your name. A person checks each one
             before anything changes on the site.
           </p>
-          <button type="submit" class="act solid" id="report-send">Send report</button>
+          <button type="submit" class="act solid" id="report-send">Send update</button>
           <p class="problem" id="form-problem" role="status"></p>
         </form>
         </Unstarted>
       </div>
       <section id="sent" aria-labelledby="sent-title" hidden>
-        <h2 id="sent-title" tabindex="-1">Thank you. We have your report.</h2>
+        <h2 id="sent-title" tabindex="-1">Thank you. We have your update.</h2>
         <p><b data-about></b></p>
         <p>
           A person checks it before anything changes on the site. Until then, the list stays as it is. We
           cannot write back, because we do not ask who you are.
         </p>
         <a class="act solid" href="/"><Icon name="hospital" size={30} />Find a hospital</a>
-        <button type="button" class="act" id="report-more">Report another HMO</button>
+        <button type="button" class="act" id="report-more">Update another HMO</button>
       </section>
     </div>
   </main>

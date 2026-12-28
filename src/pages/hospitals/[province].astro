@@ -1,10 +1,10 @@
 ---
 import Crumbs from "../../components/Crumbs.astro";
+import Kind from "../../components/Kind.astro";
 import Layout from "../../components/Layout.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { towns as townPages } from "../../data/towns.ts";
 import { aboutProvince, pageOf } from "../../rules/hospital.ts";
-import { kindLabel } from "../../rules/nearby.ts";
 import { AROUND, pageOfProvince } from "../../rules/province.ts";
 import { pageOfTown } from "../../rules/town.ts";
 import { slugOf } from "../../rules/words.ts";
@@ -97,7 +97,7 @@ const MANY_TOWNS = 6;
                   <li>
                     <a class="tap" href={pageOf(place.id)}>{place.name}</a>
                     <p class="small">
-                      {kindLabel(place)}
+                      <Kind {place} />
                       {place.phone && <span>{place.phone.show}</span>}
                     </p>
                   </li>
