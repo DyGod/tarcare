@@ -5,16 +5,18 @@ export interface Hmo {
   main?: true;
 }
 
-// The HMOs a person can pick. A network that only passes claims on, such as MediLink, is left out,
-// because a member's card names the HMO itself.
+// The HMOs a person can pick, in the order that every page shows them. The owner chose that of the main
+// ones on 29 December 2026, by how well people can find us for each on Google. The others go from A to Z.
+// A network that only passes claims on, such as MediLink, is left out, because a member's card names the
+// HMO itself.
 export const HMOS: Hmo[] = [
+  { id: "icare", name: "iCare", main: true },
   { id: "maxicare", name: "Maxicare", main: true },
   { id: "intellicare", name: "Intellicare", main: true },
   { id: "medicard", name: "MediCard", main: true },
-  { id: "philcare", name: "PhilCare", main: true },
-  { id: "icare", name: "iCare", main: true },
-  { id: "valucare", name: "ValuCare", main: true },
   { id: "cocolife", name: "Cocolife", main: true },
+  { id: "valucare", name: "ValuCare", main: true },
+  { id: "philcare", name: "PhilCare", main: true },
   { id: "etiqa", name: "Etiqa", main: true },
   { id: "coop-health", name: "1CoopHealth" },
   { id: "amaphil", name: "AMAPHIL" },
