@@ -14,21 +14,31 @@ import {
 
 test.beforeEach(useOwnNetwork);
 
-// These depend on data/places.json.
+// These depend on data/places.json and data/place-edits.json.
 const HOSPITAL = "/hospitals/659/";
 const FAR = "7.5\u00a0km away in a straight line";
 const NO_PHONE = "/hospitals/41/";
-const NO_POINT_OR_PHONE = "/hospitals/362/";
+const NO_POINT = "/hospitals/2/";
 const INFIRMARY = "/hospitals/337/";
 // Its position is checked, but tools/pictures/made-up.ts leaves its picture out.
 const NO_PICTURE = "/hospitals/1/";
 
-const places = JSON.parse(readFileSync("data/places.json", "utf8")) as {
+const readData = (name: string): unknown => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
+interface Listed {
   number: number;
   name: string;
   phone: string | null;
   position: string;
-}[];
+}
+const pins = new Map(
+  (readData("place-edits") as { number: number; pin?: { position: string } }[]).map(
+    ({ number, pin }) => [number, pin],
+  ),
+);
+const places = (readData("places") as Listed[]).map((place) => ({
+  ...place,
+  position: pins.get(place.number)?.position ?? place.position,
+}));
 const longest = (of: typeof places) =>
   of.reduce((a, b) => (b.name.length > a.name.length ? b : a)).number;
 
@@ -80,13 +90,13 @@ test("directions and Call are in view without scrolling, also under the longest 
   await expect(page.getByText("Nobody has checked its place on the map yet.")).toBeVisible();
 });
 
-test("a place without a phone number, or without a position too, still helps", async ({ page }) => {
+test("a place without a phone number, or without a position, still helps", async ({ page }) => {
   await page.goto(NO_PHONE);
   await expect(link(page, "Directions")).toBeVisible();
   await expect(link(page, "Call")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "We have no phone number" })).toBeDisabled();
   await expect(share(page)).toBeVisible();
-  await page.goto(NO_POINT_OR_PHONE);
+  await page.goto(NO_POINT);
   await expect(link(page, "Search Google Maps")).toBeVisible();
   await expect(link(page, "Directions")).toHaveCount(0);
   await expect(away(page)).toHaveCount(0);
@@ -160,7 +170,7 @@ test("a place without a picture, or that nobody has checked, has a page without 
   page,
 }) => {
   const unchecked = places.find(({ position }) => position === "check")?.number ?? 0;
-  for (const address of [NO_PICTURE, `/hospitals/${unchecked}/`, NO_POINT_OR_PHONE]) {
+  for (const address of [NO_PICTURE, `/hospitals/${unchecked}/`, NO_POINT]) {
     await page.goto(address);
     await expect(link(page, "Suggest an update")).toBeVisible();
     await expect(page.locator("main img, .picture")).toHaveCount(0);

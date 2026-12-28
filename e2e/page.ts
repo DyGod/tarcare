@@ -4,7 +4,7 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 export const PASIG = { latitude: 14.5605, longitude: 121.0765 };
 // The closest hospital to it. A corrected position in data/place-edits.json can change this.
-export const PASIG_ER = "Rizal Medical Center";
+export const PASIG_ER = "Prime Hospital and Medical Center - Pasig";
 
 export async function allowLocation(
   page: Page,

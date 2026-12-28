@@ -74,7 +74,9 @@ test("without a signal, opening and refreshing show the last results, when and f
   await expect(title(page, OLD_HERE)).toHaveAccessibleDescription(/^No connection\..+nearest ER/);
   await expect(page.getByText("Distances are from where you were then.")).toBeVisible();
   const er = page.locator("#risk");
-  await expect(er).toContainText(/Rizal Medical Center, about \d\skm from where you were\./);
+  await expect(er).toContainText(
+    /Prime Hospital and Medical Center - Pasig, about \d\skm from where you were\./,
+  );
   await expect(er.getByRole("link", { name: `Call ${PASIG_ER}` })).toHaveAttribute("href", /^tel:/);
   expect(
     await page

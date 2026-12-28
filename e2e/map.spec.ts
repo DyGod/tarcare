@@ -116,7 +116,7 @@ test("nothing of the map loads before the tap, and then all pins match the list"
   for (const [i, name] of names.entries())
     expect(labels[i]).toMatch(new RegExp(`^${i + 1}( Inf)?\\. ${RegExp.escape(name)}, \\d`));
   expect(labels.slice(names.length)).toEqual([
-    expect.stringMatching(`^ER\\. ${PASIG_ER}, 1\\.\\d\\skm, Level 3$`),
+    expect.stringMatching(`^ER\\. ${PASIG_ER}, 1\\.\\d\\skm, Level 2$`),
   ]);
   await expect(pins(page).filter({ hasText: /^ER$/ })).toBeInViewport();
   await expect(map(page).getByText("You", { exact: true })).toBeInViewport();

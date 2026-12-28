@@ -223,7 +223,7 @@ html:has(.with-map) {
 
 /* A small phone has no room for all of it. This comes back with the card closed. */
 @media (width < 48rem) and (height < 44rem) {
-  .with-map:has(#chosen:not([hidden])) .asked {
+  .with-map:has(#chosen:not([hidden])) :is(.asked, .risk > .icon) {
     display: none;
   }
 
@@ -368,11 +368,11 @@ html:has(.with-map) {
     flex-basis: auto;
   }
 
-  #places small > :not(.level) {
+  #places small > :not(.rank) {
     display: none;
   }
 
-  #places small > .level {
+  #places small > .rank {
     padding: 0;
     border: 0;
   }
@@ -514,6 +514,16 @@ html:has(.with-map) {
 @container (width < 16rem) {
   .with-map :is(.asked, .risk > .icon) {
     display: none;
+  }
+
+  /* The name of the nearest ER can be long, and must not push the button off. */
+  .with-map .risk {
+    font-size: var(--text-fine);
+  }
+
+  .with-map .small-ways .act {
+    width: 44px;
+    min-height: 44px;
   }
 
   .with-map:has(#chosen:not([hidden])) .map-free {
