@@ -527,6 +527,12 @@ h3 {
   }
 }
 
+/* Two columns need a wide window that also holds both in the text size of the page. An open map lies over
+   the whole window, which it could not do inside a container. */
+.page:not(:has(.with-map)) {
+  container: page / inline-size;
+}
+
 @media (width >= 48rem), (width >= 36rem) and (height <= 30rem) {
   main:has(#start:not([hidden])) {
     display: grid;
@@ -553,6 +559,24 @@ h3 {
     align-self: start;
     width: auto;
     margin: var(--gap-big) 0 0;
+  }
+}
+
+@media (width >= 48rem) {
+  @container page (width < 44rem) {
+    main:has(#start:not([hidden])) {
+      display: flex;
+    }
+
+    .intro,
+    .intro:has(~ .about),
+    main > #start > .about {
+      align-self: auto;
+    }
+
+    .intro {
+      margin-bottom: var(--gap-big);
+    }
   }
 }
 
@@ -591,31 +615,33 @@ h3 {
 }
 
 @media (width >= 64rem) {
-  main:not(.with-map, :has(#start:not([hidden]))) {
-    display: grid;
-    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 42rem);
-    column-gap: var(--gap-big);
-    align-items: start;
-  }
+  @container page (width >= 60rem) {
+    main:not(.with-map, :has(#start:not([hidden]))) {
+      display: grid;
+      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 42rem);
+      column-gap: var(--gap-big);
+      align-items: start;
+    }
 
-  main:not(.with-map) > .side {
-    position: sticky;
-    container-type: inline-size;
-    top: var(--gap);
-    display: block;
-    grid-area: 1 / 1 / -1 / 2;
-  }
+    main:not(.with-map) > .side {
+      position: sticky;
+      container-type: inline-size;
+      top: var(--gap);
+      display: block;
+      grid-area: 1 / 1 / -1 / 2;
+    }
 
-  main:not(.with-map) .stay {
-    position: static;
-    margin: 0 0 var(--gap-small);
-    padding: 0;
-    background: none;
-  }
+    main:not(.with-map) .stay {
+      position: static;
+      margin: 0 0 var(--gap-small);
+      padding: 0;
+      background: none;
+    }
 
-  main > .card,
-  main > .list {
-    grid-column: 2;
+    main > .card,
+    main > .list {
+      grid-column: 2;
+    }
   }
 }
 
@@ -651,17 +677,19 @@ main.no-match:not(.with-map) > .perch {
 
 /* A list that starts at the top has room above it, beside the name of the site. */
 @media (width >= 64rem) and (height >= 40rem) {
-  main.no-match:not(.with-map) {
-    position: relative;
-  }
+  @container page (width >= 60rem) {
+    main.no-match:not(.with-map) {
+      position: relative;
+    }
 
-  main.no-match:not(.with-map) > .perch {
-    position: absolute;
-    top: calc(2px - 3.5rem);
-    right: var(--gap-big);
-    display: block;
-    width: 5.5rem;
-    margin: 0;
+    main.no-match:not(.with-map) > .perch {
+      position: absolute;
+      top: calc(2px - 3.5rem);
+      right: var(--gap-big);
+      display: block;
+      width: 5.5rem;
+      margin: 0;
+    }
   }
 }
 
