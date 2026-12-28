@@ -196,7 +196,7 @@ test("a hospital's page has one small script, and that of a province or a town h
 
 test("a page names the HMOs its place lists, with card and day, and no other", () => {
   expect(listingsOf.size).toBeGreaterThan(30);
-  for (const { id } of hospitals) {
+  for (const { id, listings } of hospitals) {
     const { html, text } = open(pageOf(id));
     const its = listingsOf.get(id) ?? [];
     expect(text).toContain(`Accredited HMO List ${its.length ? `${its.length} A` : "We"} `);
@@ -220,7 +220,8 @@ test("a page names the HMOs its place lists, with card and day, and no other", (
     expect(all(sources, /<a [^>]*href="([^"]*)"/g).sort()).toEqual(
       [...new Set(its.flatMap(({ page }) => page ?? []))].sort(),
     );
-    const { said, links } = sourcesOf(its);
+    // In the order of the page. The file of listings has another one.
+    const { said, links } = sourcesOf(listings);
     for (const words of [said, ...links.map(({ words }) => words)])
       expect(plain(sources)).toContain(words);
     for (const link of html.match(/<a [^>]*rel="nofollow[^>]*>/g) ?? [])
