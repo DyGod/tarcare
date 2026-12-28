@@ -242,7 +242,8 @@ for (const gap of [150, 300])
     await go.click({ trial: true });
     const under = await go.boundingBox();
     if (!under) throw new Error("The button has no size.");
-    const [x, y] = [under.x + under.width - 10, under.y + under.height / 2];
+    // On a phone the sheet covers all of it but the edge.
+    const [x, y] = [under.x + under.width - 4, under.y + under.height / 2];
     await page.getByRole("button", { name: "My place My location" }).click();
     await expect(page.locator(".settling")).toHaveCount(0);
     await page.mouse.click(x, y);

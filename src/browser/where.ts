@@ -7,6 +7,8 @@ const PAUSE_MS = 250;
 const TOO_LITTLE_MS = 1_000;
 // Keeps the focus line around the text box in view.
 const ROOM_PX = 8;
+// Someone who zooms in sees a part of the page too, but moves over the sheet, which must then stay put.
+const ZOOMED = 1.05;
 
 const sheet = find("#where", HTMLDialogElement);
 const note = find("#where-note", HTMLElement);
@@ -177,11 +179,18 @@ export function preparePlaces(on: Use) {
     use.last?.show(fault, asked);
   });
 
-  // The phone's keyboard covers part of the screen, and the sheet stays above it.
+  // The keyboard of a phone covers the lower part of the page, and may push it up too. The sheet stands
+  // at the bottom of what is left.
   const measure = () => {
-    const seen = visualViewport?.height ?? innerHeight;
-    sheet.style.setProperty("--seen", `${Math.round(seen)}px`);
+    if (!visualViewport || visualViewport.scale > ZOOMED) return;
+    const { height, offsetTop } = visualViewport;
+    sheet.style.setProperty("--seen", `${Math.round(height)}px`);
+    sheet.style.setProperty("--seen-top", `${Math.round(offsetTop)}px`);
   };
-  visualViewport?.addEventListener("resize", measure);
+  visualViewport?.addEventListener("resize", () => {
+    measure();
+    if (document.activeElement === input) field.scrollIntoView({ block: "nearest" });
+  });
+  visualViewport?.addEventListener("scroll", measure);
   measure();
 }

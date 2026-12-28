@@ -71,16 +71,19 @@
 
   container: sheet / inline-size;
 
+  /* It stands in the part of the screen that is seen. where.ts says which, above the phone's keyboard. */
+  top: var(--seen-top, 0);
+  bottom: max(0px, 100% - var(--seen-top, 0px) - var(--seen, 100%));
   width: min(28.5rem, 100% - 2 * var(--gap));
-  max-height: calc(var(--seen, 100dvh) - var(--above) - var(--gap));
+  max-height: calc(var(--seen, 100%) - var(--above) - var(--gap));
   margin: auto auto var(--gap);
   border: 0;
   color: inherit;
 }
 
-/* This one hangs from the top, so the text box stays put while the list under it grows. */
-#where {
-  margin: var(--above) auto auto;
+/* All the height there is, so that the text box stays put while the list under it comes and goes. */
+.sheet.typing {
+  height: 100%;
 }
 
 @media (width >= 48rem) and (height >= 40rem) {
@@ -88,6 +91,10 @@
     --above: 12vh;
 
     margin: auto;
+  }
+
+  .sheet.typing {
+    height: 40rem;
   }
 }
 
@@ -139,6 +146,8 @@
   padding: 0 var(--gap);
   border: 2px solid var(--plum);
   border-radius: var(--round-small);
+  /* Keeps the line around it in view. */
+  scroll-margin: var(--gap-small);
   cursor: text;
 }
 
@@ -175,7 +184,8 @@
     padding: 0 var(--inset-act);
   }
 
-  .field .icon {
+  .field .icon,
+  #spots .icon {
     display: none;
   }
 
