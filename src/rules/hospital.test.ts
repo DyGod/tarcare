@@ -8,6 +8,7 @@ import {
   newestDay,
   pageOf,
   shortLinkOf,
+  SHORT_SOURCES,
   sourceOf,
   titleOf,
 } from "./hospital.ts";
@@ -82,6 +83,7 @@ test("says where each kind of listing came from", () => {
     "a call to the hospital",
     "a visitor's update",
   ]);
+  expect(Object.values(SHORT_SOURCES)).toEqual(["from the HMO", "by phone", "from a visitor"]);
 });
 
 test("the title and description say only what the page has", () => {

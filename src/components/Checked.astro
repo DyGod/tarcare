@@ -1,0 +1,14 @@
+---
+import { formatDay } from "../rules/listings.ts";
+import Icon from "./Icon.astro";
+
+// Without a day, the page's script fills it.
+interface Props {
+  day?: string;
+}
+const { day } = Astro.props;
+// The page stays as it is for months, so its days always have the year.
+const shown = day && formatDay(day, null);
+---
+
+<span class="checked" data-checked title={shown && `Checked ${shown}`}><Icon name="check" size={18} /><span class="unseen">Checked </span>{day ? <time datetime={day}>{shown}</time> : <span data-day></span>}</span>

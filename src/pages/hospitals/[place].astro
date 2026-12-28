@@ -1,14 +1,17 @@
 ---
+import Checked from "../../components/Checked.astro";
 import Crumbs from "../../components/Crumbs.astro";
 import Data from "../../components/Data.astro";
+import HmoCards from "../../components/HmoCards.astro";
 import Icon from "../../components/Icon.astro";
+import Kind from "../../components/Kind.astro";
 import Layout from "../../components/Layout.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { LOOK, pictureOf } from "../../data/pictures.ts";
 import { towns } from "../../data/towns.ts";
 import { hashOf } from "../../rules/address.ts";
-import { hmoOf } from "../../rules/hmos.ts";
+import { cardOf, hmoOf } from "../../rules/hmos.ts";
 import {
   dataOf,
   descriptionOf,
@@ -16,11 +19,11 @@ import {
   kindOf,
   labelsOf,
   mapSearchFor,
+  SHORT_SOURCES,
   shortLinkOf,
   sourceOf,
   titleOf,
 } from "../../rules/hospital.ts";
-import { formatDay } from "../../rules/listings.ts";
 import { pageOfProvince } from "../../rules/province.ts";
 import { pageOfTown } from "../../rules/town.ts";
 import "../../styles/hospitals.css";
@@ -60,9 +63,14 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
     <Data data={dataOf(hospital, Astro.site ?? Astro.url, picture !== null)} />
     <div class="card">
       <h1>{name}</h1>
-      <p class="kind"><Icon name="level" size={22} />{kindOf(hospital)}</p>
-      <p>{[street, area].filter(Boolean).join(", ")}</p>
-      {phone && <p>Phone {phone.show}</p>}
+      <p class="meta">
+        <span class="where">{area}</span>
+        {street && <span>{street}</span>}
+        <small>
+          {phone && <span data-phone>{phone.show}</span>}
+          <span class="rank" title={kindOf(hospital)}><Icon name="level" size={16} /><Kind place={hospital} /></span>
+        </small>
+      </p>
       <Ways place={hospital}>
         <button type="button" class="act needs-script" data-share={shortLinkOf(id)}>
           <Icon name="share" size={24} />Share
@@ -128,37 +136,38 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
             <a class="tap" href={provincePage}>See other hospitals in {province}</a>
           )
         }
-        <a class="tap" href={`/report/${hashOf({ at: id })}`}>Suggest an update</a>
+        <a class="tap" href={`/report/${hashOf({ at: id })}`}><Icon name="tell" size={20} />Suggest an update</a>
       </p>
     </div>
     <section class="card">
       {
         listings.length ? (
           <Fragment>
-            <h2>HMOs it lists</h2>
+            <h2>Accredited HMO List</h2>
             <ul class="hmos">
-              {listings.map((listing) => (
-                <li>
-                  <h3>{hmoOf(listing.hmo)?.name}</h3>
-                  <p class="small">
-                    <span>
-                      From{" "}
-                      {listing.page ? (
-                        <a href={listing.page} target="_blank" rel="nofollow noopener">
-                          {sourceOf(listing)}
+              {listings.map((listing) => {
+                const hmo = hmoOf(listing.hmo);
+                const from = `From ${sourceOf(listing)}`;
+                return (
+                  <li>
+                    <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>
+                    <h3>{hmo?.name}</h3>
+                    <span class="right">
+                      <Checked day={listing.checked} />
+                      {listing.source === "website" ? (
+                        <a class="tap" href={listing.page} target="_blank" rel="nofollow noopener" title={from}>
+                          <Icon name="link" size={20} /><span class="unseen">{from}</span>
                         </a>
                       ) : (
-                        sourceOf(listing)
+                        <span class="source" title={from}>
+                          <span aria-hidden="true">{SHORT_SOURCES[listing.source]}</span>
+                          <span class="unseen">{from}</span>
+                        </span>
                       )}
-                      .
-                    </span>{" "}
-                    <span>
-                      Checked{" "}
-                      <time datetime={listing.checked}>{formatDay(listing.checked, null)}</time>
                     </span>
-                  </p>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
             <p>If your HMO is not here, we do not know if it is accepted. {ask}</p>
           </Fragment>
@@ -181,6 +190,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       }
     </section>
   </main>
+  {listings.length > 0 && <HmoCards />}
   <script>
     import "../../browser/hospital.ts";
   </script>

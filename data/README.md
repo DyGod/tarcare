@@ -46,6 +46,6 @@
 `sample-listings.json` is **made up**. It says which place lists which HMO, so that the site can run and be tested without the real data, which is private.
 
 - The pairs were drawn at random among places around Pasig, Metro Manila, Cebu City, Davao City and Baguio. The real data was not looked at. A pair can still be true by chance.
-- Every source is `https://example.com/made-up`. No place around Baguio lists ValuCare, so that the page for "none near" can be tested.
+- Every source is `https://example.com/made-up`, but place 659 has one listing of each other kind. No place around Baguio lists ValuCare, so that the page for "none near" can be tested.
 - `place` is the `number` in `places.json`, and `hmo` is an id in [`src/rules/hmos.ts`](../src/rules/hmos.ts). [`src/rules/listings.ts`](../src/rules/listings.ts) says what else a listing has. The real file has the same shape.
 - `pnpm db:local` and `pnpm build` use this file. `pnpm db:dev` and `pnpm build:real` use a real one from `admin/`, and stop when it is not there. [`src/data/site.ts`](../src/data/site.ts) says which. A build with this file cannot be deployed.

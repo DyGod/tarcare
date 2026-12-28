@@ -1,4 +1,5 @@
 ---
+import Checked from "./Checked.astro";
 import HmoCards from "./HmoCards.astro";
 import Icon from "./Icon.astro";
 import Kind from "./Kind.astro";
@@ -252,7 +253,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
               <span data-phone></span>
               <span class="rank"><Icon name="level" size={16} /><Kind /></span>
               <span class="right">
-                <span class="checked" data-checked><Icon name="check" size={18} /><span class="unseen">Checked </span><span data-day></span></span>
+                <Checked />
                 <a class="tap" data-report href="/report/#from-card" title="Suggest an update"><Icon name="tell" size={20} /></a>
               </span>
             </small>

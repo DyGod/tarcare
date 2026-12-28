@@ -67,6 +67,13 @@ export function sourceOf(listing: Pick<Listing, "hmo" | "source">): string {
   }
 }
 
+// The same in one or two words, for a listing without a page to open. Follows the day we checked.
+export const SHORT_SOURCES = {
+  hmo: "from the HMO",
+  call: "by phone",
+  report: "from a visitor",
+} satisfies Record<Exclude<Listing["source"], "website">, string>;
+
 export const kindOf = (place: Pick<Place, "kind" | "level">) =>
   kindLabel(place) + (place.kind === "hospital" ? " hospital" : "");
 

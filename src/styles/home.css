@@ -105,11 +105,6 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   margin-top: var(--gap);
 }
 
-.hmo-card {
-  width: min(2.5rem, 12vw);
-  height: 2.375rem;
-}
-
 /* What was asked, the nearest ER and other notices. */
 .side {
   /* Its parts are parts of the page, so that the first can stay while all the rest goes by. */
@@ -307,10 +302,6 @@ main:is(:not(.with-map), .map-failed) .risk.first .small-ways,
   border-radius: 0.5rem;
 }
 
-[data-phone] {
-  white-space: nowrap;
-}
-
 /* A small screen has no room for the number of the nearest ER, and is most often a phone, which can
    call it. */
 @media (width < 48rem) {
@@ -416,30 +407,6 @@ h3 {
   font-size: var(--text-action);
 }
 
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--gap);
-  margin-top: 0.25rem;
-  color: var(--soft);
-  text-wrap: wrap;
-  /* With large text, the longest name of a town does not fit beside the number of its row. */
-  overflow-wrap: anywhere;
-}
-
-.meta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.meta > .where {
-  display: block;
-  color: var(--plum);
-  font-weight: var(--weight-key);
-}
-
 .er-mark {
   color: var(--red);
   font-weight: var(--weight-firm);
@@ -452,55 +419,6 @@ h3 {
 
 .ways > [data-directions] {
   flex: 2 1 9rem;
-}
-
-/* The number stands above Call, and the day on the right above Directions. */
-.meta small {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--gap-small);
-  flex-basis: 100%;
-  font-size: var(--text-fine);
-}
-
-.meta [data-phone]:empty {
-  display: none;
-}
-
-.rank {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.meta [data-phone]:not(:empty) + .rank {
-  padding-left: var(--gap-small);
-  border-left: 1px solid var(--soft);
-  line-height: 1.2;
-}
-
-.meta .right {
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-}
-
-/* A finger needs more than the icon. The room above and below stays clear of the name and the buttons.
-   Neither grows with the text, so that large text keeps the icon beside the day. */
-.meta [data-report] {
-  display: inline-flex;
-  justify-content: flex-end;
-  width: 44px;
-  margin: -6px 0 -6px -12px;
-  padding-block: 12px;
-}
-
-.checked {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  white-space: nowrap;
 }
 
 /* With room, the buttons stand beside the name, so that more hospitals fit. */

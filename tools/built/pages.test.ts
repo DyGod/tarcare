@@ -6,12 +6,13 @@ import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { LOOK, pictureFor } from "../../src/data/pictures.ts";
 import { townsIn } from "../../src/data/towns.ts";
 import { ER_VERSIONS } from "../../src/rules/address.ts";
-import { HMOS, hmoOf } from "../../src/rules/hmos.ts";
+import { cardOf, HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import {
   countPlaces,
   directionsTo,
   kindOf,
   pageOf,
+  SHORT_SOURCES,
   shortLinkOf,
   sourceOf,
 } from "../../src/rules/hospital.ts";
@@ -131,7 +132,7 @@ test("every place has a page that says all we know about it, without a script", 
     const way = place.at && directionsTo(place.at);
     const words = [
       place.name,
-      kindOf(place),
+      kindLabel(place),
       place.area,
       place.phone?.show ?? "We have no phone number",
       "A plan can still exclude a hospital.",
@@ -145,6 +146,7 @@ test("every place has a page that says all we know about it, without a script", 
           : "We do not know yet which HMOs it takes."
       } ${place.phone ? "Call and ask." : "Ask your HMO, or at the hospital."}`,
     ];
+    expect(plain(html)).toContain(`title="${kindOf(place)}"`);
     if (!place.phone) expect(text, pageOf(place.id)).not.toMatch(/\bcall\b/i);
     for (const word of words) expect(text, pageOf(place.id)).toContain(word);
     expect(links.filter((link) => link === "/er/")).toHaveLength(2);
@@ -167,18 +169,27 @@ test("a hospital's page has one small script, and that of a province or a town h
   expect(files.reduce((sum, file) => sum + read(file).length, 0)).toBeLessThan(2_500);
 });
 
-test("a page names the HMOs its place lists, with source and day, and no other", () => {
+test("a page names the HMOs its place lists, with card, source and day, and no other", () => {
   expect(listingsOf.size).toBeGreaterThan(30);
   for (const { id } of hospitals) {
-    const { html, text, links } = open(pageOf(id));
+    const { html, text } = open(pageOf(id));
     const its = listingsOf.get(id) ?? [];
+    const rows = plain(/<ul class="hmos">([^]*?)<\/ul>/.exec(html)?.[1] ?? "").split("<li>");
     expect(all(html, /<h3[^>]*>([^<]*)<\/h3>/g).sort()).toEqual(
       its.map(({ hmo }) => hmoOf(hmo)?.name).sort(),
     );
     for (const listing of its) {
-      const from = `${hmoOf(listing.hmo)?.name ?? ""} From ${sourceOf(listing)} . Checked ${formatDay(listing.checked, null)}`;
-      expect(text.replaceAll(" .", ".")).toContain(from.replaceAll(" .", "."));
-      if (listing.page) expect(links).toContain(listing.page);
+      const hmo = hmoOf(listing.hmo);
+      const day = formatDay(listing.checked, null);
+      const from = `From ${sourceOf(listing)}`;
+      const short = listing.source === "website" ? "" : `${SHORT_SOURCES[listing.source]} `;
+      expect(text).toContain(`${hmo?.name ?? ""} Checked ${day} ${short}${from}`);
+      const row = rows.find((one) => one.includes(`<h3>${hmo?.name ?? ""}</h3>`)) ?? "";
+      expect(row).toContain(`<use href="${cardOf(hmo)}">`);
+      expect(row).toContain(`title="Checked ${day}"`);
+      expect(row).toContain(`<time datetime="${listing.checked}">`);
+      expect(row).toContain(`title="${from}"`);
+      expect(all(row, /<a [^>]*href="([^"]*)"/g)).toEqual(listing.page ? [listing.page] : []);
     }
     for (const link of html.match(/<a [^>]*rel="nofollow[^>]*>/g) ?? [])
       expect(link).toContain('rel="nofollow noopener"');

@@ -13,13 +13,6 @@ h3 {
   font-size: var(--text-action);
 }
 
-.kind {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-small);
-  color: var(--soft);
-}
-
 .ways > .long {
   flex-basis: 100%;
   min-height: 4rem;
@@ -79,6 +72,12 @@ h3 {
   gap: 0 var(--gap-big);
 }
 
+.links > .tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .hospital,
 .town {
   display: grid;
@@ -93,13 +92,28 @@ h3 {
   column-gap: var(--gap-big);
 }
 
-.hmos span {
-  display: inline-block;
+.hmos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--gap-small);
+  min-height: 3.125rem;
+  padding-block: 0.25rem;
+  border-top: 1px solid var(--rule);
 }
 
-.hmos li {
-  padding-block: var(--gap-small);
-  border-top: 1px solid var(--rule);
+.hmos h3 {
+  flex: 1 1 5rem;
+}
+
+.hmos .right {
+  color: var(--soft);
+}
+
+/* Words take more room than an icon, so they stand under the day. */
+.right:has(> .source) {
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 /* One hospital after another reads best down, not across. */
@@ -221,6 +235,13 @@ h3 {
 
   .hospital .crumbs {
     grid-column: 1 / -1;
+  }
+}
+
+/* The name says it all when large text leaves no room. */
+@container (width < 12rem) {
+  .hmos .hmo-card {
+    display: none;
   }
 }
 

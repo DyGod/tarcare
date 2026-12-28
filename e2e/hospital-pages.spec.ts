@@ -54,8 +54,8 @@ test.describe("without JavaScript", () => {
     await page.locator(`a[href="${MANY.address}"]`).click();
     await expect(page).toHaveURL(MANY.address);
     await expect(page.locator(".hmos li")).toHaveCount(MANY.listed);
-    await expect(page.locator(".hmos li").first()).toContainText(
-      /From the hospital's website\. Checked \d+ \w+ \d{4}/,
+    await expect(page.locator(".hmos li").first()).toHaveText(
+      /^Maxicare\s*Checked \d+ \w+ \d{4}\s*From the hospital's website$/,
     );
     await expect(link(page, "Directions")).toBeVisible();
     await expect(link(page, "Call")).toHaveAttribute("href", /^tel:\+63/);
@@ -70,6 +70,38 @@ test.describe("without JavaScript", () => {
       page.getByText("We do not know yet which HMOs it takes. Call and ask."),
     ).toBeVisible();
   });
+});
+
+test("each HMO has its card, the day we checked and where that is from, in little room", async ({
+  page,
+}) => {
+  await page.goto(MANY.address);
+  await expect(page.getByRole("heading", { name: "Accredited HMO List" })).toBeVisible();
+  const rows = page.locator(".hmos li");
+  const row = (name: string) => rows.filter({ hasText: name });
+  await expect(rows.locator(".hmo-card")).toHaveCount(MANY.listed);
+  await expect(row("Maxicare").locator("use")).toHaveAttribute("href", "#card-maxicare");
+  await expect(row("Carewell").locator("use")).toHaveAttribute("href", "#card-other");
+  await expect(rows.getByTitle(/^Checked \d+ [A-Z][a-z]+ \d{4}$/)).toHaveCount(MANY.listed);
+
+  // Only an icon to see, with words for whoever cannot see it or does not know it.
+  const source = row("Maxicare").getByRole("link", { name: "From the hospital's website" });
+  await expect(source).toHaveAttribute("href", "https://example.com/made-up");
+  await expect(source).toHaveAttribute("title", "From the hospital's website");
+  const { width = 0, height = 0 } = (await source.boundingBox()) ?? {};
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  expect(width).toBeLessThan(50);
+
+  // Without a page there is nothing to open, so a word or two show.
+  for (const [name, short, whole] of [
+    ["Getwell", "by phone", "From a call to the hospital"],
+    ["Lacson", "from a visitor", "From a visitor's update"],
+    ["Metrocare", "from the HMO", "From Metrocare's own list"],
+  ] as const) {
+    await expect(row(name).getByRole("link")).toHaveCount(0);
+    await expect(row(name).getByText(short, { exact: true })).toBeVisible();
+    await expect(row(name).getByTitle(whole)).toMatchAriaSnapshot(`- text: ${whole}`);
+  }
 });
 
 test("a result leads to the hospital's page, and Back to the results", async ({ page }) => {

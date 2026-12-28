@@ -182,7 +182,8 @@ test("an infirmary says that it may not have an ER, and leads to the nearest one
   page,
 }) => {
   await page.goto(INFIRMARY);
-  await expect(page.getByText("Infirmary", { exact: true })).toBeVisible();
+  await expect(page.getByText("Inf", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Infirmary", { exact: true })).toContainText("Infirmary");
   await expect(page.getByText("An infirmary may not have an ER.")).toBeVisible();
   await link(page, "nearest ER").click();
   await expect(page).toHaveURL("/er/");

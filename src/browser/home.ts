@@ -1,7 +1,7 @@
 import { ER, hashOf, HOME, numberIn, readAddress, sayingOf } from "../rules/address.ts";
 import type { Point } from "../rules/distance.ts";
 import { formatAbout, formatKm } from "../rules/distance.ts";
-import { choiceOf, NO_HMO, type Hmo } from "../rules/hmos.ts";
+import { cardOf, choiceOf, NO_HMO, type Hmo } from "../rules/hmos.ts";
 import {
   formatSaved,
   isAnswerTo,
@@ -190,10 +190,7 @@ const focusTitle = (name: keyof typeof screens) => {
 };
 
 const drawCard = (within: Element, hmo: Hmo | null) => {
-  find("use", SVGUseElement, within).setAttribute(
-    "href",
-    `#card-${hmo?.main || hmo === NO_HMO ? hmo.id : "other"}`,
-  );
+  find("use", SVGUseElement, within).setAttribute("href", cardOf(hmo));
 };
 
 // What someone looks for. Without a choice, that is only the nearest ER.
