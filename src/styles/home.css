@@ -13,6 +13,7 @@ header {
 /* On the smallest phones the logo gives way, so that the link beside it stays on its line. */
 header h1 {
   flex: 1 1 8.5rem;
+  max-width: max-content;
 }
 
 header .tap {

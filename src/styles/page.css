@@ -40,7 +40,7 @@ main {
 .brand {
   display: block;
   width: fit-content;
-  padding: var(--gap-small);
+  padding: 0.3125rem var(--gap-small);
   font-size: var(--text-brand);
   font-weight: var(--weight-firm);
   text-decoration: none;
