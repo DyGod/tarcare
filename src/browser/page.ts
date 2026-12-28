@@ -73,7 +73,7 @@ export function faultOf(error: unknown, elsewhere = "search Google Maps") {
   if (error instanceof TooMany)
     return {
       title: "Too busy right now",
-      text: `Too many requests came from your network. Wait a minute, then try again, or ${elsewhere}.`,
+      text: `We get too many requests right now. Wait a minute, then try again, or ${elsewhere}.`,
     };
   if (error instanceof ServerFault)
     return {

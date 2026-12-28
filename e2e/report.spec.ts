@@ -173,7 +173,7 @@ test("too many reports are stopped with a clear message, and the nearest ER is n
   await fillIn(page);
   for (let i = 0; i < 11; i += 1) await page.request.post("/api/report", { data: {} });
   await send(page).click();
-  await expect(said(page)).toContainText("Too many requests came from your network. Wait a minute");
+  await expect(said(page)).toContainText("We get too many requests right now. Wait a minute");
   await expectFilledIn(page);
   await comeBack(page);
   await expect(near(page, "you")).toBeVisible();

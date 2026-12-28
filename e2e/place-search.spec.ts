@@ -273,8 +273,9 @@ for (const height of [380, 300])
   });
 
 test("the API refuses anything that is not a place to look for", async ({ request }) => {
+  const headers = { "Content-Type": "application/json" };
   for (const data of ["not json", "{}", '{"text":5}', '{"text":"a"}', '{"text":" -- "}', "null"])
-    expect((await request.post("/api/places", { data })).status()).toBe(400);
+    expect((await request.post("/api/places", { headers, data })).status()).toBe(400);
   const long = { text: "a".repeat(101) };
   expect((await request.post("/api/places", { data: long })).status()).toBe(400);
   const huge = await request.post("/api/places", { data: { text: "a".repeat(2_000) } });
