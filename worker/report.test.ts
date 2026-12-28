@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { manilaDay } from "../src/rules/report.ts";
 import app from "./index.ts";
 import { networkOf } from "./limit.ts";
-import { allow, asD1, migrated } from "./made-up.ts";
+import { allow, asD1, migrated, refuse } from "./made-up.ts";
 
 let database: DatabaseSync;
 const kept = () => database.prepare("SELECT * FROM reports").all();
@@ -218,7 +218,14 @@ const paths = [...new Set(app.routes.map(({ path }) => path))].filter((path) => 
 
 test("no address of the API takes what another website can send without asking", async () => {
   expect(paths).toContain("/api/places");
-  const env = { LOOKS: allow, PLACES: allow, ALL_PLACES: allow, REPORTS: allow, TOTALS: allow };
+  // It is refused before it is counted, or it would use up the limits of whoever opens that website.
+  const env = {
+    LOOKS: refuse,
+    PLACES: refuse,
+    ALL_PLACES: refuse,
+    REPORTS: refuse,
+    TOTALS: refuse,
+  };
   for (const path of paths)
     for (const type of ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"]) {
       const request = { method: "POST", headers: { "Content-Type": type }, body: "{}" };
@@ -228,7 +235,7 @@ test("no address of the API takes what another website can send without asking",
 
 test("every address of the API is limited, by network, with its own count", async () => {
   const keys: string[] = [];
-  const refuse = {
+  const full = {
     limit: ({ key }: { key: string }) => {
       keys.push(key);
       return Promise.resolve({ success: false });
@@ -237,8 +244,14 @@ test("every address of the API is limited, by network, with its own count", asyn
   for (const path of paths) {
     const response = await app.request(
       path,
-      { method: "POST", headers: { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" } },
-      { LOOKS: refuse, PLACES: refuse, ALL_PLACES: refuse, REPORTS: refuse, TOTALS: refuse },
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6",
+        },
+      },
+      { LOOKS: full, PLACES: full, ALL_PLACES: full, REPORTS: full, TOTALS: full },
     );
     expect([response.status, response.headers.get("Retry-After")]).toEqual([429, "60"]);
   }

@@ -22,13 +22,14 @@ app.use("/api/*", async (c, next) => {
   c.header("Cache-Control", "no-store");
   c.header("X-Content-Type-Options", "nosniff");
 });
-app.use("/api/*", limited);
-// Another website can only send this type with our permission, which we never give.
+// Another website can only send this type with our permission, which we never give. This comes before
+// the limits, or that website could use up those of its visitors, also for the nearest ER.
 app.use("/api/*", async (c, next) =>
   c.req.header("Content-Type")?.startsWith("application/json")
     ? next()
     : c.json({ error: "Send JSON." }, 415),
 );
+app.use("/api/*", limited);
 
 // The location and the HMO come in the body because addresses end up in logs. Never log them here.
 app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
