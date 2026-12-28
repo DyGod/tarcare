@@ -58,7 +58,7 @@ test.describe("without JavaScript", () => {
     await page.locator(`a[href="${MANY.address}"]`).click();
     await expect(page).toHaveURL(MANY.address);
     await expect(page.locator(".hmos li")).toHaveCount(MANY.listed);
-    await expect(page.locator(".hmos li").first()).toHaveText(/^Maxicare\s*Checked \d+ \w+ \d{4}$/);
+    await expect(page.locator(".hmos li").first()).toHaveText(/^iCare\s*Checked \d+ \w+ \d{4}$/);
     await expect(link(page, SOURCE)).toHaveAttribute("href", "https://example.com/made-up");
     await expect(page.getByText(SOURCES)).toBeVisible();
     await expect(link(page, "Directions")).toBeVisible();
@@ -120,7 +120,7 @@ test("a list by town shows a few HMOs of a hospital, and the name of the town st
   await expect(place.locator(".hmo-card")).toHaveCount(4);
   await expect(place.getByText("+7", { exact: true })).toBeVisible();
   await expect(place.locator(".preview")).toMatchAriaSnapshot(
-    "- paragraph: 'HMOs: Maxicare, PhilCare, iCare, ValuCare and 7 more'",
+    "- paragraph: 'HMOs: iCare, Maxicare, Cocolife, ValuCare and 7 more'",
   );
 
   // Going down and up again by keyboard, what has the focus is never behind the name of the town.
