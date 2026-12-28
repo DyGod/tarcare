@@ -124,7 +124,7 @@ test("a list by town shows a few HMOs of a hospital, and the name of the town st
   await place.scrollIntoViewIfNeeded();
   // Not 1, because it can stand between two pixels.
   await expect(header).toBeInViewport({ ratio: 0.95 });
-  await place.getByRole("link").focus();
+  await place.getByRole("link").first().focus();
   for (const key of ["Tab", "Tab", ...Array<string>(12).fill("Shift+Tab")]) {
     await page.keyboard.press(key);
     const name = await header.boundingBox();
@@ -138,16 +138,19 @@ test("a list by town shows a few HMOs of a hospital, and the name of the town st
 test("a tap anywhere on a hospital in a list opens its page, but one on its number calls it", async ({
   page,
 }) => {
-  const place = page.locator(".place").filter({ has: page.locator(`> a[href="${MANY.address}"]`) });
+  const inside = (list: string) =>
+    page.locator(`${list} .place`).filter({ has: page.locator(`> a[href="${MANY.address}"]`) });
   const tapOn = async (part: Locator, x: number, y: number) => {
     const box = await part.boundingBox();
     if (!box) throw new Error("There is nothing to tap.");
     await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
   };
-  for (const [address, part] of [
-    [PROVINCE, ".preview"],
-    [TOWN, ".names"],
+  for (const [address, list, part] of [
+    [PROVINCE, "main", ".preview"],
+    [TOWN, "#listed", ".preview"],
+    [TOWN, "#icare", ".checked"],
   ] as const) {
+    const place = inside(list);
     await page.goto(address);
     // Whoever cannot see it hears of one link, with the name.
     await expect(place.locator('a[href^="/"]')).toHaveCount(1);
@@ -180,6 +183,7 @@ test("a tap anywhere on a hospital in a list opens its page, but one on its numb
       event.preventDefault();
     });
   });
+  const place = inside("#listed");
   const number = place.locator('a[href^="tel:"]');
   await place.scrollIntoViewIfNeeded();
   expect((await number.boundingBox())?.height).toBeGreaterThanOrEqual(24);

@@ -35,6 +35,12 @@ export const AROUND: Record<string, string> = {
   "Santiago City": "Isabela",
 };
 
+// Those have pages of their own, but someone may look for them on this one.
+export const besideOf = (province: string): string[] =>
+  AROUND[province]
+    ? [AROUND[province]]
+    : Object.keys(AROUND).filter((city) => AROUND[city] === province);
+
 // The three parts of the country that we list, in the words of the first page.
 export const PARTS = ["Luzon", "Cebu", "Davao Region"] as const;
 export const partOf = ({ region }: Pick<ListedPlace, "region">): (typeof PARTS)[number] =>

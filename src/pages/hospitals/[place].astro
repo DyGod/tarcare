@@ -2,10 +2,12 @@
 import Checked from "../../components/Checked.astro";
 import Crumbs from "../../components/Crumbs.astro";
 import Data from "../../components/Data.astro";
+import ErLine from "../../components/ErLine.astro";
 import HmoCards from "../../components/HmoCards.astro";
 import Icon from "../../components/Icon.astro";
 import Kind from "../../components/Kind.astro";
 import Layout from "../../components/Layout.astro";
+import TownLink from "../../components/TownLink.astro";
 import Ways from "../../components/Ways.astro";
 import { hospitals } from "../../data/hospitals.ts";
 import { LOOK, pictureOf } from "../../data/pictures.ts";
@@ -23,7 +25,6 @@ import {
   titleOf,
 } from "../../rules/hospital.ts";
 import { pageOfProvince } from "../../rules/province.ts";
-import { pageOfTown } from "../../rules/town.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {
@@ -161,18 +162,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       </ul>
       <Ways place={hospital} />
     </div>
-    <a class="to-er" href="/er/">
-      <Icon name="er" size={32} />
-      <span>
-        {
-          kind === "infirmary" && (
-            <Fragment>
-              <strong>An infirmary may not have an ER.</strong>{" "}
-            </Fragment>
-          )
-        }Life at risk? Go to the <u>nearest ER</u> first.
-      </span>
-    </a>
+    <ErLine infirmary={kind === "infirmary"} />
     <section class="card">
       <h2>
         Accredited HMO List{" "}
@@ -231,10 +221,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
         {
           town && (
             <li>
-              <a href={pageOfTown(town)}>
-                <svg class="icon" width="24" height="24" aria-hidden="true"><use href={cardOf(null)} /></svg>
-                {town.town} hospitals by HMO
-              </a>
+              <TownLink {town} />
             </li>
           )
         }

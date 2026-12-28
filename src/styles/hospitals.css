@@ -9,6 +9,10 @@
   padding-inline: var(--gap-small);
 }
 
+h2 {
+  font-size: var(--text-brand);
+}
+
 h3 {
   font-size: var(--text-action);
 }
@@ -163,10 +167,6 @@ h3 {
   vertical-align: 0.1em;
 }
 
-.hospital h2 {
-  font-size: var(--text-brand);
-}
-
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -182,8 +182,7 @@ h3 {
 }
 
 .hospital,
-.town,
-.province {
+.groups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
@@ -210,7 +209,9 @@ h3 {
   flex: 1 1 5rem;
 }
 
-.hmos .hmo-card {
+.hmos .hmo-card,
+.jump .hmo-card,
+.band .hmo-card {
   width: 2.125rem;
   height: 1.5rem;
 }
@@ -249,17 +250,16 @@ h3 {
   column-gap: 2rem;
 }
 
-.towns section + section {
-  margin-top: var(--gap-big);
-}
-
-/* The name of a town is a band along the top of its card. */
-.province section {
+/* The card clips the band along its top. */
+.card:has(> .band) {
   overflow: clip;
   scroll-margin-top: var(--gap);
 }
 
-.province h2 {
+.band {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
   margin: calc(-1 * var(--gap-big)) calc(-1 * var(--inset)) 0;
   padding: var(--gap-small) var(--inset);
   background: var(--mint);
@@ -269,55 +269,57 @@ h3 {
 /* It stays while its hospitals go by, but not where it would take too much of a small screen. */
 @media (height >= 30rem) {
   @container (width >= 16rem) {
-    .province h2 {
+    .band {
       position: sticky;
       z-index: 2;
       top: 0;
     }
 
     /* What the keyboard scrolls to must not end up behind it, also when a long name takes two lines. */
-    .province li > .tap {
+    .band ~ * :is(a, .whole) {
       scroll-margin-top: 5rem;
     }
   }
 }
 
-.place {
+/* The link of the name covers all of it. A click works as on any link, with every button. */
+.whole {
   position: relative;
-  margin-inline: calc(-1 * var(--gap-small));
-  padding-inline: var(--gap-small);
 }
 
-/* The link of the name covers all of the place. A click works as on any link, with every button. */
-.place > .tap::after {
+.whole > a::after {
   position: absolute;
   inset: 0;
   content: "";
 }
 
-.place > .tap:focus-visible {
+.whole > a:focus-visible {
   outline: none;
 }
 
-.place > .tap:focus-visible::after {
+.whole > a:focus-visible::after {
   outline: 3px solid var(--plum);
   outline-offset: -3px;
 }
 
 @media (hover: hover) {
-  .place:hover {
+  .whole:hover {
     background: var(--land);
   }
 }
 
+.place {
+  margin-inline: calc(-1 * var(--gap-small));
+  padding: var(--gap-small);
+  border-top: 1px solid var(--rule);
+  break-inside: avoid;
+}
+
+/* Above the link of the place, with room around it for a finger that misses. */
 .place [data-phone] {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-}
-
-/* Above the link of the place, with room around it for a finger that misses. */
-.place a[data-phone] {
   position: relative;
   z-index: 1;
   margin: -0.25rem;
@@ -340,88 +342,79 @@ h3 {
   height: 1.25rem;
 }
 
-.towns li {
-  padding-block: var(--gap-small);
-  border-top: 1px solid var(--rule);
-  break-inside: avoid;
-}
-
 .hospital h1,
-.towns a:not([href^="tel:"]),
-.towns .where {
+.place > .tap,
+.place .where {
   font-weight: var(--weight-key);
 }
 
-.town section {
-  scroll-margin-top: var(--gap);
+/* A card for each HMO, beside each other when there is room. */
+.by-hmo {
+  display: grid;
+  gap: var(--gap);
 }
 
-.by-hmo section {
-  break-inside: avoid;
+@container (width >= 36rem) {
+  .by-hmo {
+    display: block;
+    columns: 17rem;
+    column-gap: var(--gap);
+  }
+
+  .by-hmo > .card {
+    margin-bottom: var(--gap);
+    break-inside: avoid;
+  }
+
+  /* All of its card is in view here. */
+  .by-hmo .band {
+    position: static;
+  }
 }
 
-/* So that the eye finds it among the columns. */
-.by-hmo section:target h3 {
-  background: var(--mint);
-}
-
-.by-hmo li {
-  padding-block: 0;
-  border-top: 0;
-}
-
-.towns.by-hmo li a {
-  font-weight: 400;
-}
-
-.by-hmo li > span {
-  display: inline-block;
-}
-
-/* Leaves the page, so it must not look like one more hospital. */
-.near {
-  display: inline-block;
-  margin-top: 0.25rem;
-  padding: 0.25rem var(--gap);
-  border: 2px solid var(--plum);
-  border-radius: var(--round-small);
-  font-size: var(--text-small);
-  text-decoration: none;
-}
-
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.25em;
-}
-
-.names li {
-  padding: 0;
-  border: 0;
-}
-
-.names li:not(:last-child)::after {
-  content: ",";
+/* So that the eye finds the one that a link led to among the others. */
+.by-hmo > :target {
+  outline: 3px solid var(--plum);
 }
 
 .jump {
+  columns: 8.5rem;
+  column-gap: var(--gap-big);
+}
+
+.jump > li {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  border-top: 1px solid var(--rule);
+  line-height: 1.2;
+  break-inside: avoid;
+}
+
+.jump a {
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.end {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--gap);
+  align-items: center;
+  gap: 0 var(--gap-big);
+  padding-block: var(--gap-small);
 }
 
 .nearest {
   max-width: 24rem;
 }
 
-.provinces {
-  margin-top: var(--gap-small);
-  columns: 13rem;
-  column-gap: 2rem;
-}
-
-.provinces li {
-  break-inside: avoid;
+@container (width >= 36rem) {
+  .jump {
+    columns: 11rem;
+  }
 }
 
 /* Under a long name, Call and Directions are in view on a small phone too. */
@@ -459,7 +452,9 @@ h3 {
 /* The name says it all when large text leaves no room. */
 @container (width < 12rem) {
   .hmos .hmo-card,
-  .hospital :is(.facts, .unsure, .to-er) .icon {
+  .jump .hmo-card,
+  .hospital :is(.facts, .unsure) .icon,
+  .to-er > .icon {
     display: none;
   }
 }

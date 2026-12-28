@@ -56,7 +56,7 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
   };
 }
 
-export const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
+const nameOf = ({ hmo }: Pick<Listing, "hmo">) => hmoOf(hmo)?.name ?? hmo;
 
 const MOST_SOURCED = 3;
 

@@ -1,7 +1,6 @@
 import { distanceKm, type Point } from "./distance.ts";
 import { HMOS, type Hmo } from "./hmos.ts";
-import { count, countPlaces, listed, MOST_NAMED, nameOf, type Hospital } from "./hospital.ts";
-import type { Listing } from "./listings.ts";
+import { count, countPlaces, listed, MOST_NAMED, type Hospital } from "./hospital.ts";
 import { AROUND, isOwnProvince, pageOfProvince } from "./province.ts";
 import { slugOf, words } from "./words.ts";
 
@@ -86,11 +85,6 @@ export const byHmo = (places: Hospital[]): { hmo: Hmo; places: Hospital[] }[] =>
     hmo,
     places: inOrder(places.filter(({ listings }) => listings.some((one) => one.hmo === hmo.id))),
   })).filter(({ places }) => places.length > 0);
-
-export const daysOf = (listings: Listing[]): { day: string; hmos: string[] }[] =>
-  [...Map.groupBy(listings, ({ checked }) => checked)]
-    .map(([day, its]) => ({ day, hmos: its.map(nameOf) }))
-    .sort((a, b) => b.day.localeCompare(a.day));
 
 const MOST_OUTSIDE = 3;
 

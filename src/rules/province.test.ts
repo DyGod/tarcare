@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { areaOf, provinceOf } from "./province.ts";
+import { areaOf, besideOf, provinceOf } from "./province.ts";
 import { slugOf } from "./words.ts";
 
 const NCR = "NATIONAL CAPITAL REGION & RIZAL";
@@ -22,4 +22,10 @@ test("a city in no province has a page of its own, and Metro Manila has one for 
   expect(slug("CEBU PROVINCE", "REGION VII")).toBe("cebu");
   expect(slug("PARAÑAQUE CITY", NCR)).toBe("metro-manila");
   expect(slug("PROVINCE OF RIZAL", NCR)).toBe("rizal");
+});
+
+test("a city in no province and the province around it lead to each other", () => {
+  expect(besideOf("Mandaue City")).toEqual(["Cebu"]);
+  expect(besideOf("Cebu")).toEqual(["Cebu City", "Lapu-Lapu City", "Mandaue City"]);
+  expect(besideOf("Metro Manila")).toEqual([]);
 });

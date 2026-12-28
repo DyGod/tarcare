@@ -31,7 +31,7 @@ test.describe("without JavaScript", () => {
   test("someone finds the hospitals in one town that list their HMO", async ({ page }) => {
     await page.goto("/hospitals/");
     await link(page, "Metro Manila").click();
-    await link(page, "Quezon City").first().click();
+    await link(page, "Quezon City hospitals by HMO").click();
     await expect(page).toHaveURL(LARGEST);
     await expect(
       page.getByText(
@@ -48,19 +48,27 @@ test.describe("without JavaScript", () => {
     await expect(icare.getByRole("listitem")).toHaveCount(ICARE);
     await expect(icare).toContainText("8 hospitals and 1 infirmary");
     await expect(icare.getByRole("listitem").last()).toContainText("Infirmary");
-    await icare.getByRole("listitem").first().getByRole("link").click();
+    await icare.getByRole("listitem").first().getByRole("link").first().click();
     await expect(page.locator(".hmos h3").filter({ hasText: /^iCare$/ })).toBeVisible();
     await link(page, "Quezon City hospitals by HMO").click();
     await expect(page).toHaveURL(LARGEST);
   });
 
-  test("each hospital has its level, phone, HMOs and the day we checked", async ({ page }) => {
+  test("each hospital has its level and phone, a few HMOs, and with each HMO the day we checked", async ({
+    page,
+  }) => {
     await page.goto(LARGEST);
     const listed = part(page, "listed").locator(".towns > li").first();
     await expect(listed).toContainText(/Level 3/);
     await expect(listed.locator('a[href^="tel:+63"]')).toBeVisible();
-    await expect(listed.locator(".names li").first()).toHaveText("Maxicare");
-    await expect(listed).toContainText(/Checked \d+ \w+ 20\d\d/);
+    await expect(listed.locator(".preview")).toContainText(/^HMOs: Maxicare/);
+    await expect(listed.locator(".preview .hmo-card").first()).toBeVisible();
+    // In the part of one HMO, its card is only in the header.
+    const maxicare = part(page, "maxicare");
+    await expect(maxicare.locator(".hmo-card")).toHaveCount(1);
+    await expect(maxicare.getByRole("heading").locator(".hmo-card")).toBeVisible();
+    const places = maxicare.getByRole("listitem");
+    await expect(places.getByTitle(/^Checked \d+ \w+ 20\d\d$/)).toHaveCount(await places.count());
     await expect(part(page, "infirmaries")).toContainText("may not have an ER");
   });
 });

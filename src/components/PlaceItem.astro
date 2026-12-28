@@ -1,33 +1,29 @@
 ---
 import { formatKm } from "../rules/distance.ts";
 import { pageOf, type Hospital } from "../rules/hospital.ts";
+import Checked from "./Checked.astro";
 import Icon from "./Icon.astro";
 import Kind from "./Kind.astro";
 
-// One place in a list of them. All of it leads to its page, though the name is the only link to it.
+// One place in a list of them. All of it leads to its page, though the name is the only link to it. Only
+// its phone number calls.
 interface Props {
   place: Hospital & { km?: number };
-  // Makes the phone number a link of its own.
-  canCall?: boolean;
+  // The day we checked what the list is about.
+  day?: string | undefined;
 }
-const { place, canCall = false } = Astro.props;
+const { place, day } = Astro.props;
 const { id, name, town, phone, km } = place;
 ---
 
-<li class="place">
+<li class="place whole">
   <a class="tap" href={pageOf(id)}>{name}</a>
   <p class="meta">
     {km !== undefined && <span class="where"><span>{formatKm(km)}</span> <span data-town>{town}</span></span>}
     <small>
-      {
-        phone &&
-          (canCall ? (
-            <a data-phone href={`tel:${phone.dial}`}><Icon name="phone" size={16} />{phone.show}</a>
-          ) : (
-            <span data-phone><Icon name="phone" size={16} />{phone.show}</span>
-          ))
-      }
+      {phone && <a data-phone href={`tel:${phone.dial}`}><Icon name="phone" size={16} />{phone.show}</a>}
       <Kind {place} />
+      {day && <span class="right"><Checked {day} /></span>}
     </small>
   </p>
   <slot />
