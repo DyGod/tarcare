@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { listedPlaces } from "../../src/data/places.ts";
 import type { Point } from "../../src/rules/distance.ts";
-import { readOtherPlaces } from "../../src/rules/listed.ts";
 import { matcher, settleClaims, type MappedPlace } from "./match.ts";
 import { keepNumbers, lineOf, readDecisions } from "./numbers.ts";
 import { readHospitalTable, type ListedPlace, type Word } from "./philhealth.ts";
@@ -67,7 +67,6 @@ const mapped: MappedPlace[] = map
   }));
 
 const find = matcher(mapped);
-const readData = (name: string): unknown => JSON.parse(readFileSync(`data/${name}`, "utf8"));
 const {
   places: listed,
   fresh,
@@ -75,9 +74,8 @@ const {
   found,
 } = keepNumbers(
   readHospitalTable(readTable(tablePath)).filter(covered),
-  readData("places.json") as ListedPlace[],
-  readDecisions(readData("place-numbers.json")),
-  readOtherPlaces(readData("other-places.json")),
+  listedPlaces,
+  readDecisions(JSON.parse(readFileSync("data/place-numbers.json", "utf8"))),
 );
 for (const place of fresh) console.log(`New: ${lineOf(place)}`);
 if (lost.length) {
