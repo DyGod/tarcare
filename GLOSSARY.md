@@ -44,6 +44,10 @@ A place with a listing for the HMO the person picked.
 The closest hospital to the person, whatever their HMO.
 _In Filipino_: Pinakamalapit na ER
 
+**Step**:
+Where someone is while they look for a hospital: the start, one of the two sheets over it, the results, the map over those, or the last results. Back leads to the one before, and a refresh keeps it.
+_Avoid_: Route, screen, state
+
 **Last results**:
 The newest answer someone got, saved on their phone for when there is no signal. They always show when they were saved and which HMO and spot they are for.
 _Avoid_: History, cache

@@ -1,8 +1,7 @@
-import { ER, hashOf, HOME, numberIn, readAddress, sayingOf } from "../rules/address.ts";
+import { ER, HOME, numberIn } from "../rules/address.ts";
 import type { Point } from "../rules/distance.ts";
 import { cardOf, choiceOf, memberOf, type Hmo } from "../rules/hmos.ts";
 import {
-  isNamed,
   isUnnamed,
   statusOf,
   toLast,
@@ -12,13 +11,7 @@ import {
   type Unnamed,
 } from "../rules/last.ts";
 import { directionsTo, pageOf } from "../rules/hospital.ts";
-import {
-  isNearbyAnswer,
-  isObject,
-  kindLabel,
-  shortKind,
-  type NearbyPlace,
-} from "../rules/nearby.ts";
+import { isNearbyAnswer, kindLabel, shortKind, type NearbyPlace } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
 import { isSpotsAnswer, type Spot } from "../rules/spots.ts";
 import {
@@ -36,88 +29,38 @@ import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import { ask, cutOff, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
 import "./taps.ts";
+import { stepsIn } from "./steps.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, noteHmos, openHmos, prepareHmos } from "./which.ts";
-
-// Where the person is in the page, and their two answers. It is kept in the browser's history, so Back
-// and refresh work even when nothing can be saved. For results, the address says the same. Neither
-// ever holds a position, because the browser keeps both after the tab is closed. A position from the
-// phone is only "here", so a refresh asks for it again. That of a spot is looked up again.
-interface Step {
-  // Both sheets open over the start. "last" shows the last results when there is no signal.
-  step: "start" | "hmo" | "spot" | "near" | "last";
-  hmo: string | null;
-  // The HMO is what a link says, and not a choice of the person. Null is then one we do not know.
-  linked: boolean;
-  spot: Named | Unnamed | null;
-  // They want only the nearest ER, so no HMO is asked for. The path of the address says it.
-  er: boolean;
-  // The sheet was opened from its own field on the start. The answer then only fills that in, and they
-  // go on with "Show hospitals".
-  fills: boolean;
-  // Why a place must be typed.
-  why: string;
-  // When they chose it. See saveLast(). The map over the same results keeps it.
-  chosen: number;
-  // On any other step than the results, the map opens as soon as there are some.
-  map: boolean;
-  // The number of the hospital that is chosen on the map.
-  choice: number | null;
-}
 
 // The page that this script runs in. Each has its own first screen, and shows the results of both.
 const canonical = find("link[rel=canonical]", HTMLLinkElement);
 const own = new URL(canonical.href).pathname;
-// Where the nearest ER shows. The page for it is there in two languages, and each keeps its own title.
-const erPage = own === HOME.path ? ER : { path: own, title: document.title };
-const isElsewhere = () => location.pathname !== own;
+// The nearest ER also shows in the page of the start. Its own page is there in two languages, and each
+// keeps its title.
+const erTitle = own === HOME.path ? ER.title : document.title;
 
-let now: Step = {
-  step: "start",
-  hmo: null,
-  linked: false,
-  spot: null,
-  er: own !== HOME.path,
-  fills: false,
-  why: "",
-  chosen: 0,
-  map: false,
-  choice: null,
-};
-
-const addressOf = ({ step, hmo, spot, er, map, choice }: Step) => {
-  const { path } = er ? erPage : HOME;
-  if (step !== "near" || !spot) return path;
-  const near = spot === "here" ? spot : spot.slug;
-  const others = spot !== "here" && spot.others === true;
-  return path + hashOf({ hmo: er ? null : hmo, near, others, map, at: map ? choice : null });
-};
-
-function mark(change: Partial<Step>, how: "pushState" | "replaceState") {
-  now = { ...now, ...change };
-  history[how](now, "", addressOf(now));
-}
-
-function readStep(state: unknown): Step | null {
-  if (!isObject(state)) return null;
-  const { step, why, chosen } = state;
-  // Not "last", because a refresh first finds out if there is still no signal.
-  if (step !== "start" && step !== "hmo" && step !== "spot" && step !== "near") return null;
-  const linked = state.linked === true;
-  const hmo = choiceOf(state.hmo)?.id ?? (linked ? null : savedHmo());
-  return {
-    step,
-    hmo,
-    linked,
-    spot: isNamed(state.spot) || isUnnamed(state.spot) ? state.spot : null,
-    er: state.er === true,
-    fills: state.fills === true,
-    why: typeof why === "string" ? why : "",
-    chosen: typeof chosen === "number" ? chosen : 0,
-    map: state.map === true,
-    choice: typeof state.choice === "number" ? state.choice : null,
-  };
-}
+const steps = stepsIn({
+  own,
+  history,
+  location,
+  savedHmo,
+  isLocationAllowed,
+  lookUp,
+  show: follow,
+  showMap(isOpen, choice) {
+    if (!mapped || screens.results.hidden) return false;
+    if (isOpen) openMap(mapped, choice);
+    else closeMap();
+    return true;
+  },
+  refill() {
+    fillForm();
+    // What it says moves the buttons.
+    if (statusOf(steps.now.spot)) settle();
+  },
+  checkSignal: () => void offerWithoutSignal(),
+});
 
 const screens = {
   start: find("#start", HTMLElement),
@@ -176,7 +119,7 @@ const drawCard = (within: Element, hmo: Hmo | null) => {
 };
 
 function fillLinked() {
-  const { text, useOwn } = sayLink(now, savedHmo());
+  const { text, useOwn } = sayLink(steps.now, savedHmo());
   linkBox.hidden = !text;
   find("#linked-text", HTMLElement).textContent = text;
   useSaved.hidden = !useOwn;
@@ -184,7 +127,9 @@ function fillLinked() {
 }
 
 function fillForm() {
+  const { now } = steps;
   fillLinked();
+  noteHmos(sayLink(now, savedHmo()).besideHmos);
   offer.after(linkBox);
   if (own !== HOME.path) return;
   const hmo = choiceOf(now.hmo);
@@ -257,7 +202,7 @@ function fillAsked(hmo: Hmo | null, spot: AskedSpot, isSaved: boolean) {
   find("svg", SVGElement, asked).toggleAttribute("hidden", !memberOf(hmo));
   find("#asked-hmo", HTMLElement).textContent = what;
   find("#asked-near", HTMLElement).textContent = near;
-  find("#asked-or", HTMLElement).hidden = now.er;
+  find("#asked-or", HTMLElement).hidden = steps.now.er;
 }
 
 function fillNotices({ answer: { er, infirmary }, hmo, said }: Shown) {
@@ -280,6 +225,7 @@ function showAnswer(results: Results, at: Point | null) {
   const shown = { ...results, said };
   const { answer, hmo, spot, isSaved } = results;
   const { places, title, note } = said;
+  const { now } = steps;
   fillNotices(shown);
   if (!places.length) {
     showProblem(title, note, "elsewhere", shown);
@@ -312,8 +258,8 @@ function showAnswer(results: Results, at: Point | null) {
   if (!now.map || !mapped) return;
   // A link can name a hospital that is not in these results.
   if (now.choice !== null && !mapped.pins.some(({ place }) => place.id === now.choice))
-    mark({ choice: null }, "replaceState");
-  openMap(mapped, now.choice);
+    steps.chooseOnMap(null);
+  openMap(mapped, steps.now.choice);
 }
 
 // Trying again only helps when the answer could change. Otherwise another place might.
@@ -332,7 +278,7 @@ function showProblem(
 }
 
 // Someone who wants only the nearest ER gets the one in the last answer, whatever that was for.
-const hmoIn = (last: Last) => (now.er ? null : choiceOf(last.hmo));
+const hmoIn = (last: Last) => (steps.now.er ? null : choiceOf(last.hmo));
 
 // Offers the last results on the start too, and says why. Without a reason it takes that back.
 function offerLast(why: string | null) {
@@ -365,9 +311,6 @@ function showFault(fault: unknown, hmo: Hmo | null, spot: AskedSpot) {
   else showProblem(title, text, "again");
 }
 
-// Goes up with every new search or step, so a late answer to an old one is dropped.
-let latest = 0;
-
 // Where each spot is that was chosen or looked up since the page was opened.
 const points = new Map<string, Point>();
 function toNamed({ name, area, slug, shared, lat, lon }: Spot) {
@@ -390,29 +333,10 @@ async function lookUp(spot: Exclude<Named, "here"> | Unnamed): Promise<Named | U
   return { ...named, ...(others && { others }) };
 }
 
-// Before there is an HMO to search for, a link can already have a place that we do not know.
-async function nameSpot() {
-  const { spot, step } = now;
-  if (step === "near" || step === "last" || !isUnnamed(spot) || spot.status) return;
-  let named: Named | Unnamed;
-  try {
-    named = await lookUp(spot);
-  } catch {
-    // The search looks for it again, and says what is wrong.
-    return;
-  }
-  if (now.spot !== spot || now.step === "near" || now.step === "last") return;
-  mark({ spot: named }, "replaceState");
-  fillForm();
-  noteInHmos();
-  // What it says moves the buttons.
-  if (statusOf(named)) settle();
-}
-
-async function search(hmo: Hmo | null, spot: Named | Unnamed) {
-  const mine = ++latest;
-  const stale = () => mine !== latest;
-  const { chosen } = now;
+// Once `over` is aborted, something else is on the screen, and a late answer is dropped.
+async function search(hmo: Hmo | null, spot: Named | Unnamed, over: AbortSignal) {
+  const stale = () => over.aborted;
+  const { chosen } = steps.now;
   const wait = (text: string, slowText: string, canType: boolean) => {
     waitTitle.textContent = text;
     waitMaps.hidden = waitType.hidden = waitLast.hidden = true;
@@ -425,8 +349,7 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
       waitLast.hidden = !last;
       waitType.classList.toggle("solid", !last);
       waitLast.onclick = () => {
-        // The answer that may still come is dropped, so that the list does not change under a tap.
-        latest += 1;
+        steps.drop();
         if (last) showLast("Still waiting", last, { hmo, spot });
       };
     }, SLOW_MS);
@@ -445,11 +368,7 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
     try {
       const named = await lookUp(spot);
       if (stale()) return;
-      if (statusOf(named)) typeInstead("", named);
-      else {
-        mark({ spot: named }, "replaceState");
-        void search(hmo, named);
-      }
+      if (steps.takeName(named)) void search(hmo, named, over);
     } catch (error) {
       if (!stale()) showFault(error, hmo, spot);
     } finally {
@@ -477,7 +396,7 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
         return;
       }
       const slowPhone = error instanceof Error && error.cause === GeolocationPositionError.TIMEOUT;
-      typeInstead(
+      steps.typeInstead(
         slowPhone
           ? "We could not find you. Type a place instead."
           : "Location is off. Type a place instead.",
@@ -515,12 +434,8 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
   }
 }
 
-const noteInHmos = () => {
-  noteHmos(sayLink(now, savedHmo()).besideHmos);
-};
-
 function openSpots() {
-  const { spot, why } = now;
+  const { spot, why } = steps.now;
   const isShared = isUnnamed(spot) && spot.status === "shared";
   openPlaces(sayWhyNot(spot) ?? why, typed || (isShared ? spot.typed : ""));
 }
@@ -531,22 +446,21 @@ let typed = "";
 // The results of one page can show in the other. A bookmark takes this title, and the share menu of some
 // phones this address in place of the real one.
 function namePage() {
-  const { path, title } = now.er ? erPage : HOME;
-  document.title = title;
-  canonical.href = new URL(path, canonical.href).href;
+  document.title = steps.now.er ? erTitle : HOME.title;
+  canonical.href = new URL(location.pathname, canonical.href).href;
 }
 
-function follow() {
+function follow(over: AbortSignal, isBack: boolean) {
   closeHmos();
   closePlaces();
   closeMap();
   namePage();
+  const { now } = steps;
   const hmo = choiceOf(now.hmo);
   if (now.step === "near" && (hmo || now.er) && now.spot) {
-    void search(now.er ? null : hmo, now.spot);
+    void search(now.er ? null : hmo, now.spot, over);
     return;
   }
-  latest += 1;
   const last = now.step === "last" ? savedLast() : null;
   if (last) {
     showLast("No connection", last, { hmo: hmoIn(last), spot: last.spot });
@@ -554,74 +468,12 @@ function follow() {
   }
   fillForm();
   if (screens.start.hidden) show("start");
-  noteInHmos();
   if (now.step === "hmo") openHmos();
   if (now.step === "spot") openSpots();
   typed = "";
-}
-
-const isOnMap = () => now.step === "near" && now.map;
-
-// What a new choice does not take over. A map that a link asks for stays wanted until it has opened.
-const afresh = () => ({
-  fills: false,
-  why: "",
-  chosen: Date.now(),
-  ...(now.step === "near" && { map: false, choice: null }),
-});
-
-function go(change: Partial<Step>, how: "pushState" | "replaceState") {
-  mark({ ...afresh(), ...change }, how);
-  follow();
-}
-
-// The map is a step over the results, so that Back closes it.
-function markMap(choice: number | null) {
-  // Closing the map keeps the place in the list, and the browser would move it.
-  history.scrollRestoration = "manual";
-  mark({ map: true, choice }, "pushState");
-}
-
-const back = () => {
-  history.back();
-};
-
-function goOn(how: "pushState" | "replaceState") {
-  const { map, choice, fills } = now;
-  const step = !now.hmo && !now.er ? "hmo" : !now.spot || statusOf(now.spot) ? "spot" : "near";
-  if (fills && step === "near") {
-    // The start is the step before the sheet. Forward opens the sheet again, with the new answer.
-    mark({}, "replaceState");
-    settle();
-    back();
-    return;
-  }
-  if (step !== "near" || !map) {
-    go({ step, fills }, how);
-    return;
-  }
-  mark({ ...afresh(), step, map: false, choice: null }, how);
-  markMap(choice);
-  follow();
-}
-
-let onBack: (() => void) | null = null;
-
-// For what takes the place of the results. The map is a step over them, and goes with them.
-function instead(act: () => void) {
-  if (!isOnMap()) {
-    act();
-    return;
-  }
-  onBack = act;
-  history.back();
-}
-
-// For when the current screen is of no more use. Back then leads to the start.
-function typeInstead(why = "", spot: Step["spot"] = null) {
-  instead(() => {
-    go({ step: "spot", spot, why }, "replaceState");
-  });
+  // After a refresh, a closed sheet has no button to give the focus back to.
+  if (isBack && now.step === "start" && document.activeElement === document.body)
+    focusTitle("start");
 }
 
 function onClick(selector: string, act: () => void) {
@@ -629,97 +481,71 @@ function onClick(selector: string, act: () => void) {
     act();
   });
 }
-onClick("#my-place", () => {
-  // The page of the nearest ER asks for nothing else, so there it goes on by itself.
-  go({ step: "spot", fills: !now.er }, "pushState");
-});
-// Always from where they are now, because a place typed earlier may be far away.
-onClick("#er-now", () => {
-  now = { ...now, spot: "here", er: true };
-  goOn("pushState");
-});
+onClick("#my-place", steps.askSpot);
+onClick("#er-now", steps.findEr);
 onClick("#use-saved", () => {
-  instead(() => {
-    // The rest of the link still counts.
-    now = { ...now, hmo: savedHmo(), linked: false };
-    if (now.step === "start") {
-      go({}, "replaceState");
-      // This button is gone now.
-      focusTitle("start");
-    } else goOn("replaceState");
-  });
+  steps.useSavedHmo();
+  // This button is gone now.
+  if (steps.now.step === "start") focusTitle("start");
 });
 if (own === HOME.path) {
-  onClick("#my-hmo", () => {
-    go({ step: "hmo", fills: true }, "pushState");
-  });
-  onClick("#go", () => {
-    goOn("pushState");
-  });
+  onClick("#my-hmo", steps.askHmo);
+  onClick("#go", steps.search);
 }
-onClick("#asked", () => {
-  // The map is a step of its own.
-  history.go(isOnMap() ? -2 : -1);
-});
+onClick("#asked", steps.leaveResults);
 prepareMap({
-  open: () => {
-    if (!mapped) return;
-    markMap(null);
-    openMap(mapped, null);
+  open() {
+    if (mapped) steps.openMap();
   },
-  close: back,
-  keep: (choice) => {
-    mark({ choice }, "replaceState");
-  },
+  close: steps.back,
+  keep: steps.chooseOnMap,
 });
 onClick("#wait-type", () => {
-  typeInstead(
-    now.spot === "here"
+  steps.typeInstead(
+    steps.now.spot === "here"
       ? "We have not found you yet. Type a place instead."
       : "We have not found that place yet. Type another one instead.",
   );
 });
 onClick("#elsewhere", () => {
-  typeInstead();
+  steps.typeInstead();
 });
-onClick("#again", follow);
-onClick("#saved-again", () => {
-  if (now.step === "last") goOn("replaceState");
-  else follow();
-});
+onClick("#again", steps.tryAgain);
+onClick("#saved-again", steps.tryAgain);
 onClick("#offer-last", () => {
-  if (savedLast()) go({ step: "last" }, "pushState");
+  if (savedLast()) steps.showLast();
   else {
     // They were cleared in another tab.
     offerLast(null);
     focusTitle("start");
   }
 });
-// The sheet's own step gives way, so Back from the list does not open it again.
 prepareHmos({
-  choose: (hmo) => {
+  choose(hmo) {
     saveHmo(hmo);
-    now = { ...now, hmo, linked: false };
-    goOn("replaceState");
+    // The sheet closes a moment later, and a double tap would then use a button under it.
+    settle();
+    steps.chooseHmo(hmo);
   },
-  leave: back,
+  leave: steps.back,
 });
 const choosePlace = (spot: Named) => {
-  now = { ...now, spot };
-  goOn("replaceState");
+  settle();
+  steps.chooseSpot(spot);
 };
 preparePlaces({
   choose: (spot) => {
     choosePlace(toNamed(spot));
   },
-  leave: back,
+  leave: steps.back,
   last: {
     isThere: () => savedLast() !== null,
     // The sheet stays this step of the history, so trying again or a refresh opens it again.
     show: (fault, text) => {
       closePlaces();
       typed = text;
-      showFault(fault, now.er ? null : choiceOf(now.hmo ?? savedLast()?.hmo), { typed: text });
+      const { er, hmo } = steps.now;
+      showFault(fault, er ? null : choiceOf(hmo ?? savedLast()?.hmo), { typed: text });
     },
   },
 });
@@ -727,55 +553,7 @@ onClick("#where-locate", () => {
   choosePlace("here");
 });
 
-addEventListener("popstate", () => {
-  // Back to an earlier visit of the same path, Safari leaves it out of the event.
-  const state: unknown = history.state;
-  if (onBack) {
-    onBack();
-    onBack = null;
-    return;
-  }
-  // Someone changed the address by hand, or chose a city. Each step of ours has a state.
-  if (state === null) {
-    if (isElsewhere()) location.reload();
-    else void visit(now.step === "start" ? "replaceState" : "pushState");
-    return;
-  }
-  const step = readStep(state);
-  // Only the map opens or closes over the same results, so nothing is asked again.
-  if (step?.step === "near" && step.chosen === now.chosen && mapped && !screens.results.hidden) {
-    // This step may not have the name of the spot yet, which was looked up in the other one.
-    mark({ map: step.map, choice: step.choice }, "replaceState");
-    if (now.map) openMap(mapped, now.choice);
-    else closeMap();
-    return;
-  }
-  if (step && step.step !== "start") now = step;
-  else {
-    // The start shows the newest answers, not the ones it was left with. Only looking for an ER
-    // from here does not replace a place that was typed before.
-    const typed = now.er && (now.spot === null || now.spot === "here") ? step?.spot : null;
-    mark(
-      {
-        ...afresh(),
-        step: "start",
-        spot: typed ?? now.spot,
-        er: location.pathname !== HOME.path,
-      },
-      "replaceState",
-    );
-  }
-  if (now.step !== "near" && isElsewhere()) {
-    // Until it is there, a late answer must not change this step.
-    latest += 1;
-    location.reload();
-    return;
-  }
-  follow();
-  void nameSpot();
-  // After a refresh, a closed sheet has no button to give the focus back to.
-  if (now.step === "start" && document.activeElement === document.body) focusTitle("start");
-});
+addEventListener("popstate", steps.popped);
 
 // The page itself may have come from the phone.
 async function offerWithoutSignal() {
@@ -787,62 +565,5 @@ async function offerWithoutSignal() {
   settle();
 }
 
-function spotIn(near: string | null, others: boolean): Step["spot"] {
-  if (near === null || near === "here") return near;
-  if (!near) return { typed: "", slug: near, status: "unknown" };
-  if (numberIn(near) === null) return { typed: sayingOf(near), slug: near };
-  if (others) return { typed: "the hospital you came from", slug: near, others };
-  return { typed: "the hospital in this link", slug: near };
-}
-
-// Someone opens one of our addresses, or changes it by hand. The start always comes first, so that Back
-// leads there. When it is what they come from, it is there already.
-async function visit(how: "pushState" | "replaceState") {
-  const link = readAddress(location.hash || location.search);
-  const er = own !== HOME.path;
-  const linked = link.hmo !== null && !er;
-  const hmo = linked ? (choiceOf(link.hmo)?.id ?? null) : savedHmo();
-  const spot = spotIn(link.near, link.others);
-  go(
-    {
-      step: "start",
-      hmo,
-      linked,
-      er,
-      spot,
-      map: link.map,
-      choice: link.at,
-    },
-    "replaceState",
-  );
-  started();
-  const mine = now;
-  // A returning visitor finds the start filled in. The page of the nearest ER asks for nothing more.
-  const next = spot ?? (er || (hmo && !linked) ? "here" : null);
-  const isKnown = hmo !== null || !linked;
-  // A link never makes the browser ask for the location. A tap does.
-  if (next && isKnown && (next !== "here" || (await isLocationAllowed()))) {
-    // By now the person may have tapped something themselves.
-    if (now !== mine) return;
-    if (!er && !spot) {
-      mark({ spot: next }, "replaceState");
-      fillForm();
-      await offerWithoutSignal();
-      return;
-    }
-    now = { ...now, spot: next };
-    goOn(how);
-    void nameSpot();
-  } else {
-    void nameSpot();
-    await offerWithoutSignal();
-  }
-}
-
-const step = isNewVisit() ? null : readStep(history.state);
-if (step) {
-  go(step, "replaceState");
-  started();
-  void nameSpot();
-  void offerWithoutSignal();
-} else void visit("pushState");
+steps.open(isNewVisit());
+started();

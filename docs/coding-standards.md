@@ -85,6 +85,8 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - The list never waits for the map, and the map library loads only when the map is wanted. Only `src/browser/drawn-map.ts` imports it, and only `map.ts` imports that, once the map opens: after a tap, or a link that asks for it.
 - Saved data can be missing or old. The page still works without it.
 - `src/browser/home.ts` runs in `/`, `/er/` and its page in Filipino. The path of a step says which of them it is, and also gives the tab its title and canonical address. A step that needs the first screen of the other page loads that page.
+- `src/browser/steps.ts` alone writes the history of those pages. The rest tells it what the person did, and shows the step it is given. It takes the browser's history and location from outside, so its tests have their own and need no browser. What only a real browser does, such as Safari leaving out a state, is tested in `e2e/`.
+- `src/rules/wording.ts` alone has the words about a search and its results: the title, the notices, the last results and what a link asks for. It gets the facts, and the page only puts the words in place.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 
 **Speed**
