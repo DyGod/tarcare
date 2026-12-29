@@ -19,28 +19,27 @@ import {
   dataOf,
   descriptionOf,
   directionsTo,
-  labelsOf,
   mapSearchFor,
   shortLinkOf,
   sourcesOf,
-  titleOf,
+  titlesOf,
 } from "../../rules/hospital.ts";
 import { pageOfProvince } from "../../rules/province.ts";
 import "../../styles/hospitals.css";
 
 export function getStaticPaths() {
-  const labels = labelsOf(hospitals);
+  const titles = titlesOf(hospitals);
   return hospitals.map((hospital) => ({
     params: { place: String(hospital.id) },
     props: {
       hospital,
-      label: labels.get(hospital.id) ?? hospital.name,
+      title: titles.get(hospital.id) ?? hospital.name,
       town: towns.find(({ places }) => places.includes(hospital)),
     },
   }));
 }
 
-const { hospital, label, town } = Astro.props;
+const { hospital, title, town } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings, website } = hospital;
 const provincePage = pageOfProvince(province);
 const picture = pictureOf(hospital);
@@ -61,7 +60,7 @@ const way = at && {
 const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
-<Layout title={titleOf(hospital, label)} description={descriptionOf(hospital)} wide>
+<Layout title={title} description={descriptionOf(hospital)} wide>
   <header><Brand /></header>
   <main class="hospital" data-spot={spot}>
     <Crumbs
