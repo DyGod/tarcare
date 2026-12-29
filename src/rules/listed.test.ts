@@ -125,6 +125,16 @@ test.each([
   expect(() => readOtherPlaces([{ ...other, ...wrong }])).toThrow("at place 1");
 });
 
+test("an edit corrects another place, but cannot make it a hospital", () => {
+  const others = readOtherPlaces([other]);
+  const change = { number: 90, listed: other.name };
+  const lay = (edit: object) => withEdits(others, readPlaceEdits([{ ...change, ...edit }]));
+  expect(lay({ phone: "0917 000 0000", level: null })).toEqual([
+    { ...others[0], phone: "0917 000 0000" },
+  ]);
+  expect(() => lay({ level: 1 })).toThrow("gives 90 a level");
+});
+
 test("stops when PhilHealth lists the other place now, or its number was used before", () => {
   const others = readOtherPlaces([other]);
   expect(() => withOthers([{ ...listed, number: 90 }], others)).toThrow("the number 90");

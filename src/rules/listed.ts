@@ -234,6 +234,10 @@ export function withEdits(places: ListedPlace[], edits: PlaceEdit[]): ListedPlac
     const change = changes.get(place.number);
     if (!change) return place;
     const { name, level, phone, street, town } = { ...place, ...change };
+    if (place.isOther && level !== null)
+      throw new Error(
+        `data/place-edits.json gives ${place.number} a level, but a place from data/other-places.json can only be an infirmary.`,
+      );
     const edited = {
       ...place,
       name,
