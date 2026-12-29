@@ -143,7 +143,7 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - The data of a hospital has its point on the map only when its page shows the picture of the map. Its own website is there too, as `sameAs`, when the page links to it.
 - `/sitemap.xml` names four sitemaps: `sitemap-hospitals.xml` has the page of each place, `sitemap-places.xml` has `/hospitals/` and the pages of provinces and towns, `sitemap-hmos.xml` has `/hmo/` and the pages of the HMOs, and `sitemap-pages.xml` has the rest. Each page is in exactly one. Give only `/sitemap.xml` to Google Search Console, which then says for each of the four how many pages Google keeps. It gives no day for the four, because we do not know one.
 - `robots.txt` keeps every robot out of `/api/`, because each search there adds to the [totals](#totals). All pages are open to all of them, also for AI search, agents and training. The owner decided that, so it has no rule for a single robot.
-- The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+- The sitemap gives a day only for a page with listings, of a hospital, a town or an HMO: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
 
 ## IndexNow
 
@@ -155,7 +155,7 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - It sends nothing when the build is not for tarcare.com, or when tarcare.com does not show that build within about half a minute.
 - It never fails a deploy. When it cannot go on, it prints one line that starts with "IndexNow was not told". Run `pnpm indexnow send` to try again, on the same computer and before the next build. A page that is missed this way is still in the sitemap.
 - To see what a deploy would send, run `FOR_SITE=live pnpm build:real` and then `pnpm indexnow dry-run`. It sends nothing.
-- The key is in `tools/indexnow/tell.ts`, and the build puts it in a file with its name. It is public, as IndexNow wants: it shows only that whoever sends an address can also change the site.
+- The key is in `tools/indexnow/tell.ts`, and the build puts it in a file with its name. The file proves that the site takes part. IndexNow says that only we and the search engines should know the key, but this repo is public, so anyone can read it here. With it, someone can ask search engines to read pages of tarcare.com again and use up how often we may ask, and nothing else.
 
 ## HMO pages
 

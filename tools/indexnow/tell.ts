@@ -6,7 +6,8 @@ import { SITE } from "../../src/data/site.ts";
 import { BUILT_FROM, type BuiltFrom } from "../built/why-not.ts";
 import { changedPages, MARKS, readMarks, type Marks } from "./marks.ts";
 
-// Public by design: the site shows it in a file with this name, which proves that we sent the request.
+// The site shows it in a file with this name. It is no secret: with it, someone can only ask search engines
+// to read our pages again. See "IndexNow" in docs/plan.md.
 export const KEY = "dce1bf0b2be14da49f0cf47d1d10ddec";
 
 export const LIVE = {
