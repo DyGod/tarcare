@@ -62,20 +62,19 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 16  | Find which hospitals in one town list an HMO, on one page                              | Done  |
 | 17  | Read the page for the nearest ER in Filipino                                           | Done  |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person | Done  |
-| 19  | Use the site at its own address                                                        | Owner |
+| 19  | Use the site at its own address                                                        | Done  |
 
 On 26 December 2026 the owner approved the words of 17, in `src/pages/pinakamalapit-na-er.astro`, and for 18 [what we count](#totals) and the terms page.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
-## Before launch
+## Since the launch
+
+The owner had tarcare.com put online on 29 December 2026, with [`pnpm deploy:live`](#what-each-site-shows), and its Worker got the secret of [Turnstile](#turnstile) right after. Still to do:
 
 - Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
-- Run [`pnpm deploy:live`](#what-each-site-shows). Nobody has run it yet. Its database was made on 28 December 2026 and is empty until then, so nothing stops the command any more: it fills the database and puts tarcare.com online.
-- Give the Worker of tarcare.com the secret of [Turnstile](#turnstile), right after its first deploy.
 - Know what a flood can use. The Cloudflare account is on the paid Workers plan, which has 25 billion row reads and 50 million row writes a month. A place search reads about 200 rows. `ALL_PLACES` in `wrangler.jsonc` stops them at 1,200 a minute at one location of Cloudflare, which is at most about 10 billion rows a month. When it is reached, only the place search says to wait, and the nearest ER goes on. dev and live share the account.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
-- Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
 
 ## Hospital pages
@@ -206,7 +205,7 @@ The Worker takes only an answer from our own form, on the address that the repor
 1. Deploy, so that the form has the widget.
 2. Right after, give that Worker the secret, `TURNSTILE_SECRET`. It stays there through later deploys.
 
-With the secret and no widget, every report is refused. With the widget and no secret, every report is taken. So never deploy older code, from before the site key, without `wrangler secret delete TURNSTILE_SECRET` first. tarcare.com needs its own secret at the launch: `wrangler secret list --env=` shows if it is there.
+With the secret and no widget, every report is refused. With the widget and no secret, every report is taken. So never deploy older code, from before the site key, without `wrangler secret delete TURNSTILE_SECRET` first. Each Worker has its own secret: `wrangler secret list --env=` shows if that of tarcare.com is there.
 
 ## Addresses
 
