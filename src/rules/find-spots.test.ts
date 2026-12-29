@@ -216,6 +216,9 @@ test("looks in the names first, and in the areas only when that finds few", asyn
   const rizal = Array.from({ length: 10 }, (_, i) => spot(TIER.town, `Rizal ${i}`, "Rizal"));
   const search = (run: RunQuery) => find(run, { text: "rizal", only: "hospitals" });
   expect(await asked(search, ...rizal)).toEqual(['kind : hospital AND keys : (("RIZAL" *))']);
+  expect(await asked((run) => find(run, { text: "rizal", only: "x" }), ...rizal)).toEqual([
+    'keys : (("RIZAL" *))',
+  ]);
   expect(await asked(search, ...rizal.slice(1))).toEqual([
     'kind : hospital AND keys : (("RIZAL" *))',
     'kind : hospital AND {keys area_keys} : (("RIZAL" *))',

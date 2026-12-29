@@ -206,26 +206,30 @@ export function stepsIn(page: Page) {
 
   // Someone opens one of our addresses, or changes it by hand. The start always comes first, so that Back
   // leads there. When it is what they come from, it is there already.
-  async function visit(how: How) {
+  function visit(how: How) {
     const link = readAddress(location.hash || location.search);
     const er = own !== HOME.path;
     const linked = link.hmo !== null && !er;
     const hmo = linked ? (choiceOf(link.hmo)?.id ?? null) : page.savedHmo();
     const spot = spotIn(link.near, link.others);
     go({ step: "start", hmo, linked, er, spot, map: link.map, choice: link.at }, "replaceState");
-    const mine = now;
+    const isKnown = hmo !== null || !linked;
     // A returning visitor finds the start filled in. The page of the nearest ER asks for nothing more.
     const next = spot ?? (er || (hmo && !linked) ? "here" : null);
-    const isKnown = hmo !== null || !linked;
+    void goFurther(isKnown ? next : null, how);
+  }
+
+  async function goFurther(next: Step["spot"], how: How) {
+    const mine = now;
     // A link never makes the browser ask for the location. A tap does.
-    if (!next || !isKnown || (next === "here" && !(await page.isLocationAllowed()))) {
+    if (!next || (next === "here" && !(await page.isLocationAllowed()))) {
       void nameSpot();
       page.checkSignal();
       return;
     }
     // By now the person may have tapped something themselves.
     if (now !== mine) return;
-    if (er || spot) {
+    if (now.er || now.spot) {
       goOn({ spot: next }, how);
       void nameSpot();
       return;
@@ -240,11 +244,12 @@ export function stepsIn(page: Page) {
       return now;
     },
 
-    // Call it once. A refresh, and Back from another page, open the step they were at.
+    // A refresh, and Back from another page, open the step they were at. It throws when the first screen
+    // cannot show, so that the page does not say it has started.
     open: (isNewVisit: boolean) => {
       const step = isNewVisit ? null : readStep(history.state);
       if (!step) {
-        void visit("pushState");
+        visit("pushState");
         return;
       }
       go(step, "replaceState");
@@ -252,7 +257,6 @@ export function stepsIn(page: Page) {
       page.checkSignal();
     },
 
-    // Call it for each `popstate`.
     popped: () => {
       // Back to an earlier visit of the same path, Safari leaves the state out of the event.
       const state: unknown = history.state;
@@ -264,7 +268,7 @@ export function stepsIn(page: Page) {
       // Someone changed the address by hand, or chose a city. Each step of ours has a state.
       if (state === null) {
         if (isElsewhere()) location.reload();
-        else void visit(now.step === "start" ? "replaceState" : "pushState");
+        else visit(now.step === "start" ? "replaceState" : "pushState");
         return;
       }
       const step = readStep(state);

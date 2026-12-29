@@ -4,7 +4,8 @@ import { allow, asD1, migrated, refuse } from "./made-up.ts";
 
 const database = migrated();
 database.exec(`INSERT INTO places (id, name, kind, level, town, area, lat, lon) VALUES
-  (1, 'A', 'hospital', 1, 'Pasig', 'Pasig, Metro Manila', 14.6, 121.03)`);
+  (1, 'A', 'hospital', 1, 'Pasig', 'Pasig, Metro Manila', 14.6, 121.03),
+  (2, 'B', 'hospital', 1, 'San Fernando', 'San Fernando, Pampanga', 15.03, 120.69)`);
 
 const send = (path: string, body: object, change: object) =>
   app.request(
@@ -56,9 +57,10 @@ test("all place searches together have one count, which a network over its own d
 });
 
 test("a hospital that an address calls by its number comes with its province", async () => {
-  const response = await send("/api/places", { slug: "1" }, {});
-  expect(await response.json()).toMatchObject({
-    spots: [{ name: "A", area: "Pasig, Metro Manila", slug: "1" }],
+  const response = await send("/api/places", { slug: "2" }, {});
+  const [name, area, slug] = ["B", "San Fernando, Pampanga", "2"];
+  expect(await response.json()).toEqual({
+    spots: [{ name, area, slug, kind: "hospital", place: 2, lat: 15.03, lon: 120.69 }],
   });
   expect((await send("/api/places", { slug: "01" }, {})).status).toBe(400);
 });

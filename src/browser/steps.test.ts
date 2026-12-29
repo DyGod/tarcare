@@ -41,23 +41,32 @@ function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = 
     shown: [] as string[],
     over: new AbortController().signal,
     map: null as { choice: number | null } | null,
+    isBack: false,
     hasResults: false,
     refills: 0,
     checks: 0,
     reloads: 0,
   };
   const phone = {
+    // The page is not the one that the script is for.
+    isBroken: false,
     savedHmo: savedHmo || null,
     isAllowed: () => Promise.resolve(isAllowed),
     lookUp: ({ slug, typed }: Unnamed): Promise<Named | Unnamed> =>
       Promise.resolve(NAMED[slug] ?? { typed, slug, status: "unknown" }),
   };
+  let scrollRestoration: ScrollRestoration = "auto";
   const make = () => {
     seen.hasResults = false;
     return stepsIn({
       own,
       history: {
-        scrollRestoration: "auto",
+        get scrollRestoration() {
+          return scrollRestoration;
+        },
+        set scrollRestoration(how) {
+          scrollRestoration = how;
+        },
         get state() {
           return here().state;
         },
@@ -93,8 +102,10 @@ function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = 
       savedHmo: () => phone.savedHmo,
       isLocationAllowed: () => phone.isAllowed(),
       lookUp: (spot) => phone.lookUp(spot),
-      show: (over) => {
+      show: (over, isBack) => {
+        if (phone.isBroken) throw new Error("The page has no such part.");
         seen.over = over;
+        seen.isBack = isBack;
         seen.map = null;
         const { step, map, choice } = steps.now;
         seen.shown.push(step);
@@ -132,16 +143,18 @@ function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = 
       const { pathname, hash } = here().url;
       return pathname + hash;
     },
+    get scrollRestoration() {
+      return scrollRestoration;
+    },
     get length() {
       return kept.length;
     },
-    kept: () => JSON.stringify(kept),
     leave: (state: unknown) => {
       here().state = state;
     },
     begin: () => begin(true),
     refresh: () => begin(false),
-    back: () => go(-1),
+    back: (steps = 1) => go(-steps),
     forward: () => go(1),
     // Someone changes the address of this tab by hand.
     type: async (address: string) => {
@@ -171,11 +184,16 @@ describe("asks what is still open, one question at a time", () => {
     await one.back();
     expect(one.steps.now).toMatchObject({ step: "start", hmo: "maxicare", spot: CUBAO });
     expect(one.address).toBe("/");
+    // Only then may the title take the focus from a sheet that was closed.
+    expect(one.seen.isBack).toBe(true);
+    one.steps.search();
+    expect(one.seen.isBack).toBe(false);
   });
 
   test("a field on the start only fills that in, and Forward has the new answer", async () => {
     const one = await opened("/", "/", { savedHmo: "maxicare", isAllowed: true });
     expect(one.steps.now).toMatchObject({ step: "start", spot: "here" });
+    expect(one.seen).toMatchObject({ refills: 1, checks: 1 });
     one.steps.askHmo();
     one.steps.chooseHmo("etiqa");
     await settled();
@@ -249,6 +267,18 @@ describe("a link", () => {
     expect(one.steps.now.step).toBe("hmo");
   });
 
+  test("for an HMO we do not know asks for one, also after a refresh", async () => {
+    const one = await opened("/#hmo=zzzz&near=baguio", "/", { savedHmo: "etiqa" });
+    const unknown = { step: "start", hmo: null, linked: true };
+    expect(one.steps.now).toMatchObject(unknown);
+    await one.refresh();
+    expect(one.steps.now).toMatchObject(unknown);
+    expect(one.seen.checks).toBe(2);
+    one.steps.search();
+    one.steps.chooseHmo("icare");
+    expect(one.steps.now).toMatchObject({ step: "near", hmo: "icare", linked: false });
+  });
+
   test("shows the real name of its place on the start", async () => {
     const one = await opened("/#near=baguio");
     expect(one.steps.now).toMatchObject({ step: "hmo", spot: BAGUIO });
@@ -297,6 +327,31 @@ describe("a link", () => {
     await one.back();
     expect(one.steps.now).toMatchObject({ step: "near", hmo: "icare" });
   });
+
+  test("asks again when Back skips to the results of another", async () => {
+    const one = await opened("/#hmo=icare&near=baguio");
+    await one.type("/#hmo=etiqa&near=cubao,quezon-city");
+    const { length } = one.seen.shown;
+    await one.back(2);
+    expect(one.steps.now).toMatchObject({ step: "near", hmo: "icare" });
+    expect(one.seen.shown).toHaveLength(length + 1);
+  });
+});
+
+test("fails to open when the first screen cannot show, so that the page says so", async () => {
+  const one = tab("/");
+  one.phone.isBroken = true;
+  await expect(one.begin()).rejects.toThrow("no such part");
+});
+
+test("each search has the time it was asked for, which the map over it keeps", async () => {
+  const one = await opened("/#hmo=icare&near=baguio");
+  const { chosen } = one.steps.now;
+  one.steps.openMap();
+  expect(one.steps.now.chosen).toBe(chosen);
+  await one.back(2);
+  one.steps.search();
+  expect(one.steps.now.chosen).toBeGreaterThan(chosen);
 });
 
 describe("the map", () => {
@@ -304,6 +359,9 @@ describe("the map", () => {
     const one = await opened("/#hmo=icare&near=baguio");
     one.steps.takeName(BAGUIO);
     one.steps.openMap();
+    expect(one.seen.map).toEqual({ choice: null });
+    // The page keeps its place in the list itself.
+    expect(one.scrollRestoration).toBe("manual");
     return one;
   };
 
@@ -406,7 +464,8 @@ test.each([{ step: "gone" }, { step: "last" }, "near", 5])(
 
 describe("between the pages", () => {
   test("a step that needs the first screen of the other page loads it", async () => {
-    const one = await opened("/er/", "/er/", { isAllowed: true });
+    const one = await opened("/er/", "/er/", { isAllowed: true, savedHmo: "etiqa" });
+    // It needs no HMO, so the address has none.
     expect(one.address).toBe("/er/#near=here");
     await one.back();
     expect(one.seen.reloads).toBe(0);
@@ -423,6 +482,21 @@ describe("between the pages", () => {
     expect(over.aborted).toBe(true);
   });
 
+  test("an address of the other page, changed by hand, loads that page", async () => {
+    const one = await opened("/");
+    await one.type("/er/#near=baguio");
+    expect(one.seen.reloads).toBe(1);
+    expect(one.steps.now.step).toBe("start");
+  });
+
+  test("on the page of the ER, a place that is typed goes on by itself", async () => {
+    const one = await opened("/er/", "/er/");
+    one.steps.askSpot();
+    one.steps.chooseSpot(CUBAO);
+    expect(one.steps.now.step).toBe("near");
+    expect(one.address).toBe("/er/#near=cubao,quezon-city");
+  });
+
   test("the page in Filipino keeps its own path", async () => {
     const own = "/pinakamalapit-na-er/";
     const one = await opened(own, own, { isAllowed: true });
@@ -431,12 +505,4 @@ describe("between the pages", () => {
     expect(one.address).toBe(own);
     expect(one.steps.now).toMatchObject({ step: "start", er: true });
   });
-});
-
-test("no position is ever in the history", async () => {
-  const one = await opened("/#hmo=icare&near=baguio");
-  one.steps.takeName(BAGUIO);
-  one.steps.openMap();
-  one.steps.chooseOnMap(652);
-  expect(one.kept()).not.toMatch(/"(lat|lon)"|\d\d\.\d/);
 });

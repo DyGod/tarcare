@@ -119,17 +119,17 @@ const drawCard = (within: Element, hmo: Hmo | null) => {
 };
 
 function fillLinked() {
-  const { text, useOwn } = sayLink(steps.now, savedHmo());
+  const { text, useOwn, besideHmos } = sayLink(steps.now, savedHmo());
   linkBox.hidden = !text;
   find("#linked-text", HTMLElement).textContent = text;
   useSaved.hidden = !useOwn;
   useSaved.textContent = useOwn;
+  noteHmos(besideHmos);
 }
 
 function fillForm() {
   const { now } = steps;
   fillLinked();
-  noteHmos(sayLink(now, savedHmo()).besideHmos);
   offer.after(linkBox);
   if (own !== HOME.path) return;
   const hmo = choiceOf(now.hmo);

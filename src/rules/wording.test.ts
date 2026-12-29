@@ -80,6 +80,12 @@ describe("the title says what is shown and near what", () => {
       "No other Maxicare hospital confirmed near TMC yet",
       call,
     ],
+    [
+      "nothing listed near a spot, saved",
+      { answer: unlisted, isSaved: true, spot: cubao },
+      "No Maxicare hospital confirmed near Cubao",
+      call,
+    ],
     // Without an HMO there is nothing to confirm.
     ["every hospital", { answer: unlisted, hmo: NO_HMO }, "Near you", ""],
   ])("%s", (_, change, title, note) => {
@@ -189,6 +195,11 @@ describe("the last results", () => {
     );
   });
 
+  test("say when they were saved", () => {
+    const { at } = saySaved(last, { hmo: maxicare, spot: sanJuan }, today);
+    expect(plain(at)).toBe("Saved 22 Dec, 9:05 am.");
+  });
+
   const batangas: Named = { ...sanJuan, area: "Batangas", slug: "san-juan,batangas" };
   test.each<[string, Parameters<typeof saySaved>[1], string | null]>([
     ["the same", { hmo: maxicare, spot: sanJuan }, null],
@@ -243,6 +254,7 @@ describe("a link", () => {
     ],
     // The nearest ER needs no HMO.
     ["for the ER", [{ ...link, er: true }, "etiqa"], "", null],
+    ["for the ER and an HMO we do not know", [{ ...link, hmo: null, er: true }, null], "", null],
   ])("%s", (_, given, text, useOwn) => {
     expect(sayLink(...given)).toMatchObject({ text, useOwn });
   });
