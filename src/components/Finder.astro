@@ -18,11 +18,11 @@ import "../styles/sheets.css";
 // Finds hospitals and shows them. What fills #start is up to each page: `intro` says what it is for, and
 // `form` has the ways to begin. That can be in Filipino. All the rest is in English, and says so with `lang`.
 //
-// The title of each screen is the main heading while that screen shows. The HTML has one h1, that of
-// the start, and the others get their level from `aria-level`.
+// The HTML has one h1, that of the start. No other screen shows it, so there `aria-level` makes the title
+// the main heading.
 //
-// Search engines and AI tools do not quote what has `data-nosnippet`: errors, waiting and saved results.
-// It works only on a span, a div or a section.
+// `data-nosnippet` asks search engines not to quote errors, waiting and saved results. It works only on a
+// span, a div or a section.
 interface Props {
   title: string;
   description: string;

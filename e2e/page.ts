@@ -96,7 +96,7 @@ export const startTitle = (page: Page) =>
 // The main heading of the screen that shows. Playwright takes the level of a heading from its tag alone,
 // and not from `aria-level` as browsers do.
 export const mainHeading = (page: Page) =>
-  page.locator("h1:not([aria-level]), :is(h1, h2, h3)[aria-level='1']").filter({ visible: true });
+  page.locator("h1, [aria-level='1']").filter({ visible: true });
 
 // The page for the nearest ER in each language, with the words that the tests look for.
 export const ER_PAGES = {
