@@ -203,9 +203,22 @@ h3 {
 
 .hmos .hmo-card,
 .jump .hmo-card,
-.band .hmo-card {
+.band .hmo-card,
+h1 > .hmo-card {
   width: 2.125rem;
   height: 1.5rem;
+}
+
+/* Its card stands beside its name, and above it when the name needs the room. */
+h1:has(> .hmo-card) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-small);
+}
+
+.nearest + nav {
+  margin-top: var(--gap);
 }
 
 .hmos .right {
@@ -479,6 +492,7 @@ h3 {
   .hmos .hmo-card,
   .jump .hmo-card,
   .band .hmo-card,
+  h1 > .hmo-card,
   .hospital :is(.facts, .unsure) .icon,
   .to-er > .icon {
     display: none;

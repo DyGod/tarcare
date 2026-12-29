@@ -1,0 +1,13 @@
+---
+import { HMO_INDEX, MAIN_HMOS, pageOfHmo } from "../rules/hmo-pages.ts";
+
+// One link to the page of each of the 8 main HMOs. An HMO without a page of its own gets none.
+---
+
+<nav aria-label="Hospitals by HMO">
+  <p class="small">Hospitals by HMO</p>
+  <ul class="links">
+    {MAIN_HMOS.map((hmo) => <li><a href={pageOfHmo(hmo)}>{hmo.name}</a></li>)}
+    <li><a href={HMO_INDEX}>All HMOs</a></li>
+  </ul>
+</nav>

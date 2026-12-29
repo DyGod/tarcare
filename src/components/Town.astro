@@ -1,5 +1,6 @@
 ---
 import { ER, HOME, hashOf } from "../rules/address.ts";
+import { pageOfHmo } from "../rules/hmo-pages.ts";
 import { countPlaces } from "../rules/hospital.ts";
 import { pageOfProvince } from "../rules/province.ts";
 import {
@@ -117,6 +118,11 @@ const parts = [
                   <a href={HOME.path + hashOf({ hmo: hmo.id, near })}>
                     <Icon name="search" size={24} />{hmo.name} near {town}
                   </a>
+                  {hmo.main && (
+                    <a href={pageOfHmo(hmo)}>
+                      <Icon name="hospital" size={24} />All {hmo.name} hospitals
+                    </a>
+                  )}
                 </p>
               </Group>
             ))}

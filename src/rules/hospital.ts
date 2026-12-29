@@ -84,7 +84,7 @@ function nameGroups<Key>(groups: Map<Key, Listing[]>): Group<Key>[] {
   return rest ? [...named, { key: rest[0], who: "the others", many: true, isRest: true }] : named;
 }
 
-function fromWords({ key, many, isRest }: Omit<Group<Listing["source"]>, "who">): string {
+export function fromWords({ key, many, isRest }: Omit<Group<Listing["source"]>, "who">): string {
   switch (key) {
     case "website":
       return "from the hospital's website";

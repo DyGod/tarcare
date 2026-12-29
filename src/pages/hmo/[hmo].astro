@@ -1,0 +1,77 @@
+---
+import Brand from "../../components/Brand.astro";
+import Crumbs from "../../components/Crumbs.astro";
+import End from "../../components/End.astro";
+import ErLine from "../../components/ErLine.astro";
+import Group from "../../components/Group.astro";
+import HmoCards from "../../components/HmoCards.astro";
+import Icon from "../../components/Icon.astro";
+import Jump from "../../components/Jump.astro";
+import Layout from "../../components/Layout.astro";
+import PlaceItem from "../../components/PlaceItem.astro";
+import { hospitals } from "../../data/hospitals.ts";
+import { hashOf } from "../../rules/address.ts";
+import { cardOf } from "../../rules/hmos.ts";
+import {
+  aboutHmo,
+  descriptionOfHmo,
+  entriesOf,
+  groupsOfHmo,
+  headingOfHmo,
+  HMO_INDEX,
+  MAIN_HMOS,
+  markOf,
+  sourcesOfHmo,
+  titleOfHmo,
+} from "../../rules/hmo-pages.ts";
+import "../../styles/hospitals.css";
+
+export function getStaticPaths() {
+  return MAIN_HMOS.map((hmo) => ({ params: { hmo: hmo.id }, props: { hmo } }));
+}
+
+const { hmo } = Astro.props;
+const entries = entriesOf(hmo, hospitals);
+const groups = groupsOfHmo(hmo, hospitals);
+const sources = sourcesOfHmo(hmo, entries);
+---
+
+<Layout title={titleOfHmo(hmo)} description={descriptionOfHmo(hmo, entries)} wide>
+  <header><Brand /></header>
+  <main class="groups">
+    <Crumbs above={[{ name: "HMOs", href: HMO_INDEX }]} here={hmo.name} />
+    <div class="card">
+      <h1><svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>{headingOfHmo(hmo)}</h1>
+      <p>{aboutHmo(hmo, entries)} <strong>Call first.</strong></p>
+      <p>If {hmo.name} is missing at a hospital, we do not know if it is accepted there.</p>
+      {sources && <p>{sources}</p>}
+      <a class="act solid nearest" href={`/${hashOf({ hmo: hmo.id, near: "here" })}`}>
+        <Icon name="hospital" size={30} />Nearest {hmo.name} hospital to me
+      </a>
+      {
+        groups.length > 0 && (
+          <nav aria-label="Where">
+            <Jump to={groups.map(({ name, id, entries }) => ({ name, href: `#${id}`, many: entries.length }))} />
+          </nav>
+        )
+      }
+    </div>
+    <ErLine />
+    {
+      groups.map(({ id, title, entries, count, note, ...group }) => (
+        <Group {id} {title}>
+          <p class="small">We know of {count}{note && `. ${note}`}</p>
+          <ul class="towns">
+            {entries.map((entry) => (
+              <PlaceItem place={entry.place} day={entry.listing.checked} withTown>
+                {markOf(group, entry, hmo) && <p class="small">{markOf(group, entry, hmo)}</p>}
+              </PlaceItem>
+            ))}
+          </ul>
+        </Group>
+      ))
+    }
+    <End />
+  </main>
+  <HmoCards />
+</Layout>

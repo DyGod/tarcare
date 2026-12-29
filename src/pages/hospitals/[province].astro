@@ -6,6 +6,7 @@ import End from "../../components/End.astro";
 import ErLine from "../../components/ErLine.astro";
 import Group from "../../components/Group.astro";
 import HmoCards from "../../components/HmoCards.astro";
+import HmoLinks from "../../components/HmoLinks.astro";
 import HmoPreview from "../../components/HmoPreview.astro";
 import Jump from "../../components/Jump.astro";
 import Layout from "../../components/Layout.astro";
@@ -63,6 +64,7 @@ const MANY_TOWNS = 6;
           </ul>
         )
       }
+      <HmoLinks />
       {
         towns.length > MANY_TOWNS && (
           <nav aria-label="Cities and towns">

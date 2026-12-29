@@ -3,6 +3,7 @@ import Brand from "../../components/Brand.astro";
 import End from "../../components/End.astro";
 import ErLine from "../../components/ErLine.astro";
 import Group from "../../components/Group.astro";
+import HmoLinks from "../../components/HmoLinks.astro";
 import Icon from "../../components/Icon.astro";
 import Jump from "../../components/Jump.astro";
 import Layout from "../../components/Layout.astro";
@@ -38,6 +39,7 @@ const infirmaries = hospitals.filter(({ kind }) => kind === "infirmary").length;
       <a class="act solid nearest" href="/"><Icon name="hospital" size={30} />Find the nearest one</a>
     </div>
     <ErLine />
+    <div class="card"><HmoLinks /></div>
     {
       parts.map(({ part, places, provinces }) => (
         <Group title={part}>

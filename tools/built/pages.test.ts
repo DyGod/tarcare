@@ -6,7 +6,20 @@ import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { LOOK, pictureFor } from "../../src/data/pictures.ts";
 import { townsIn } from "../../src/data/towns.ts";
 import { formatKm } from "../../src/rules/distance.ts";
-import { ER_VERSIONS } from "../../src/rules/address.ts";
+import { ER_VERSIONS, hashOf } from "../../src/rules/address.ts";
+import {
+  aboutHmo,
+  entriesOf,
+  groupsOfHmo,
+  headingOfHmo,
+  HMO_INDEX,
+  MAIN_HMOS,
+  markOf,
+  newestDayOfHmo,
+  pageOfHmo,
+  sourcesOfHmo,
+  titleOfHmo,
+} from "../../src/rules/hmo-pages.ts";
 import { cardOf, HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import {
   answerOf,
@@ -271,18 +284,20 @@ test("a page names the HMOs its place lists, with card and day, and no other", (
       `Accredited HMO List ${its.length ? `${its.length} ` : "We have no list to show yet."}`,
     );
     const rows = plain(/<ul class="hmos">([^]*?)<\/ul>/.exec(html)?.[1] ?? "").split("<li>");
-    expect(all(html, /<h3[^>]*>([^<]*)<\/h3>/g).sort()).toEqual(
+    expect(all(html, /<h3[^>]*>(?:<a [^>]*>)?([^<]*)(?:<\/a>)?<\/h3>/g).sort()).toEqual(
       its.map(({ hmo }) => hmoOf(hmo)?.name).sort(),
     );
     for (const listing of its) {
       const hmo = hmoOf(listing.hmo);
       const day = formatDay(listing.checked, null);
       expect(text).toContain(`${hmo?.name ?? ""} Checked ${day} `);
-      const row = rows.find((one) => one.includes(`<h3>${hmo?.name ?? ""}</h3>`)) ?? "";
+      const row = rows.find((one) => one.includes(`${hmo?.name ?? ""}</`)) ?? "";
       expect(row).toContain(`<use href="${cardOf(hmo)}">`);
       expect(row).toContain(`title="Checked ${day}"`);
       expect(row).toContain(`<time datetime="${listing.checked}">`);
-      expect(row).not.toMatch(/<a |\bfrom\b/i);
+      // Only the name of a main HMO leads on, to the page of that HMO.
+      expect(all(row, /<a [^>]*href="([^"]*)"/g)).toEqual(hmo?.main ? [pageOfHmo(hmo)] : []);
+      expect(row.replace(/<h3>[^]*?<\/h3>/, "")).not.toMatch(/<a |\bfrom\b/i);
     }
     // Once for all of them, with each page that any is from.
     const sources = /<div class="sources">([^]*?)<\/div>/.exec(html)?.[1] ?? "";
@@ -301,7 +316,7 @@ test("a page names the HMOs its place lists, with card and day, and no other", (
 
 test("no page of a hospital, province or town says that an HMO is refused", () => {
   for (const [address, { text, title, description }] of publicPages)
-    if (address.startsWith("/hospitals/"))
+    if (address.startsWith("/hospitals/") || address.startsWith("/hmo/"))
       expect([text, ...title, ...description].join(" "), address).not.toMatch(
         /refus|reject|declin|unavailable|(not|never|no longer|n't) (accept|take|list|honou?r)|\b(0|no|none|without) (of the )?(hospitals?|HMOs?)\b (list|accept|take|in)/i,
       );
@@ -355,7 +370,9 @@ test("a province's page names at most 4 HMOs of a place, counts the rest, and sa
       const phone = hospitals.find((place) => place.id === id)?.phone;
       if (phone) expect(one).toContain(`href="tel:${phone.dial}"`);
     }
-    const elsewhere = html.replace(/<p class="preview">[^]*?<\/p>/g, "");
+    const elsewhere = html
+      .replace(/<p class="preview">[^]*?<\/p>/g, "")
+      .replace(/<nav aria-label="Hospitals by HMO">[^]*?<\/nav>/, "");
     const others = all(elsewhere, />([^<]+)</g).filter((text) => !names.has(text));
     for (const { name } of HMOS) expect(others.join(" "), address).not.toContain(name);
     expect(html.split('id="card-other"').length - 1, address).toBe(html.includes("<use ") ? 1 : 0);
@@ -646,7 +663,8 @@ test("the sitemap has a day only for a page with listings: the newest that it sh
   const withDay = [...towns.values()].filter(({ places }) =>
     places.some(({ id }) => listingsOf.has(id)),
   );
-  expect(known).toHaveLength(listingsOf.size + withDay.length);
+  const withHmo = MAIN_HMOS.filter(({ id }) => listings.some(({ hmo }) => hmo === id));
+  expect(known).toHaveLength(listingsOf.size + withDay.length + withHmo.length);
   for (const day of known) expect(day).toMatch(/^\d{4}-\d\d-\d\d$/);
   expect(read("sitemap.xml")).not.toMatch(/priority|changefreq/);
 });
@@ -824,7 +842,7 @@ test("the breadcrumbs lead up from every hospital, province and town", () => {
   for (const [address, page] of publicPages) {
     const depth = /^\/hospitals\/(\d+|[^/]+\/[^/]+)\/$/.test(address)
       ? 3
-      : /^\/hospitals\/\D/.test(address)
+      : /^\/hospitals\/\D|^\/hmo\/[^/]+\/$/.test(address)
         ? 2
         : 0;
     const all = steps(page);
@@ -860,4 +878,144 @@ test("every list of hospitals leads to the nearest ER, and says how many places 
       ),
     ),
   );
+});
+
+test("each of the 8 main HMOs has a page, and a page that lists them, and no other HMO has one", () => {
+  expect(MAIN_HMOS).toHaveLength(8);
+  const found = publicPages
+    .map(([address]) => address)
+    .filter((address) => address.startsWith("/hmo/"));
+  expect(found.sort()).toEqual([HMO_INDEX, ...MAIN_HMOS.map(pageOfHmo)].sort());
+  const index = open(HMO_INDEX);
+  expect(index.title[0]).toBe("Accredited hospitals by HMO: TarCare");
+  for (const hmo of MAIN_HMOS) {
+    const row = new RegExp(
+      `<a href="${pageOfHmo(hmo)}">${hmo.name}</a>\\s*<span class="small">(\\d+)<`,
+    ).exec(index.html);
+    expect(Number(row?.[1]), hmo.name).toBe(entriesOf(hmo, hospitals).length);
+    expect(index.html).toContain(`<use href="${cardOf(hmo)}">`);
+  }
+  // Pairs of an HMO and a city would be near copies.
+  for (const address of found) expect(address).toMatch(/^\/hmo\/([a-z0-9-]+\/)?$/);
+  expect(index.data.map((one) => one["@type"])).toEqual([]);
+  expect(index.links).not.toContain("/hmo/coop-health/");
+});
+
+test("an HMO page has every hospital and infirmary that lists the HMO and no other, by group, with a day and a phone", () => {
+  for (const hmo of MAIN_HMOS) {
+    const address = pageOfHmo(hmo);
+    const { html, text, title, description, links, data } = open(address);
+    const entries = entriesOf(hmo, hospitals);
+    expect(title[0], address).toBe(titleOfHmo(hmo));
+    expect(title[0]?.length).toBeLessThanOrEqual(60);
+    expect(/<h1[^>]*>([^]*?)<\/h1>/.exec(html)?.[1]?.replace(/<[^>]*>/g, "")).toBe(
+      headingOfHmo(hmo),
+    );
+    expect(text).toContain(aboutHmo(hmo, entries));
+    expect(text).toContain("Call first.");
+    expect(text).toContain(
+      `If ${hmo.name} is missing at a hospital, we do not know if it is accepted there.`,
+    );
+    expect(text).toContain(sourcesOfHmo(hmo, entries));
+    expect(html).toContain('<a class="to-er" href="/er/">');
+    expect(links).toContain(`/${hashOf({ hmo: hmo.id, near: "here" })}`);
+    expect(links).toContain(HMO_INDEX);
+    expect(data.map((one) => one["@type"])).toEqual(["BreadcrumbList"]);
+    expect(description[0]).toContain(hmo.name);
+    // An HMO's own website is not named, because the repo has none.
+    expect(
+      links
+        .filter((link) => /^https?:/.test(link))
+        .every((link) => /openstreetmap|overturemaps|openmaptiles/.test(link)),
+    ).toBe(true);
+    const said = saidOf(/<ul class="towns">[^]*<\/main>/.exec(html)?.[0] ?? "");
+    expect([...said.keys()].sort()).toEqual(entries.map(({ place }) => place.id).sort());
+    const groups = groupsOfHmo(hmo, hospitals);
+    expect(new Set(groups.map(({ id }) => id)).size).toBe(groups.length);
+    expect(all(html, /<h2 class="band">([^<]*)<\/h2>/g)).toEqual(groups.map(({ title }) => title));
+    if (groups.length)
+      expect(all(html, /<a href="#([^"]*)">/g)).toEqual(groups.map(({ id }) => id));
+    for (const group of groups) {
+      const part = partOf(html, group.id);
+      expect(part).toContain(`We know of ${group.count}`);
+      expect(plain(part)).toContain(group.note);
+      expect(group.entries.map(({ place }) => place.id)).toEqual([...saidOf(part).keys()]);
+      for (const entry of group.entries) {
+        const { place, listing } = entry;
+        const one = saidOf(part).get(place.id) ?? "";
+        expect(plain(one)).toContain(place.name);
+        expect(plain(one)).toContain(place.town);
+        expect(one).toContain(kindLabel(place));
+        expect(one).toContain(`title="Checked ${formatDay(listing.checked, null)}"`);
+        expect(all(one, /<time datetime="([^"]*)"/g)).toEqual([listing.checked]);
+        if (place.phone) expect(one).toContain(`href="tel:${place.phone.dial}"`);
+        expect(one.includes("tel:")).toBe(place.phone !== null);
+        const mark = markOf(group, entry, hmo);
+        expect(plain(one).includes(mark ?? "\u0000")).toBe(mark !== null);
+        // The name is the only link to another page, and it was cut off at its start.
+        expect(all(one.split("</li>")[0] ?? "", /<a [^>]*href="(\/[^"]*)"/g)).toEqual([]);
+      }
+    }
+    // Infirmaries are marked and never counted as hospitals.
+    const infirmaries = entries.filter(({ place }) => place.kind === "infirmary").length;
+    expect(html.match(/<span class="unseen" data-kind-whole>Infirmary</g)?.length ?? 0).toBe(
+      infirmaries,
+    );
+    expect(
+      plain(html)
+        .match(/We know of [^<]*/g)
+        ?.join(" ") ?? "",
+    ).toContain(infirmaries ? "infirmar" : "hospital");
+    // The newest day, in the sitemap.
+    const day = newestDayOfHmo(entries);
+    expect(read("sitemap.xml")).toContain(
+      `<loc>${SITE}${address}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`,
+    );
+  }
+});
+
+test("a script is never needed on an HMO page, and no HMO page says that an HMO refuses", () => {
+  for (const hmo of MAIN_HMOS) {
+    const { html } = open(pageOfHmo(hmo));
+    expect(html.match(/<script(?! type="application\/ld\+json")/g) ?? []).toEqual([]);
+  }
+  const banned = /official|complete list|partner|endorse|authori[sz]ed/i;
+  for (const hmo of MAIN_HMOS) {
+    const { text } = open(pageOfHmo(hmo));
+    // "not complete" is the one place where the word may stand.
+    expect(text.replace(/the list is not complete/g, "")).not.toMatch(/\bcomplete\b/i);
+    expect(text).not.toMatch(banned);
+  }
+});
+
+test("hospital, town and province pages and the start and the foot lead to the pages of the main HMOs", () => {
+  const main = MAIN_HMOS.map(pageOfHmo);
+  const others = HMOS.filter(({ main }) => !main).map(({ id }) => `/hmo/${id}/`);
+  for (const [address, { links }] of publicPages) {
+    expect(
+      links.filter((link) => others.includes(link)),
+      address,
+    ).toEqual([]);
+    if (/^\/hospitals\/\d/.test(address)) {
+      const its = hospitals.find(({ id }) => pageOf(id) === address)?.listings ?? [];
+      const names = its.flatMap(({ hmo }) => (hmoOf(hmo)?.main ? [`/hmo/${hmo}/`] : []));
+      expect(
+        links.filter((link) => link.startsWith("/hmo/") && link !== HMO_INDEX),
+        address,
+      ).toEqual(names);
+    }
+  }
+  for (const [address] of provincePages) {
+    const { links } = open(address);
+    for (const page of main) expect(links, address).toContain(page);
+  }
+  for (const address of ["/hospitals/", "/"])
+    for (const page of main) expect(open(address).links).toContain(page);
+  for (const [address, { places }] of towns) {
+    const { links } = open(address);
+    for (const hmo of MAIN_HMOS)
+      expect(links.includes(pageOfHmo(hmo)), `${address} ${hmo.id}`).toBe(
+        places.some(({ listings }) => listings.some((one) => one.hmo === hmo.id)),
+      );
+  }
 });

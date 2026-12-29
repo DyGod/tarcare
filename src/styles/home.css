@@ -107,7 +107,8 @@ main:has(#my-hmo.filled):has(#my-place.filled) .look {
   font-weight: var(--weight-firm);
 }
 
-.about {
+.about,
+.hmo-pages {
   margin-top: var(--gap);
 }
 

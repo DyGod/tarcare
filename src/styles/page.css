@@ -131,7 +131,7 @@ h2 {
 }
 
 /* So that how far and where stay one thing to read. */
-.where > [data-town]:not(:empty)::before {
+.where > :not(:first-child)[data-town]:not(:empty)::before {
   content: "· " / "";
 }
 
