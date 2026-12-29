@@ -42,13 +42,6 @@ test.each<[string, string, (asked: string) => Response, string]>([
     "/ tells search engines to leave it out",
   ],
   [
-    "the start itself tells search engines to leave it out",
-    "/",
-    () =>
-      new Response(built("/").replace("<head>", '<head><meta name="robots" content="noindex">')),
-    "/ tells search engines to leave it out",
-  ],
-  [
     "robots may read nothing",
     "/robots.txt",
     () => new Response(`User-agent: *\nDisallow: /\n${SITEMAP}`),
@@ -82,6 +75,15 @@ test.each<[string, string, (asked: string) => Response, string]>([
   ],
 ])("says so when %s", async (_, path, other, fault) => {
   expect(await faultsWith(path, other)).toEqual([fault]);
+});
+
+test.each([
+  ["robots", "noindex"],
+  ["googlebot", "none"],
+])("the start itself tells %s: %s", async (name, content) => {
+  const meta = `<head><meta name="${name}" content="${content}">`;
+  const start = () => new Response(built("/").replace("<head>", meta));
+  expect(await faultsWith("/", start)).toEqual(["/ tells search engines to leave it out"]);
 });
 
 test("a rule for a part of the site is no fault", async () => {
