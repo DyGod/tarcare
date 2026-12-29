@@ -530,6 +530,38 @@ test("every public page has its own address, title and description", () => {
   }
 });
 
+const FINDERS = {
+  "/": "Find HMO accredited hospitals near you",
+  "/er/": "Find the nearest ER (emergency room)",
+  "/pinakamalapit-na-er/": "Hanapin ang pinakamalapit na ER",
+};
+
+test("the main heading of a page that finds hospitals says what it does, and is not the logo", () => {
+  for (const [address, words] of Object.entries(FINDERS)) {
+    const { html } = open(address);
+    expect(all(html, /<h1 id="start-title" tabindex="-1">([^<]*)<\/h1>/g), address).toEqual([
+      words,
+    ]);
+    expect(/<header>[^]*?<\/header>/.exec(html)?.[0], address).not.toMatch(/<h\d/);
+  }
+});
+
+test("search engines are asked not to quote errors, waiting and saved results, and nothing else", () => {
+  const start = ["saved", "unstarted", "offer", "linked", "card", "wait", "problem"];
+  const quiet: Record<string, string[]> = {
+    "/report/": ["<div data-nosnippet>", "unstarted"],
+  };
+  for (const address of Object.keys(FINDERS)) quiet[address] = start;
+  for (const [address, { html }] of pages) {
+    const tags = html.match(/<[^<>]* data-nosnippet[^<>]*>/g) ?? [];
+    for (const tag of tags) expect(tag, address).toMatch(/^<(span|div|section) /);
+    const names = tags.map(
+      (tag) => /id="([^"]*)"/.exec(tag)?.[1] ?? /class="([^"]*)"/.exec(tag)?.[1] ?? tag,
+    );
+    expect(names, address).toEqual(quiet[address] ?? []);
+  }
+});
+
 test("the ER page names itself and the one in the other language, and no other page has two", () => {
   const versions = Object.entries(ER_VERSIONS).map(([code, path]) => `${code} ${SITE}${path}`);
   for (const [address, { html, links }] of publicPages) {
@@ -835,7 +867,24 @@ test("the about page is in the sitemap, and says that a missing HMO is not a no"
   expect(text).toContain("does not mean the hospital refuses it");
   expect(text).toContain("Call");
   expect(text).toContain("the last day we saw or heard");
-  expect(text).toContain("TarCare is still being built");
+});
+
+test("no page says that the site is unfinished, and the warnings that matter are still there", () => {
+  for (const [address, { html }] of pages)
+    expect(html, address).not.toMatch(/still being built|check anything important/i);
+  for (const address of [ABOUT, "/terms/"]) {
+    const { text } = open(address);
+    for (const warning of [
+      /life/i,
+      "nearest ER",
+      "Do not wait for this site.",
+      /call (the hospital first|before you go)/i,
+      "a plan can exclude a hospital",
+      "A hospital can stop accepting an HMO at any time",
+      "a phone number or map position can be wrong",
+    ])
+      expect(text, address).toMatch(warning);
+  }
 });
 
 test("the about page names where the information comes from, and no one who stands behind it", () => {

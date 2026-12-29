@@ -1338,7 +1338,7 @@ for (const [where, at, width, height, limit] of [
     await expect(tarsier(page)).toHaveCSS("pointer-events", "none");
     expect(await topOf(rows(page).first())).toBeLessThanOrEqual(limit);
     const sits = await box(tarsier(page));
-    for (const other of await boxes(page.locator("#risk, #closer:visible, header h1")))
+    for (const other of await boxes(page.locator("#risk, #closer:visible, header .brand")))
       expect(touch(sits, other)).toBe(false);
     await show(page).click();
     await isDrawn(page);
@@ -1805,7 +1805,7 @@ for (const [width, height] of [
       bottom: await topOf(credit(page)),
     });
     await expect(bar(page)).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
+    await expect(page.locator("header")).toBeHidden();
     await expect(page.locator("footer")).toBeHidden();
     const list = await box(drawer(page));
     expect(list.top).toBeGreaterThan((await box(page.locator("#stay"))).bottom);
