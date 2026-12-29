@@ -1,4 +1,4 @@
-// What a visitor of the site would find wrong now. It only reads: a look-up of a town is not counted as
+// What a visitor of the site would find wrong now. It only reads: a look-up of a spot is not counted as
 // a search, and nothing is written.
 interface Look {
   path: string;
@@ -21,9 +21,18 @@ const pageAt = (path: string): Look => ({
   },
 });
 
+// The slug of a hospital is its number. When this one goes away, the test of the built site fails.
+const HOSPITAL = "659";
+
+const spotAt = (slug: string): Look => ({
+  path: "/api/places",
+  body: { slug },
+  faultIn: (text) => !text.includes(`"slug":"${slug}"`) && `does not find ${slug}`,
+});
+
 const LOOKS: Look[] = [
   pageAt("/"),
-  pageAt("/hospitals/659/"),
+  pageAt(`/hospitals/${HOSPITAL}/`),
   {
     path: "/robots.txt",
     // Whoever the rule is for, because we let every robot in.
@@ -35,12 +44,10 @@ const LOOKS: Look[] = [
     faultIn: (text) =>
       !/^\s*sitemap:\s*https:\/\/tarcare\.com\/\S/im.test(text) && "does not name the sitemap",
   },
-  {
-    // Needs both the Worker and the database.
-    path: "/api/places",
-    body: { slug: "pasig" },
-    faultIn: (text) => !text.includes('"slug":"pasig"') && "does not find Pasig",
-  },
+  // Both need the Worker and the database. A town comes from the table of spots, and a hospital from the
+  // places and listings that every search needs.
+  spotAt("pasig"),
+  spotAt(HOSPITAL),
 ];
 
 async function faultOf({ path, body, faultIn }: Look, site: string, ask: typeof fetch) {

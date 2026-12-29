@@ -6,16 +6,17 @@ const dist = new URL("../../dist/", import.meta.url);
 const built = (path: string) =>
   readFileSync(new URL(`.${path.endsWith("/") ? `${path}index.html` : path}`, dist), "utf8");
 
-// The built site, with what the API says of Pasig, and one address that answers something else.
+// The built site, with an API that finds every spot, and one address that answers something else.
 const siteWith =
-  (path?: string, other?: () => Response): typeof fetch =>
-  (input) => {
+  (path?: string, other?: (asked: string) => Response): typeof fetch =>
+  (input, init) => {
     const { pathname } = new URL(input instanceof Request ? input.url : input);
-    if (pathname === path && other) return Promise.resolve().then(other);
-    const text = pathname === "/api/places" ? '{"spots":[{"slug":"pasig"}]}' : built(pathname);
+    const asked = typeof init?.body === "string" ? init.body : "";
+    if (pathname === path && other) return Promise.resolve(asked).then(other);
+    const text = pathname === "/api/places" ? `{"spots":[${asked}]}` : built(pathname);
     return Promise.resolve(new Response(text));
   };
-const faultsWith = (path?: string, other?: () => Response) =>
+const faultsWith = (path?: string, other?: (asked: string) => Response) =>
   faultsOf("https://tarcare.com", siteWith(path, other));
 
 // So that a change to the pages is noticed here, and not by an email after the deploy.
@@ -24,7 +25,7 @@ test("the built site has no fault", async () => {
 });
 
 const SITEMAP = "Sitemap: https://tarcare.com/sitemap.xml";
-test.each<[string, string, () => Response, string]>([
+test.each<[string, string, (asked: string) => Response, string]>([
   ["the start is broken", "/", () => new Response("", { status: 500 }), "/ answers 500"],
   ["the start goes elsewhere", "/", () => new Response(null, { status: 302 }), "/ answers 302"],
   ["someone else has the address", "/", () => new Response("TarCare"), "/ is not our page"],
@@ -60,10 +61,16 @@ test.each<[string, string, () => Response, string]>([
     "/robots.txt does not name the sitemap",
   ],
   [
-    "the database is empty",
+    "the database has no spots",
     "/api/places",
-    () => new Response('{"spots":[]}'),
-    "/api/places does not find Pasig",
+    (asked) => new Response(asked.includes("659") ? asked : '{"spots":[]}'),
+    "/api/places does not find pasig",
+  ],
+  [
+    "the database has no places",
+    "/api/places",
+    (asked) => new Response(asked, { status: asked.includes("659") ? 500 : 200 }),
+    "/api/places answers 500",
   ],
   [
     "there is no answer",
@@ -85,8 +92,8 @@ test("a rule for a part of the site is no fault", async () => {
 test.each(["/robots.txt", "/api/places"])(
   "%s may stay out of the results of a search",
   async (path) => {
-    const text = path === "/robots.txt" ? built(path) : '{"spots":[{"slug":"pasig"}]}';
-    const unlisted = () => new Response(text, { headers: { "X-Robots-Tag": "noindex" } });
+    const unlisted = (asked: string) =>
+      new Response(asked || built(path), { headers: { "X-Robots-Tag": "noindex" } });
     expect(await faultsWith(path, unlisted)).toEqual([]);
   },
 );
