@@ -40,18 +40,13 @@ const isKnown = ({ listings }: Hospital) => listings.length > 0;
 const isKnownHospital = (place: Hospital) => isHospital(place) && isKnown(place);
 
 // With fewer, the page would say little that the others do not.
-const LEAST_KNOWN = 3;
+const LEAST_KNOWN = 5;
 
-// How many more hospitals must list an HMO before the town can get a page. The list of an HMO does not
-// count, because we may have to take it off the site.
+// How many more hospitals must list an HMO before the town can get a page. It counts every listing that
+// it is given, whoever it came from: the caller gives only those that the site may show, so the list of
+// an HMO that did not agree never gets here.
 export const moreNeeded = (places: Hospital[]) =>
-  Math.max(
-    0,
-    LEAST_KNOWN -
-      places.filter(
-        (place) => isHospital(place) && place.listings.some(({ source }) => source !== "hmo"),
-      ).length,
-  );
+  Math.max(0, LEAST_KNOWN - places.filter(isKnownHospital).length);
 
 export function aboutTown(name: TownName, places: Hospital[]): string {
   const known = places.filter(isKnownHospital).length;
