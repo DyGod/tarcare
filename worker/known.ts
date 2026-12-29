@@ -15,8 +15,9 @@ interface Known {
   places: Omit<Place, "checked">[];
   // For each HMO, the day each place that lists it was checked.
   checkedFor: Map<string, Map<number, string>>;
-  // The town of each place with its province, because some towns share a name. Only the totals need it.
-  areas: Map<number, string>;
+  // By number, with the area: the town and its province, because some towns share a name. An answer about
+  // what is near does not have it.
+  rows: Map<number, PlaceRow>;
 }
 
 const KEEP_MS = 5 * 60_000;
@@ -37,7 +38,7 @@ async function read(db: D1Database): Promise<Known> {
     checkedFor.set(hmo, days.set(place, checked));
   }
   return {
-    areas: new Map(places.results.map(({ id, area }) => [id, area])),
+    rows: new Map(places.results.map((row) => [row.id, row])),
     places: places.results.map(({ phone_show: show, phone_dial: dial, area: _, ...row }) => ({
       ...row,
       phone: show && dial ? { show, dial } : null,

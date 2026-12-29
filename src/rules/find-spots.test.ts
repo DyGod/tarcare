@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { findSlug, findTyped, type RunQuery } from "./find-spots.ts";
-import { isSpotsAnswer, spotKeys, TIER, type Tier } from "./spots.ts";
+import { findSpots, type RunQuery } from "./find-spots.ts";
+import { isSpotsAnswer, spotKeys, TIER, type SpotsAnswer, type Tier } from "./spots.ts";
 import { slugOf } from "./words.ts";
 
 const spot = (tier: Tier, name: string, area: string, ...others: string[]) => ({
@@ -13,6 +13,14 @@ const spot = (tier: Tier, name: string, area: string, ...others: string[]) => ({
   lon: 121,
   keys: spotKeys([name, ...others]),
 });
+const hospital = () => Promise.resolve(undefined);
+async function find(run: RunQuery, asked: object): Promise<SpotsAnswer> {
+  const answer = await findSpots(asked, { run, hospital });
+  if ("error" in answer) throw new Error(answer.error);
+  return answer;
+}
+const findTyped = (run: RunQuery, text: string) => find(run, { text });
+const findSlug = (run: RunQuery, slug: string) => find(run, { slug });
 // Finds these, given most important first, as the database does.
 const having =
   (...spots: ReturnType<typeof spot>[]): RunQuery =>
@@ -206,10 +214,61 @@ describe("finds a spot by its slug", () => {
 
 test("looks in the names first, and in the areas only when that finds few", async () => {
   const rizal = Array.from({ length: 10 }, (_, i) => spot(TIER.town, `Rizal ${i}`, "Rizal"));
-  const search = (run: RunQuery) => findTyped(run, "rizal", true);
+  const search = (run: RunQuery) => find(run, { text: "rizal", only: "hospitals" });
   expect(await asked(search, ...rizal)).toEqual(['kind : hospital AND keys : (("RIZAL" *))']);
+  expect(await asked((run) => find(run, { text: "rizal", only: "x" }), ...rizal)).toEqual([
+    'keys : (("RIZAL" *))',
+  ]);
   expect(await asked(search, ...rizal.slice(1))).toEqual([
     'kind : hospital AND keys : (("RIZAL" *))',
     'kind : hospital AND {keys area_keys} : (("RIZAL" *))',
   ]);
+});
+
+describe("finds a hospital by its number", () => {
+  const run: RunQuery = () => Promise.reject(new Error("The spots are not searched for it."));
+  const source = {
+    run,
+    hospital: (number: number) =>
+      Promise.resolve(
+        number === 611
+          ? {
+              id: 611,
+              name: "TMC",
+              town: "Pasig City",
+              area: "Pasig City, Metro Manila",
+              lat: 14,
+              lon: 121,
+            }
+          : undefined,
+      ),
+  };
+
+  test("with its province, and no more than the page needs", async () => {
+    expect(await findSpots({ slug: "611" }, source)).toEqual({
+      spots: [
+        {
+          ...{ name: "TMC", area: "Pasig City, Metro Manila", slug: "611", kind: "hospital" },
+          ...{ place: 611, lat: 14, lon: 121 },
+        },
+      ],
+    });
+  });
+
+  test("and says when there is none", async () => {
+    expect(await findSpots({ slug: "999999" }, source)).toEqual({ spots: [] });
+  });
+});
+
+test("what is no slug, or too little or too much text, never reaches the database", async () => {
+  const run: RunQuery = () => Promise.reject(new Error("It did."));
+  const refused = (asked: unknown) => findSpots(asked, { run, hospital });
+  for (const slug of [5, null, "", "here", "Cubao", 'x" OR "y', "0611", "a".repeat(201)])
+    expect(await refused({ slug }), String(slug)).toEqual({
+      error: "Send what an address calls a place as slug.",
+    });
+  for (const asked of [null, "cubao", {}, { text: 5 }, { text: "a" }, { text: "a".repeat(101) }])
+    expect(await refused(asked), JSON.stringify(asked)).toEqual({
+      error: "Send at least 2 letters as text.",
+    });
 });

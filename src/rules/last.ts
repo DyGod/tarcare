@@ -15,6 +15,20 @@ import { words } from "./words.ts";
 // from the page of this hospital, so they want others and not this one again.
 export type Named = (Pick<Spot, "name" | "area" | "slug" | "shared"> & { others?: true }) | "here";
 
+// What an address names, until we have looked up its real name. `typed` stands in for that.
+export interface Unnamed {
+  typed: string;
+  slug: string;
+  others?: true;
+  // Why it has none. It is then no answer, and the page asks for another.
+  status?: "unknown" | "shared";
+}
+
+export const isUnnamed = (value: unknown): value is Unnamed =>
+  isObject(value) && typeof value.typed === "string" && typeof value.slug === "string";
+export const statusOf = (spot: Named | Unnamed | null) =>
+  isUnnamed(spot) ? spot.status : undefined;
+
 // The last answer, kept on the phone for when there is no signal.
 export interface Last {
   // When it came, as an ISO time.

@@ -1,8 +1,26 @@
-import { BETWEEN, spell, TIER, type Spot, type SpotsAnswer, type Tier } from "./spots.ts";
+import { isSlug, numberIn } from "./address.ts";
+import { isObject } from "./nearby.ts";
+import {
+  BETWEEN,
+  isEnough,
+  MOST_TYPED,
+  spell,
+  TIER,
+  type Spot,
+  type SpotsAnswer,
+  type Tier,
+} from "./spots.ts";
 import { typedWords } from "./words.ts";
 
 // Gives the rows of a query with one value, from the table that tools/database/spots.ts fills.
 export type RunQuery = (query: string, value: string) => Promise<unknown[]>;
+
+interface Source {
+  run: RunQuery;
+  // The hospital with this number. A place with two buildings is only once among the spots, and each
+  // building has a number of its own.
+  hospital: (number: number) => Promise<Pick<Spot, "name" | "area" | "lat" | "lon"> | undefined>;
+}
 
 // `keys` is every name of the spot, as `spotKeys` writes them, with the one we show first.
 type FoundSpot = Spot & { tier: Tier; keys: string };
@@ -78,11 +96,10 @@ const rankSpots = (typed: Typed, found: FoundSpot[]): Spot[] =>
     .slice(0, MOST_SHOWN)
     .map(({ spot }) => withoutKeys(spot));
 
-// `isEnough` must say yes to the text first, or there is no word to look for and the query fails.
-export async function findTyped(
+async function findTyped(
   run: RunQuery,
   text: string,
-  onlyHospitals = false,
+  onlyHospitals: boolean,
 ): Promise<SpotsAnswer> {
   const typed = readTyped(text);
   const kind = onlyHospitals ? "kind : hospital AND " : "";
@@ -127,6 +144,27 @@ function pickSlug(slug: string, found: FoundSpot[]): SpotsAnswer {
   return { spots: [], ...(named.length > 0 && { named: true }) };
 }
 
-// `isSlug` must say yes to the slug first. That of a hospital is its number, which is never looked for here.
-export const findSlug = async (run: RunQuery, slug: string): Promise<SpotsAnswer> =>
-  pickSlug(slug, await find(run, matchingSlug(slug)));
+async function findSlug({ run, hospital }: Source, slug: string): Promise<SpotsAnswer> {
+  const place = numberIn(slug);
+  if (place === null) return pickSlug(slug, await find(run, matchingSlug(slug)));
+  const found = await hospital(place);
+  if (!found) return { spots: [] };
+  const { name, area, lat, lon } = found;
+  return { spots: [{ name, area, slug, kind: "hospital", place, lat, lon }] };
+}
+
+// Finds spots by what someone types (`text`, with `only` for hospitals), or the one that an address
+// calls `slug`. Takes anything, because it comes from a request, and says what is wrong with it.
+export async function findSpots(
+  asked: unknown,
+  source: Source,
+): Promise<SpotsAnswer | { error: string }> {
+  const { text, only, slug } = isObject(asked) ? asked : {};
+  if (slug !== undefined)
+    return typeof slug === "string" && isSlug(slug)
+      ? findSlug(source, slug)
+      : { error: "Send what an address calls a place as slug." };
+  if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
+    return { error: "Send at least 2 letters as text." };
+  return findTyped(source.run, text, only === "hospitals");
+}
