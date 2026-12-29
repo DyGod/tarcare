@@ -16,6 +16,7 @@ import { towns } from "../../data/towns.ts";
 import { hashOf } from "../../rules/address.ts";
 import { cardOf, hmoOf } from "../../rules/hmos.ts";
 import {
+  answerOf,
   dataOf,
   descriptionOf,
   directionsTo,
@@ -161,6 +162,9 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
         <li><p><Kind place={hospital} size={24}>{owner && ` · ${owner}`}</Kind></p></li>
       </ul>
       <Ways place={hospital} />
+      <p class="answer">
+        {answerOf(hospital)} A plan can still exclude it. <strong>{first}</strong>
+      </p>
     </div>
     <ErLine infirmary={kind === "infirmary"} />
     <section class="card">
@@ -171,9 +175,6 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       {
         listings.length ? (
           <Fragment>
-            <p>
-              A plan can still exclude this hospital. <strong>{first}</strong>
-            </p>
             <ul class="hmos">
               {listings.map((listing) => {
                 const hmo = hmoOf(listing.hmo);
@@ -197,10 +198,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
             <p>HMO not here? We do not know if it is accepted.</p>
           </Fragment>
         ) : (
-          <p>
-            We do not know yet which HMOs it takes. A plan can also exclude a hospital.{" "}
-            <strong>{first}</strong>
-          </p>
+          <p>We have no list to show yet.</p>
         )
       }
       <ul class="links">

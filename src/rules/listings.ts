@@ -51,13 +51,18 @@ export function readListings(file: unknown, now = new Date()): Listing[] {
 }
 
 // "22 Dec", with the year when it is not this one, or always when nobody knows when it is read.
-export function formatDay(day: string, now: Date | null): string {
+// With `month: "long"`, "22 December".
+export function formatDay(
+  day: string,
+  now: Date | null,
+  month: "short" | "long" = "short",
+): string {
   const year = (date: Date) =>
     date.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Asia/Manila" });
   const date = new Date(day);
   return date.toLocaleDateString("en-GB", {
     day: "numeric",
-    month: "short",
+    month,
     timeZone: "Asia/Manila",
     ...(now && year(date) === year(now) ? {} : { year: "numeric" }),
   });

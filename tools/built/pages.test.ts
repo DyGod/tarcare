@@ -8,6 +8,7 @@ import { townsIn } from "../../src/data/towns.ts";
 import { ER_VERSIONS } from "../../src/rules/address.ts";
 import { cardOf, HMOS, hmoOf } from "../../src/rules/hmos.ts";
 import {
+  answerOf,
   countPlaces,
   directionsTo,
   kindOf,
@@ -142,11 +143,10 @@ test("every place has a page that says all we know about it, without a script", 
       ...(place.kind === "infirmary" ? ["An infirmary may not have an ER."] : []),
       ...(place.at && !place.isSure ? ["Nobody has checked its place on the map."] : []),
       ...(place.at ? [] : ["Not on our map yet, so our search does not show it."]),
-      `${
-        listingsOf.has(place.id)
-          ? "A plan can still exclude this hospital."
-          : "We do not know yet which HMOs it takes. A plan can also exclude a hospital."
-      } ${place.phone ? "Call first." : "Ask your HMO or the hospital first."}`,
+      `${answerOf(place)} A plan can still exclude it. ${
+        place.phone ? "Call first." : "Ask your HMO or the hospital first."
+      }`,
+      ...(listingsOf.has(place.id) ? [] : ["We have no list to show yet."]),
       ...(listingsOf.has(place.id) ? ["HMO not here? We do not know if it is accepted."] : []),
     ];
     expect(plain(html)).toContain(`title="${kindOf(place)}"`);
@@ -199,7 +199,9 @@ test("a page names the HMOs its place lists, with card and day, and no other", (
   for (const { id, listings } of hospitals) {
     const { html, text } = open(pageOf(id));
     const its = listingsOf.get(id) ?? [];
-    expect(text).toContain(`Accredited HMO List ${its.length ? `${its.length} A` : "We"} `);
+    expect(text).toContain(
+      `Accredited HMO List ${its.length ? `${its.length} ` : "We have no list to show yet."}`,
+    );
     const rows = plain(/<ul class="hmos">([^]*?)<\/ul>/.exec(html)?.[1] ?? "").split("<li>");
     expect(all(html, /<h3[^>]*>([^<]*)<\/h3>/g).sort()).toEqual(
       its.map(({ hmo }) => hmoOf(hmo)?.name).sort(),
