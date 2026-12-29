@@ -79,7 +79,7 @@ The owner had tarcare.com put online on 29 December 2026, with [`pnpm deploy:liv
 
 ## When the site is down
 
-`.github/workflows/up.yml` runs [`tools/up/check.ts`](../tools/up/check.ts) twice an hour. It asks tarcare.com for the start, the page of a hospital, `/robots.txt` and one town from the database, without adding to the totals. When something is still wrong after 4 tries in about 2 minutes, the run fails, and GitHub sends an email to whoever last changed its schedule, if their notifications for Actions are on.
+`.github/workflows/up.yml` runs [`tools/up/check.ts`](../tools/up/check.ts) twice an hour. It asks tarcare.com for the start, the page of a hospital, `/robots.txt`, and one town and that hospital from the database, without adding to the totals. When something is still wrong after 4 tries in about 2 minutes, the run fails, and GitHub sends an email to whoever last changed its schedule, if their notifications for Actions are on.
 
 GitHub starts it only from `main`, sometimes late or not at all, and turns it off after 60 days without activity in the repo. So no email does not prove that the site is up. The Actions tab has the last run, and the button to turn it on again.
 
