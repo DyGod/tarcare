@@ -173,6 +173,7 @@ test("every place has a page that says all we know about it, without a script", 
     expect(plain(html)).toContain(`title="${kindOf(place)}"`);
     if (!place.phone) expect(text, pageOf(place.id)).not.toMatch(/\bcall\b/i);
     for (const word of words) expect(text, pageOf(place.id)).toContain(word);
+    expect(text.includes("PhilHealth"), pageOf(place.id)).toBe(!place.inPhilHealth);
     // The third is in the part with the hospitals nearby.
     expect(links.filter((link) => link === "/er/")).toHaveLength(
       nearbyHospitals(place, hospitals).length ? 3 : 2,
