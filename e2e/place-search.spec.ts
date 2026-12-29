@@ -1,8 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  box,
+  openSheet,
+  spots,
+  type,
   chooseHmo,
   expectNothingCutOff,
   expectSound,
+  expectSoundAtAnySize,
   near,
   neverLocate,
   showHospitals,
@@ -11,18 +16,6 @@ import {
   watchAddresses,
   watchRequests,
 } from "./page.ts";
-
-const box = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
-const spots = (page: Page) => page.locator("#spots button");
-
-const openSheet = async (page: Page) => {
-  await chooseHmo(page);
-  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeFocused();
-};
-async function type(page: Page, text: string) {
-  await openSheet(page);
-  await box(page).fill(text);
-}
 
 test("shows the nearest places to one that was typed", async ({ page }) => {
   await type(page, "pasig");
@@ -45,6 +38,51 @@ test("works by keyboard alone", async ({ page }) => {
   await expect(spots(page).first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(near(page, "Cubao")).toBeFocused();
+});
+
+test("a search without a match still says which San Juan it is for", async ({ page }) => {
+  await page.route("**/api/nearby", async (route) => {
+    const response = await route.fetch();
+    const answer = (await response.json()) as { places: { checked: null | string }[] };
+    await route.fulfill({
+      json: { ...answer, places: answer.places.map((place) => ({ ...place, checked: null })) },
+    });
+  });
+  await type(page, "san juan");
+  await spots(page).filter({ hasText: "La Union" }).first().click();
+  await expect(page.getByRole("heading", { name: /confirmed near San Juan yet$/ })).toBeVisible();
+  await expect(page.locator("#asked")).toContainText("near San Juan, La Union");
+  await expectSoundAtAnySize(page);
+});
+
+test("saved results of one San Juan are not taken for those of another", async ({ page }) => {
+  const choose = async (area: string) => {
+    await box(page).fill("san juan");
+    await spots(page).filter({ hasText: area }).first().click();
+  };
+  await openSheet(page);
+  await choose("La Union");
+  await expect(near(page, "San Juan")).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: /^My place/ }).click();
+  await choose("Batangas");
+  await expect(page.locator("#my-place")).toContainText("San Juan, Batangas");
+  await page.route("**/api/nearby", (route) => route.abort());
+  await showHospitals(page);
+  await expect(page.locator("#saved-other")).toHaveText(
+    "You asked for Maxicare near San Juan, Batangas. Nothing is saved for that.",
+  );
+  await expect(page.locator("#asked")).toContainText("near San Juan, La Union");
+  await page.goBack();
+  await expect(page.locator("#offer")).toContainText("Maxicare near San Juan, La Union");
+});
+
+test("the nearest ER to a typed place says which one it is near", async ({ page }) => {
+  await page.goto("/er/");
+  await page.getByRole("button", { name: "Type a place" }).click();
+  await box(page).fill("san juan");
+  await spots(page).filter({ hasText: "La Union" }).click();
+  await expect(page.locator("#asked")).toContainText("near San Juan, La Union");
 });
 
 test("refusing location leads straight to typing", async ({ page }) => {

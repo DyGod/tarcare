@@ -15,21 +15,24 @@ const { title, label, hint } = Astro.props;
 <Sheet id="where" title={title}>
   <p class="note" id="where-note" hidden></p>
   <slot name="first" />
-  <label class="field">
-    <span class="unseen">{label}</span>
-    <Icon name="search" size={26} />
-    <input
-      id="where-input"
-      type="text"
-      placeholder={label}
-      maxlength={MOST_TYPED}
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      enterkeyhint="search"
-      aria-describedby="where-note where-hint"
-    />
-  </label>
+  {/* Its submit is Enter, and the search key of any phone keyboard. */}
+  <form id="where-form">
+    <label class="field">
+      <span class="unseen">{label}</span>
+      <Icon name="search" size={26} />
+      <input
+        id="where-input"
+        type="text"
+        placeholder={label}
+        maxlength={MOST_TYPED}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        aria-describedby="where-note where-hint"
+      />
+    </label>
+  </form>
   <p class="small idle" id="where-hint">{hint}</p>
   <p id="where-status" role="status"></p>
   <ol id="spots"></ol>
