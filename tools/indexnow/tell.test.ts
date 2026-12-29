@@ -13,6 +13,7 @@ let shown: Marks | null;
 let answers: { marks: number; indexNow: number };
 let sent: { type: string | undefined; body: unknown }[];
 let asked: number;
+let slowMs: number;
 const server = createServer((request, answer) => {
   if (request.method === "POST") {
     let body = "";
@@ -25,7 +26,9 @@ const server = createServer((request, answer) => {
   }
   asked++;
   const isThere = request.url === "/page-marks.json" && shown;
-  answer.writeHead(isThere ? answers.marks : 404).end(isThere ? JSON.stringify(shown) : "");
+  setTimeout(() => {
+    answer.writeHead(isThere ? answers.marks : 404).end(isThere ? JSON.stringify(shown) : "");
+  }, slowMs);
 });
 
 let where: Where;
@@ -34,6 +37,7 @@ beforeEach(async () => {
   answers = { marks: 200, indexNow: 200 };
   sent = [];
   asked = 0;
+  slowMs = 0;
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const folder = mkdtempSync(join(tmpdir(), "indexnow-"));
@@ -43,6 +47,7 @@ beforeEach(async () => {
     dist: join(folder, "dist"),
     kept: join(folder, "cache/before.json"),
     pauseMs: 1,
+    waitMs: 100,
   };
   mkdirSync(where.dist);
 });
@@ -109,6 +114,15 @@ test("nothing is sent while tarcare.com does not show this build", async () => {
   await remember(where);
   await expect(send(where)).rejects.toThrow("does not show this build");
   expect(sent).toEqual([]);
+});
+
+test("a slow site does not make the wait for this build longer", async () => {
+  build(NEW);
+  await remember(where);
+  asked = 0;
+  slowMs = 60;
+  await expect(send(where)).rejects.toThrow("does not show this build");
+  expect(asked).toBeLessThanOrEqual(2);
 });
 
 test("a request that IndexNow refuses can be tried again", async () => {

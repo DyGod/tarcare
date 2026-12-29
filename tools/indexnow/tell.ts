@@ -15,11 +15,11 @@ export const LIVE = {
   indexNow: "https://api.indexnow.org/indexnow",
   dist: "dist",
   kept: ".cache/pages-before.json",
-  pauseMs: 3000,
+  pauseMs: 3_000,
+  waitMs: 30_000,
 };
 export type Where = typeof LIVE;
 
-const TRIES = 10;
 const inTime = () => ({ signal: AbortSignal.timeout(20_000) });
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 
@@ -64,10 +64,11 @@ export async function preview(where: Where): Promise<string> {
 
 // A new version can take a moment to be everywhere.
 async function isServed(now: Marks, where: Where): Promise<boolean> {
-  for (let i = 0; i < TRIES; i++) {
-    if (i) await setTimeout(where.pauseMs);
+  const end = Date.now() + where.waitMs;
+  do {
     if (isDeepStrictEqual(await servedMarks(where), now)) return true;
-  }
+    await setTimeout(where.pauseMs);
+  } while (Date.now() < end);
   return false;
 }
 
