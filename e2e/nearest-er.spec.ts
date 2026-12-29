@@ -16,7 +16,10 @@ import {
   startTitle,
   useMyLocation,
   watchAddresses,
+  useOwnNetwork,
 } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 const RISK = "If a life is at risk, go to the nearest ER first.";
 const BAGUIO = { latitude: 16.4124, longitude: 120.593 };

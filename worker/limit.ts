@@ -15,8 +15,12 @@ const hasRoom = async (counter: RateLimit, key: string) =>
 // Cloudflare's memory for a minute. We never store or log it.
 export const limited: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const { path } = c.req;
-  const { LOOKS, PLACES, ALL_PLACES, REPORTS, TOTALS } = c.env;
-  const own = { "/api/places": PLACES, "/api/report": REPORTS, "/api/tap": TOTALS }[path] ?? LOOKS;
+  const { LOOKS, PLACES, ALL_PLACES, REPORTS, TAPS } = c.env;
+  // A tap and an opened form each write a row, so both have a low limit, with a key of their own.
+  const own =
+    { "/api/places": PLACES, "/api/report": REPORTS, "/api/tap": TAPS, "/api/opened": TAPS }[
+      path
+    ] ?? LOOKS;
   const network = networkOf(c.req.header("CF-Connecting-IP") ?? "");
   // Each address has its own count, so typing a place never uses up the nearest ER.
   const allowed =

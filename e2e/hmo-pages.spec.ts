@@ -96,12 +96,15 @@ test("someone with a keyboard reaches the page of an HMO from the start, and the
   await link.getByRole("link", { name: "Maxicare" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(MAXICARE);
-  await main(page)
+  const jump = main(page)
     .getByRole("navigation", { name: "Where" })
-    .getByRole("link", { name: "Quezon City" })
-    .focus();
+    .getByRole("link", { name: "Quezon City" });
+  await jump.focus();
   await page.keyboard.press("Enter");
   await expect(part(page, QUEZON_CITY)).toBeInViewport();
+  // While the page still loads, the browser waits to follow a link within it. It then takes the focus
+  // off the link and starts from the part, and a Tab before that moves on from the link and is lost.
+  await expect(jump).not.toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toBeVisible();
   await expect(page.locator(":focus")).toBeInViewport();

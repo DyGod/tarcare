@@ -10,6 +10,7 @@ import {
   yearBefore,
   type Problems,
 } from "../rules/report.ts";
+import { count } from "./count.ts";
 import { linkedHospital } from "./linked.ts";
 import { ask, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
 import { isHospital, readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
@@ -274,3 +275,5 @@ placeAgain.addEventListener("click", () => {
 save(!isNewVisit() && isSheet(history.state));
 if (isSheet(history.state)) openPlaces("");
 started();
+// Once for each visit, and not for a refresh or Back, so that we know how many go on to send it.
+if (isNewVisit()) count("/api/opened", "opened");

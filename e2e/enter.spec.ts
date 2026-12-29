@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { box, expectSound, openSheet, spots, type } from "./page.ts";
+import { box, expectSound, openSheet, spots, type, useOwnNetwork } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 test("Enter goes to the list and chooses nothing, and the start then says which San Juan it is", async ({
   page,

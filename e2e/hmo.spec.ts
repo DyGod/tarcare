@@ -11,7 +11,10 @@ import {
   startTitle,
   useMyLocation,
   watchRequests,
+  useOwnNetwork,
 } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 const BAGUIO = { latitude: 16.4124, longitude: 120.593 };
 const hmoSheet = (page: Page) => page.getByRole("dialog", { name: "Which HMO?" });

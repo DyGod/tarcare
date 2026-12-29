@@ -15,7 +15,10 @@ import {
   useMyLocation,
   watchAddresses,
   watchRequests,
+  useOwnNetwork,
 } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 test("shows the nearest places to one that was typed", async ({ page }) => {
   await type(page, "pasig");

@@ -6,10 +6,17 @@ import { networkOf } from "./limit.ts";
 import { allow, asD1, migrated, refuse } from "./made-up.ts";
 
 let database: DatabaseSync;
+let after: Promise<unknown>[];
 const kept = () => database.prepare("SELECT * FROM reports").all();
+// What the form of a report was counted as, once the answer has gone.
+const steps = async () => {
+  await Promise.all(after);
+  return database.prepare("SELECT step, number FROM report_steps ORDER BY step").all();
+};
 
 beforeEach(() => {
   database = migrated();
+  after = [];
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,7 +40,10 @@ const good = {
 };
 
 function send(body: unknown, change: object = {}, headers: Record<string, string> = {}) {
-  const env: object = { DB: asD1(database), ASSETS, LOOKS: allow, REPORTS: allow, ...change };
+  const env: object = {
+    ...{ DB: asD1(database), ASSETS, LOOKS: allow, REPORTS: allow, TOTALS: allow },
+    ...change,
+  };
   return app.request(
     "/api/report",
     {
@@ -42,6 +52,7 @@ function send(body: unknown, change: object = {}, headers: Record<string, string
       body: typeof body === "string" ? body : JSON.stringify(body),
     },
     env,
+    { waitUntil: (one) => after.push(one), passThroughOnException: vi.fn(), props: {} },
   );
 }
 
@@ -237,6 +248,7 @@ test("no address of the API takes what another website can send without asking",
     ALL_PLACES: refuse,
     REPORTS: refuse,
     TOTALS: refuse,
+    TAPS: refuse,
   };
   for (const path of paths)
     for (const type of ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"]) {
@@ -263,7 +275,7 @@ test("every address of the API is limited, by network, with its own count", asyn
           "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6",
         },
       },
-      { LOOKS: full, PLACES: full, ALL_PLACES: full, REPORTS: full, TOTALS: full },
+      { LOOKS: full, PLACES: full, ALL_PLACES: full, REPORTS: full, TAPS: full },
     );
     expect([response.status, response.headers.get("Retry-After")]).toEqual([429, "60"]);
   }
@@ -283,4 +295,58 @@ test.each([
   ["::1", ""],
 ])("counts %s as %s", (address, network) => {
   expect(networkOf(address)).toBe(network);
+});
+
+test("the steps of the form are counted: sent, also when it is a double, and refused by each check", async () => {
+  await send(good);
+  // A double is dropped quietly, and its sender is thanked, so it is counted as sent too.
+  expect((await send(good)).status).toBe(200);
+  expect(kept()).toHaveLength(1);
+  expect(await steps()).toEqual([{ step: "sent", number: 2 }]);
+  // The robot check, and Turnstile.
+  expect((await send({ ...good, comments: "Buy now" })).status).toBe(403);
+  expect((await send({ ...good, took: 300 })).status).toBe(403);
+  const fetched = vi.fn<typeof fetch>(() => Promise.resolve(Response.json({ success: false })));
+  vi.stubGlobal("fetch", fetched);
+  expect((await send(good, { TURNSTILE_SECRET: "x" })).status).toBe(403);
+  expect(await steps()).toEqual([
+    { step: "refused", number: 3 },
+    { step: "sent", number: 2 },
+  ]);
+});
+
+test("the limit for a day counts as refused, and a mistake that they can correct counts as none", async () => {
+  database.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+    INSERT INTO reports (place, hmo, accepted, day, how) SELECT i + 100, 'avega', 1, '${today}', 'told' FROM n`);
+  expect((await send({ ...good, hmo: "avega" })).status).toBe(503);
+  expect(await steps()).toEqual([{ step: "refused", number: 1 }]);
+  database.exec("DELETE FROM report_steps");
+  for (const body of [
+    { ...good, place: 999_999 },
+    { ...good, link: "javascript:alert(1)" },
+    { took: 9_000 },
+  ])
+    expect((await send(body)).status).toBe(400);
+  expect((await send({ ...good, link: "a".repeat(9_000) })).status).toBe(413);
+  expect((await send(good, {}, { "Content-Type": "text/plain" })).status).toBe(415);
+  expect((await send(good, { REPORTS: refuse })).status).toBe(429);
+  expect(await steps()).toEqual([]);
+});
+
+test("a failure to ask Turnstile is not counted as a step, and the answer is as before", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Down")));
+  expect((await send(withToken, { TURNSTILE_SECRET })).status).toBe(500);
+  expect(await steps()).toEqual([]);
+});
+
+test("the words of a refusal are the same, whatever is counted", async () => {
+  const full = { limit: () => Promise.resolve({ success: false }) };
+  const wording = async (change: object) => {
+    const response = await send({ ...good, comments: "Buy now" }, change);
+    return [response.status, await response.text()];
+  };
+  expect(await wording({ TOTALS: full })).toEqual(await wording({}));
+  expect(await steps()).toEqual([{ step: "refused", number: 1 }]);
 });

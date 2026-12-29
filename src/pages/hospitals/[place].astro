@@ -65,7 +65,7 @@ const way = at && {
 const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
-<Layout title={title} description={descriptionOf(hospital)} wide>
+<Layout title={title} description={descriptionOf(hospital)} wide tapPage="hospital">
   <header><Brand /></header>
   <main class="hospital" data-spot={spot}>
     <Crumbs

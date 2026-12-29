@@ -30,7 +30,10 @@ import {
   showHospitals,
   startTitle,
   useMyLocation,
+  useOwnNetwork,
 } from "./page.ts";
+
+test.beforeEach(useOwnNetwork);
 
 const bar = (page: Page) => page.locator("#saved");
 const again = (page: Page) => page.getByRole("button", { name: "Try again" });

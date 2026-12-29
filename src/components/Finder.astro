@@ -10,6 +10,7 @@ import Unstarted from "./Unstarted.astro";
 import Ways from "./Ways.astro";
 import Tarsier from "./tarsier.svg";
 import { HMOS, NO_HMO } from "../rules/hmos.ts";
+import type { TapPage } from "../rules/taps.ts";
 import "../styles/home.css";
 import "../styles/open-map.css";
 import "../styles/sheets.css";
@@ -21,6 +22,7 @@ interface Props {
   description: string;
   lang?: "en" | "fil";
   versions?: Record<string, string>;
+  tapPage: TapPage;
   withoutScript?: { why: string; maps: string; all: string } | undefined;
 }
 const {
