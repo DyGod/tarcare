@@ -85,6 +85,18 @@ test("the number of a place that is gone is never used again, except for that pl
   expect(numbersOf(keepNumbers(listed, before, [back]).places)).toEqual({ A: 1, NEW: 7 });
 });
 
+test("a place that PhilHealth does not list keeps its number, also when it is listed later", () => {
+  const [before, others] = [[place(1, "A")], [place(2, "B"), place(3, "C")]];
+  const { places, lost, found } = keepNumbers(
+    [place(1, "NEW"), place(2, "C"), place(3, "A")],
+    before,
+    [],
+    others,
+  );
+  expect(numbersOf(places)).toEqual({ NEW: 4, C: 3, A: 1 });
+  expect([lost, found]).toEqual([[], [3]]);
+});
+
 test("the list we have now can be told apart, and keeps every number", () => {
   const places = everyPlace();
   const { fresh, lost, places: kept } = keepNumbers([...places].reverse(), places, []);

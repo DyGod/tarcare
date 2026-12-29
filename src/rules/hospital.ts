@@ -26,6 +26,8 @@ export interface Hospital extends Omit<Place, keyof Point | "checked"> {
   province: string;
   part: ReturnType<typeof partOf>;
   owner: "government" | "private" | null;
+  // Whether PhilHealth lists it as a hospital or an infirmary.
+  inPhilHealth: boolean;
   // Its own one. Null when we know of none.
   website: string | null;
   // Null when we do not know it. A wrong point would be worse.
@@ -47,6 +49,7 @@ export function hospitalFrom(place: ListedPlace, all: Listing[]): Hospital {
     province: provinceOf(place),
     part: partOf(place),
     owner: place.owner ?? null,
+    inPhilHealth: !place.isOther,
     website: place.website ?? null,
     at: isMapped(place) ? { lat: place.lat, lon: place.lon } : null,
     isSure: place.position === "sure",

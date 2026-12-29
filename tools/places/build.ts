@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Point } from "../../src/rules/distance.ts";
+import { readOtherPlaces } from "../../src/rules/listed.ts";
 import { matcher, settleClaims, type MappedPlace } from "./match.ts";
 import { keepNumbers, lineOf, readDecisions } from "./numbers.ts";
 import { readHospitalTable, type ListedPlace, type Word } from "./philhealth.ts";
@@ -71,10 +72,12 @@ const {
   places: listed,
   fresh,
   lost,
+  found,
 } = keepNumbers(
   readHospitalTable(readTable(tablePath)).filter(covered),
   readData("places.json") as ListedPlace[],
   readDecisions(readData("place-numbers.json")),
+  readOtherPlaces(readData("other-places.json")),
 );
 for (const place of fresh) console.log(`New: ${lineOf(place)}`);
 if (lost.length) {
@@ -105,6 +108,10 @@ const places = listed.map((place, i) => {
 });
 
 writeFileSync("data/places.json", JSON.stringify(places, null, 1) + "\n");
+if (found.length)
+  console.log(
+    `PhilHealth lists these now. Take them out of data/other-places.json: ${found.join(", ")}`,
+  );
 
 const share = (list: typeof places) => {
   const count = (position: string) => list.filter((place) => place.position === position).length;

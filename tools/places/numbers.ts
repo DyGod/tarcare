@@ -40,16 +40,21 @@ export interface Kept<T> {
   fresh: T[];
   // Numbers that nobody has decided about. While there is one, `places` is not to be used.
   lost: Numbered[];
+  // The numbers of other places that PhilHealth lists now.
+  found: number[];
 }
 
 // PhilHealth counts its list anew each time, so one more hospital moves all that come after it. Our
 // listings, edits and the addresses of the pages go by number, so a place keeps the one it had. A
-// number is never used again, or an old link would show another hospital.
+// number is never used again, or an old link would show another hospital. `others` are the places that
+// PhilHealth did not list. They count in the same way, but may stay out of its list.
 export function keepNumbers<T extends Numbered>(
   listed: T[],
   before: Numbered[],
   decisions: Decision[],
+  others: Numbered[] = [],
 ): Kept<T> {
+  const known = [...before, ...others];
   const gone = new Map(
     decisions.filter(({ now }) => now === null).map(({ number, listed }) => [number, listed]),
   );
@@ -62,7 +67,7 @@ export function keepNumbers<T extends Numbered>(
   };
   // Only when there is one on each side. Two that look the same are for a person to tell apart.
   const pair = (keyOf: (place: Numbered) => string) => {
-    const had = Map.groupBy(before, keyOf);
+    const had = Map.groupBy(known, keyOf);
     for (const [key, [place, another]] of Map.groupBy(listed, keyOf)) {
       const [one, other] = had.get(key) ?? [];
       if (!place || another || numbers.has(place)) continue;
@@ -71,7 +76,7 @@ export function keepNumbers<T extends Numbered>(
   };
   // First, because a person may know that the same name is now on another building.
   const lines = new Map(listed.map((place) => [lineOf(place), place]));
-  const names = new Map(before.map(({ number, name }) => [number, name]));
+  const names = new Map(known.map(({ number, name }) => [number, name]));
   for (const { number, listed: name, now } of decisions) {
     const place = now === null ? undefined : lines.get(now);
     // A place that was gone may be back, and then a person can give it its number again.
@@ -83,11 +88,12 @@ export function keepNumbers<T extends Numbered>(
 
   const fresh = listed.filter((place) => !numbers.has(place));
   const lost = before.filter((place) => !taken.has(place.number) && !isGone(place));
-  let last = Math.max(0, ...[...before, ...decisions].map(({ number }) => number));
+  let last = Math.max(0, ...[...known, ...decisions].map(({ number }) => number));
   for (const place of fresh) numbers.set(place, ++last);
   return {
     places: listed.map((place) => ({ ...place, number: numbers.get(place) ?? 0 })),
     fresh,
     lost,
+    found: others.map(({ number }) => number).filter((number) => taken.has(number)),
   };
 }

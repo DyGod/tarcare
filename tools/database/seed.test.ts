@@ -22,7 +22,12 @@ const edits = new Map(
 );
 // Straight from the files, because a fault in placesOn() would be on both sides.
 const at = (...positions: string[]) =>
-  (readData("places.json") as ListedPlace[])
+  [
+    ...(readData("places.json") as ListedPlace[]),
+    ...(readData("other-places.json") as { number: number; pin: ListedPlace }[]).map(
+      ({ number, pin: { position } }) => ({ number, position }),
+    ),
+  ]
     .filter(({ number, position }) => positions.includes(edits.get(number) ?? position))
     .map(({ number }) => number);
 

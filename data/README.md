@@ -18,6 +18,15 @@
 - `now` is the same place under its new name, copied from what `pnpm places` printed after "New:". The page and the listings then go on with it.
 - `"now": null` says that the place is gone. Never delete such a line, or its number could be used again and an old link would show another hospital.
 
+`other-places.json` has the places that are not in PhilHealth's list of hospitals and infirmaries. It is written by hand, `pnpm places` never writes it, and the page of each place says that it is not in that list.
+
+- Add a place only when public sources show that it is open now, and only after a check that we do not have it under another name. `sources` has the addresses of what we read, and `checked` the day. HMOs' lists are not enough, because they keep places that closed. Look first in the [lists of licences of the Department of Health](https://hfsrb.doh.gov.ph/list-of-licensed-health-facilities/), which also have the level. A place that is not in this year's lists is not added. PhilHealth's list of YAKAP clinics is not enough either, because a hospital that became a clinic is there under its old name.
+- Only an infirmary can be there, so `level` is always null and the place is never the nearest ER. A hospital needs more first: its level in the Department of Health's list, and a source that says it has an ER.
+- `number` is the next one that was never used, here, in `places.json` or in `place-numbers.json`. `pnpm places` skips the numbers used here.
+- When PhilHealth lists the place later, `pnpm places` keeps its number and says so. Then take it out of this file. Until you do, everything stops, because two places have that number.
+- When a place closes, take it out and add its number to `place-numbers.json` with `"now": null`.
+- `pin` is as in `place-edits.json`. A correction can go here or there.
+
 `position` says how far to trust the coordinates:
 
 | Value     | Meaning                                                                                                    |

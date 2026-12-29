@@ -163,6 +163,7 @@ test("every place has a page that says all we know about it, without a script", 
       ...(place.kind === "infirmary" ? ["An infirmary may not have an ER."] : []),
       ...(place.at && !place.isSure ? ["Nobody has checked its place on the map."] : []),
       ...(place.at ? [] : ["Not on our map yet, so our search does not show it."]),
+      ...(place.inPhilHealth ? [] : ["Not in PhilHealth's list of hospitals and infirmaries."]),
       `${answerOf(place)} A plan can still exclude it. ${
         place.phone ? "Call first." : "Ask your HMO or the hospital first."
       }`,
