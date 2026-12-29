@@ -118,7 +118,7 @@ To go back to an older version, check out its commit and run the deploy of that 
 | `local`    | This Mac and tests | The made-up `data/sample-listings.json`                                       | Shown, and the page says so  | `pnpm dev`         |
 
 - A position that a site may not show is taken out when the places are read, so nothing after that can show it.
-- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it.
+- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it. At its end it [tells Bing which pages changed](#indexnow).
 
 ## Town pages
 
@@ -147,7 +147,21 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - `src/pages/index.astro` tells search engines the name of the site. They read it only on the start. It names TarCare as its `publisher`, through the `@id` that `src/rules/organization.ts` gives to the `Organization` on `/about/`, which has the name, address, logo and support email, and nothing more.
 - `/about/` is linked from the foot of every page, next to the terms. It says that a missing HMO means we do not know, and where each kind of information comes from. It says that TarCare runs the site, with the support email, and names no company or person. The owner decided that on 28 December 2026. The terms say the same. It is not kept for use without a signal, because the pages that are add to what every phone downloads.
 - The data of a hospital has its point on the map only when its page shows the picture of the map. Its own website is there too, as `sameAs`, when the page links to it.
-- The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+- `/sitemap.xml` names four sitemaps: `sitemap-hospitals.xml` has the page of each place, `sitemap-places.xml` has `/hospitals/` and the pages of provinces and towns, `sitemap-hmos.xml` has `/hmo/` and the pages of the HMOs, and `sitemap-pages.xml` has the rest. Each page is in exactly one. Give only `/sitemap.xml` to Google Search Console, which then says for each of the four how many pages Google keeps. It gives no day for the four, because we do not know one.
+- `robots.txt` keeps every robot out of `/api/`, because each search there adds to the [totals](#totals). All pages are open to all of them, also for AI search, agents and training. The owner decided that, so it has no rule for a single robot.
+- The sitemap gives a day only for a page with listings, of a hospital, a town or an HMO: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+
+## IndexNow
+
+[IndexNow](https://www.indexnow.org/documentation) tells Bing and some other search engines that a page changed, so that they read it again sooner. Google does not use it. `pnpm deploy:live` sends the addresses that are new, changed or gone, and no others. `tools/indexnow/` does it, and no other command runs it.
+
+- Each build has `page-marks.json`, with every address and a mark of what its page says: the title, the description, the data for search engines, the words, the days and where the links go. A new style, script, picture or foot of the page changes no mark, because IndexNow asks for real changes only.
+- Before the deploy, `pnpm indexnow before` keeps the marks that tarcare.com has then, in `.cache/`. It runs before the database is filled, so that a slow answer never keeps the new database with the old pages. Right after the deploy, `pnpm indexnow send` compares them with those of the build. What to compare with comes from the site itself, so it works from any computer.
+- When tarcare.com has no such file yet, every page counts as new. That is so at the first deploy with this, and after a return to older code.
+- It sends nothing when the build is not for tarcare.com, or when tarcare.com does not show that build within about half a minute.
+- It never fails a deploy. When it cannot go on, it prints one line that starts with "IndexNow was not told". Run `pnpm indexnow send` to try again, on the same computer and before the next build. A page that is missed this way is still in the sitemap.
+- To see what a deploy would send, run `FOR_SITE=live pnpm build:real` and then `pnpm indexnow dry-run`. It sends nothing.
+- The key is in `tools/indexnow/tell.ts`, and the build puts it in a file with its name. The file proves that the site takes part. IndexNow says that only we and the search engines should know the key, but this repo is public, so anyone can read it here. With it, someone can ask search engines to read pages of tarcare.com again and use up how often we may ask, and nothing else.
 
 ## HMO pages
 
@@ -179,7 +193,7 @@ We count what people look for, so that we know which HMOs and towns to collect f
 | `taps`         | A day, a kind, the kind of `page`, a number                                              | Each tap on Directions, Call or Share, in the results, on the map or on the page of a hospital. The picture of the map and the street there lead to directions and the number there calls, so they count too |
 | `report_steps` | A day, a `step` (`opened`, `sent` or `refused`), a number                                | Each time the form of a report is opened, taken or refused. See below                                                                                                                                        |
 
-- One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot, because to tell these apart we would have to know who asked. The last results on the phone count for nothing. A place search that found nothing is not counted, on purpose.
+- One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot that does not follow `robots.txt`, because to tell these apart we would have to know who asked. The last results on the phone count for nothing. A place search that found nothing is not counted, on purpose.
 - `none` for the HMO is a search for the nearest ER, or for all hospitals by someone without an HMO.
 - `found` says whether the HMO can be had near the person, from `src/rules/found.ts`: `near` when a hospital that lists the HMO is within 5 km, `far` when the closest one is from 5 to 50 km (`REACH_KM`), `none` when none is in reach, and `no-hmo` when no HMO was picked. Only a hospital counts, not an infirmary. The hospital in `except` does not count. A place outside our area has `none`. It looks at every hospital, and not at the 20 that an answer shows. A border belongs to the closer word.
 - `page` says the kind of page that a tap was on: `home`, `er` (in English), `er-tl` (in Filipino) or `hospital`. The page sends only that word, which it has in `data-tap-page` of its `body`. It never sends its address or the number of a hospital, and the Worker takes no other word. A page that has `data-directions`, `data-call` or `data-share` and a script must have one, and `tools/built/pages.test.ts` checks that.

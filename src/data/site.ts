@@ -3,6 +3,9 @@ import { withWebsites } from "../rules/websites.ts";
 import { everyPlace } from "./places.ts";
 import { websites } from "./websites.ts";
 
+// What search engines know the site by, so the canonical address of every page has it, also on dev.
+export const SITE = "https://tarcare.com";
+
 interface Site {
   // The real ones are private, so they are not in this repo.
   listings: string;
