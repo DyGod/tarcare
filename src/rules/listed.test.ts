@@ -118,6 +118,7 @@ test.each([
   { kind: "hospital" },
   { sources: [] },
   { sources: ["Told by Ana"] },
+  { sources: ["https://"] },
   { checked: "soon" },
   { pin: null },
   { owner: null },

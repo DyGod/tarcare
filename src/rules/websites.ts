@@ -1,6 +1,5 @@
-import { checkNumbers, isLine, type ListedPlace } from "./listed.ts";
+import { checkNumbers, hasAll, isAddress, isLine, type ListedPlace } from "./listed.ts";
 import { isDay, manilaDay } from "./listings.ts";
-import { isObject } from "./nearby.ts";
 
 export interface Website {
   number: number;
@@ -12,21 +11,13 @@ export interface Website {
   checked: string;
 }
 
-const isAddress = (value: unknown) =>
-  isLine(value) && /^https?:\/\/[^\s/@]+(\/\S*)?$/.test(value) && URL.canParse(value);
-
-const FIELDS: Record<keyof Website, (value: unknown) => boolean> = {
+const isWebsite = hasAll<Website>({
   number: Number.isSafeInteger,
   listed: isLine,
   website: isAddress,
   from: (value) => ["overture", "openstreetmap", "search"].includes(String(value)),
   checked: isDay,
-};
-
-const isWebsite = (value: unknown): value is Website =>
-  isObject(value) &&
-  Object.keys(value).length === Object.keys(FIELDS).length &&
-  Object.entries(FIELDS).every(([field, is]) => is(value[field]));
+});
 
 // Checks data/websites.json. We send people there, so a wrong one stops.
 export function readWebsites(

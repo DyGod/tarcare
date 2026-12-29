@@ -89,7 +89,17 @@ export const isLine = (value: unknown): value is string =>
   value.trim() !== "" &&
   value.length <= MOST_LETTERS &&
   !/\p{C}/u.test(value);
+export const isAddress = (value: unknown) =>
+  isLine(value) && /^https?:\/\/[^\s/@]+(\/\S*)?$/.test(value) && URL.canParse(value);
 const orNull = (is: (value: unknown) => boolean) => (value: unknown) => value === null || is(value);
+
+// Whether it has every one of these fields and no other.
+export const hasAll =
+  <T>(fields: Record<keyof T, (value: unknown) => boolean>) =>
+  (value: unknown): value is T =>
+    isObject(value) &&
+    Object.keys(value).length === Object.keys(fields).length &&
+    Object.entries<(value: unknown) => boolean>(fields).every(([field, is]) => is(value[field]));
 
 function isPin(value: unknown): boolean {
   if (!isObject(value)) return false;
@@ -160,7 +170,7 @@ interface OtherPlace extends Pick<
   sources: string[];
 }
 
-const OTHER_FIELDS: Record<keyof OtherPlace, (value: unknown) => boolean> = {
+const isOtherPlace = hasAll<OtherPlace>({
   number: Number.isSafeInteger,
   name: isLine,
   level: (value) => value === null,
@@ -172,16 +182,8 @@ const OTHER_FIELDS: Record<keyof OtherPlace, (value: unknown) => boolean> = {
   region: isLine,
   pin: isPin,
   checked: isDay,
-  sources: (value) =>
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((one) => isLine(one) && /^https?:\/\//.test(one)),
-};
-
-const isOtherPlace = (value: unknown): value is OtherPlace =>
-  isObject(value) &&
-  Object.keys(value).length === Object.keys(OTHER_FIELDS).length &&
-  Object.entries(OTHER_FIELDS).every(([field, is]) => is(value[field]));
+  sources: (value) => Array.isArray(value) && value.length > 0 && value.every(isAddress),
+});
 
 // Checks data/other-places.json: the places that PhilHealth does not list, written by hand.
 export function readOtherPlaces(file: unknown): ListedPlace[] {
