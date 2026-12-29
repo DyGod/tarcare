@@ -4,6 +4,7 @@ import Data from "../components/Data.astro";
 import Finder from "../components/Finder.astro";
 import Icon from "../components/Icon.astro";
 import { HOME } from "../rules/address.ts";
+import { organizationId } from "../rules/organization.ts";
 ---
 
 <Finder
@@ -41,6 +42,7 @@ import { HOME } from "../rules/address.ts";
       "@type": "WebSite",
       name: "TarCare",
       url: new URL(HOME.path, Astro.site).href,
+      publisher: { "@id": organizationId(Astro.site) },
     }}
   />
 </Finder>
