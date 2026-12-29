@@ -28,7 +28,7 @@ const LOOKS: Look[] = [
     path: "/robots.txt",
     // Whoever the rule is for, because we let every robot in.
     faultIn: (text) =>
-      /^\s*disallow:\s*\/\*?\s*(#.*)?$/im.test(text) && "keeps robots away from every page",
+      /^\s*disallow\s*:\s*(\/\*?|\*)\s*(#.*)?$/im.test(text) && "keeps robots away from every page",
   },
   {
     path: "/robots.txt",

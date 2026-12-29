@@ -90,3 +90,13 @@ test.each(["/robots.txt", "/api/places"])(
     expect(await faultsWith(path, unlisted)).toEqual([]);
   },
 );
+
+test.each(["Disallow: /*", "Disallow: *", "disallow : / # all"])(
+  "%s keeps robots away",
+  async (rule) => {
+    const robots = () => new Response(`User-agent: *\n${rule}\n${SITEMAP}`);
+    expect(await faultsWith("/robots.txt", robots)).toEqual([
+      "/robots.txt keeps robots away from every page",
+    ]);
+  },
+);
