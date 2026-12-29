@@ -1,9 +1,9 @@
-import type { Point } from "./distance.ts";
+import { distanceKm, type Point } from "./distance.ts";
 import { HMOS, hmoOf, type Hmo } from "./hmos.ts";
 import { asShown, isMapped, type ListedPlace } from "./listed.ts";
 import { formatDay, type Listing } from "./listings.ts";
 import { readableName } from "./names.ts";
-import { kindLabel, type Place } from "./nearby.ts";
+import { kindLabel, REACH_KM, type Place } from "./nearby.ts";
 import { areaOf, isOwnProvince, partOf, provinceOf } from "./province.ts";
 
 // Goes by number, so that no correction of the name changes the address.
@@ -273,4 +273,25 @@ export function aboutProvince(province: string, places: Hospital[]): string {
           ? `The highest level is Level ${highest}: ${listed(best.map(({ name, town }) => `${name} in ${town}`))}.`
           : `${best.length} of the hospitals are Level ${highest}, the highest level here.`;
   return `${all}. ${level}`;
+}
+
+const MOST_NEARBY = 5;
+
+// For the links from one page to others, so people and search engines can go on. Straight-line
+// distances, nearest first. At the same distance the lowest number goes first, so the list never changes.
+export function nearbyHospitals(
+  place: Pick<Hospital, "id" | "at">,
+  every: Hospital[],
+): (Hospital & { km: number })[] {
+  const { at } = place;
+  if (!at) return [];
+  return every
+    .flatMap((other) =>
+      other.kind === "hospital" && other.at && other.id !== place.id
+        ? [{ ...other, km: distanceKm(at, other.at) }]
+        : [],
+    )
+    .filter(({ km }) => km <= REACH_KM)
+    .sort((a, b) => a.km - b.km || a.id - b.id)
+    .slice(0, MOST_NEARBY);
 }
