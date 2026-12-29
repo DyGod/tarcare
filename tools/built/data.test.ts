@@ -121,6 +121,7 @@ test("the mark of the pages changes with all they show, also what is not in the 
     mark(change(1, { street: "ANOTHER STREET" })),
     mark(change(1, { website: "https://example.com/another" })),
     mark(change(1, { owner: null })),
+    mark(change(1, { isOther: true })),
     mark(change(likely, { position: "sure" })),
     mark(change(unmapped, { name: "ANOTHER NAME" })),
     mark(change(unmapped, { phone: "0917 000 0000" })),

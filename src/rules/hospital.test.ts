@@ -54,6 +54,11 @@ test("a corrected name keeps the address of the page", () => {
   expect(shortLinkOf(after.id)).toBe("/h/652");
 });
 
+test("knows whether PhilHealth lists it", () => {
+  expect(from().inPhilHealth).toBe(true);
+  expect(from({ isOther: true }).inPhilHealth).toBe(false);
+});
+
 test("shows only its own HMOs, in the order people pick them from", () => {
   const all = [listing("avega"), listing("etiqa", 7), listing("maxicare")];
   expect(hospitalFrom(listed, all).listings.map(({ hmo }) => hmo)).toEqual(["maxicare", "avega"]);

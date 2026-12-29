@@ -1,10 +1,11 @@
 import { isCovered } from "./area.ts";
 import type { Point } from "./distance.ts";
+import { isDay } from "./listings.ts";
 import { readableName } from "./names.ts";
 import { isObject, isPoint, type Place } from "./nearby.ts";
 import { phoneOf } from "./phone.ts";
 
-// A place as data/places.json has it.
+// A place as data/places.json has it, or data/other-places.json.
 export interface ListedPlace {
   number: number;
   name: string;
@@ -22,7 +23,9 @@ export interface ListedPlace {
   osm: string | null;
   osmName: string | null;
   position: "sure" | "check" | "missing" | "no town";
-  // Not in that file, but in data/websites.json. See websites.ts.
+  // It comes from data/other-places.json, and its page says that PhilHealth does not list it.
+  isOther?: true;
+  // Not in those files, but in data/websites.json. See websites.ts.
   website?: string;
 }
 
@@ -86,7 +89,17 @@ export const isLine = (value: unknown): value is string =>
   value.trim() !== "" &&
   value.length <= MOST_LETTERS &&
   !/\p{C}/u.test(value);
+export const isAddress = (value: unknown) =>
+  isLine(value) && /^https?:\/\/[^\s/@]+(\/\S*)?$/.test(value) && URL.canParse(value);
 const orNull = (is: (value: unknown) => boolean) => (value: unknown) => value === null || is(value);
+
+// Whether it has every one of these fields and no other.
+export const hasAll =
+  <T>(fields: Record<keyof T, (value: unknown) => boolean>) =>
+  (value: unknown): value is T =>
+    isObject(value) &&
+    Object.keys(value).length === Object.keys(fields).length &&
+    Object.entries<(value: unknown) => boolean>(fields).every(([field, is]) => is(value[field]));
 
 function isPin(value: unknown): boolean {
   if (!isObject(value)) return false;
@@ -144,6 +157,58 @@ function at(pin: Pin) {
   return { position, lat, lon, osm, osmName };
 }
 
+interface OtherPlace extends Pick<
+  ListedPlace,
+  "number" | "name" | "phone" | "street" | "town" | "province" | "region"
+> {
+  // Only an infirmary, because a hospital could be the nearest ER. data/README.md says what one needs.
+  level: null;
+  owner: "government" | "private";
+  pin: Pin;
+  // The day someone last looked in `sources` whether it is open.
+  checked: string;
+  sources: string[];
+}
+
+const isOtherPlace = hasAll<OtherPlace>({
+  number: Number.isSafeInteger,
+  name: isLine,
+  level: (value) => value === null,
+  owner: (value) => value === "government" || value === "private",
+  phone: orNull(isLine),
+  street: orNull(isLine),
+  town: isLine,
+  province: isLine,
+  region: isLine,
+  pin: isPin,
+  checked: isDay,
+  sources: (value) => Array.isArray(value) && value.length > 0 && value.every(isAddress),
+});
+
+// Checks data/other-places.json: the places that PhilHealth does not list, written by hand.
+export function readOtherPlaces(file: unknown): ListedPlace[] {
+  if (!Array.isArray(file)) throw new Error("A file of other places must be a list.");
+  return file.map((one: unknown, i) => {
+    if (!isOtherPlace(one))
+      throw new Error(
+        `This is wrong in data/other-places.json, at place ${i + 1}. Only an infirmary can be there: ${JSON.stringify(one)}`,
+      );
+    const { number, name, level, owner, phone, street, town, province, region, pin } = one;
+    const place = { number, name, level, owner, phone, street, town, province, region };
+    return { ...place, kind: "infirmary", ...at(pin), isOther: true };
+  });
+}
+
+export function withOthers(places: ListedPlace[], others: ListedPlace[]): ListedPlace[] {
+  const all = [...places, ...others];
+  for (const [number, [, twice]] of Map.groupBy(all, ({ number }) => number))
+    if (twice)
+      throw new Error(
+        `Two places have the number ${number}. If PhilHealth lists "${twice.name}" now, take it out of data/other-places.json. If it does not, give it a number that was never used.`,
+      );
+  return all;
+}
+
 export const withoutUnchecked = (places: ListedPlace[]): ListedPlace[] =>
   places.map((place) =>
     place.position === "check" ? { ...place, ...at({ position: "missing" }) } : place,
@@ -159,7 +224,7 @@ export function checkNumbers(
   for (const { number, listed } of kept)
     if (names.get(number) !== listed)
       throw new Error(
-        `${file} has ${number} as "${listed}", but data/places.json now has "${names.get(number) ?? "nothing"}" there. Give it the right number and name, or delete it.`,
+        `${file} has ${number} as "${listed}", but our places now have "${names.get(number) ?? "nothing"}" there. Give it the right number and name, or delete it.`,
       );
 }
 
@@ -171,6 +236,10 @@ export function withEdits(places: ListedPlace[], edits: PlaceEdit[]): ListedPlac
     const change = changes.get(place.number);
     if (!change) return place;
     const { name, level, phone, street, town } = { ...place, ...change };
+    if (place.isOther && level !== null)
+      throw new Error(
+        `data/place-edits.json gives ${place.number} a level, but a place from data/other-places.json can only be an infirmary.`,
+      );
     const edited = {
       ...place,
       name,

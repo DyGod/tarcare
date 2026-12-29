@@ -120,6 +120,17 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
           </p>
         )
       }
+      {
+        !hospital.inPhilHealth && (
+          <p class="unsure">
+            <Icon name="hospital" size={24} />
+            <span>
+              <strong>Not in PhilHealth's list of hospitals and infirmaries.</strong> Ask first if you
+              can use PhilHealth there.
+            </span>
+          </p>
+        )
+      }
       <ul class="facts">
         <li>
           <Spot {...way}>
