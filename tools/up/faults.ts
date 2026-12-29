@@ -7,7 +7,7 @@ interface Look {
   faultIn: (text: string, headers: Headers) => string | false;
 }
 
-const ROBOTS_META = /<meta\b[^>]*\b(robots|googlebot)\b[^>]*>/gi;
+const ROBOTS_META = /<meta\b(?=[^>]*\bname=["']?(robots|googlebot)\b)[^>]*>/gi;
 
 const pageAt = (path: string): Look => ({
   path,

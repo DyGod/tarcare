@@ -86,6 +86,12 @@ test.each([
   expect(await faultsWith("/", start)).toEqual(["/ tells search engines to leave it out"]);
 });
 
+test("words about robots in the description are no fault", async () => {
+  const words = '<head><meta name="description" content="None of the robots">';
+  const start = () => new Response(built("/").replace("<head>", words));
+  expect(await faultsWith("/", start)).toEqual([]);
+});
+
 test("a rule for a part of the site is no fault", async () => {
   const robots = () => new Response(`User-agent: *\nDisallow: /api/\nDisallow:\n${SITEMAP}`);
   expect(await faultsWith("/robots.txt", robots)).toEqual([]);
