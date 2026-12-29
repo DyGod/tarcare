@@ -35,14 +35,14 @@ const LOOKS: Look[] = [
   pageAt(`/hospitals/${HOSPITAL}/`),
   {
     path: "/robots.txt",
-    // Whoever the rule is for, because we let every robot in.
-    faultIn: (text) =>
-      /^\s*disallow\s*:\s*(\/\*?|\*)\s*(#.*)?$/im.test(text) && "keeps robots away from every page",
-  },
-  {
-    path: "/robots.txt",
-    faultIn: (text) =>
-      !/^\s*sitemap:\s*https:\/\/tarcare\.com\/\S/im.test(text) && "does not name the sitemap",
+    faultIn: (text) => {
+      // Whoever the rule is for, because we let every robot in.
+      if (/^\s*disallow\s*:\s*(\/\*?|\*)\s*(#.*)?$/im.test(text))
+        return "keeps robots away from every page";
+      return (
+        !/^\s*sitemap:\s*https:\/\/tarcare\.com\/\S/im.test(text) && "does not name the sitemap"
+      );
+    },
   },
   // Both need the Worker and the database. A town comes from the table of spots, and a hospital from the
   // places and listings that every search needs.
