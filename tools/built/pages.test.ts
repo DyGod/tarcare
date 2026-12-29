@@ -40,6 +40,8 @@ import { pageOfProvince } from "../../src/rules/province.ts";
 import { SUPPORT } from "../../src/rules/report.ts";
 import { TAP_PAGES } from "../../src/rules/taps.ts";
 import { aboutTown, pageOfTown } from "../../src/rules/town.ts";
+import { MARKS, readMarks } from "../indexnow/marks.ts";
+import { KEY } from "../indexnow/tell.ts";
 import { builtFrom } from "./data.ts";
 import { filesOf } from "./files.ts";
 import { BUILT_FROM, type BuiltFrom } from "./why-not.ts";
@@ -528,6 +530,38 @@ test("every public page has its own address, title and description", () => {
   }
 });
 
+const FINDERS = {
+  "/": "Find HMO accredited hospitals near you",
+  "/er/": "Find the nearest ER (emergency room)",
+  "/pinakamalapit-na-er/": "Hanapin ang pinakamalapit na ER",
+};
+
+test("the main heading of a page that finds hospitals says what it does, and is not the logo", () => {
+  for (const [address, words] of Object.entries(FINDERS)) {
+    const { html } = open(address);
+    expect(all(html, /<h1 id="start-title" tabindex="-1">([^<]*)<\/h1>/g), address).toEqual([
+      words,
+    ]);
+    expect(/<header>[^]*?<\/header>/.exec(html)?.[0], address).not.toMatch(/<h\d/);
+  }
+});
+
+test("search engines are asked not to quote errors, waiting and saved results, and nothing else", () => {
+  const start = ["saved", "unstarted", "offer", "linked", "card", "wait", "problem"];
+  const quiet: Record<string, string[]> = {
+    "/report/": ["<div data-nosnippet>", "unstarted"],
+  };
+  for (const address of Object.keys(FINDERS)) quiet[address] = start;
+  for (const [address, { html }] of pages) {
+    const tags = html.match(/<[^<>]* data-nosnippet[^<>]*>/g) ?? [];
+    for (const tag of tags) expect(tag, address).toMatch(/^<(span|div|section) /);
+    const names = tags.map(
+      (tag) => /id="([^"]*)"/.exec(tag)?.[1] ?? /class="([^"]*)"/.exec(tag)?.[1] ?? tag,
+    );
+    expect(names, address).toEqual(quiet[address] ?? []);
+  }
+});
+
 test("the ER page names itself and the one in the other language, and no other page has two", () => {
   const versions = Object.entries(ER_VERSIONS).map(([code, path]) => `${code} ${SITE}${path}`);
   for (const [address, { html, links }] of publicPages) {
@@ -669,9 +703,19 @@ test("every public page can be reached by links from the first page, and no link
   expect([...reached].sort()).toEqual(publicPages.map(([address]) => address).sort());
 });
 
+// Every file that the index names, as one text.
+const INDEX = read("sitemap.xml");
+const sitemaps = new Map(
+  all(INDEX, /<sitemap><loc>([^<]*)<\/loc><\/sitemap>/g).map((address) => {
+    const file = address.replace(`${SITE}/`, "");
+    return [file, read(file)];
+  }),
+);
+const sitemap = [...sitemaps.values()].join("");
+
 test("the sitemap has a day only for a page with listings: the newest that it shows", () => {
   const days = new Map(
-    all(read("sitemap.xml"), /<url>(.*)<\/url>/g).map((one) => [
+    all(sitemap, /<url>(.*)<\/url>/g).map((one) => [
       /<loc>([^<]*)/.exec(one)?.[1]?.slice(SITE.length),
       /<lastmod>([^<]*)<\/lastmod>/.exec(one)?.[1],
     ]),
@@ -687,15 +731,44 @@ test("the sitemap has a day only for a page with listings: the newest that it sh
   const withHmo = MAIN_HMOS.filter(({ id }) => listings.some(({ hmo }) => hmo === id));
   expect(known).toHaveLength(listingsOf.size + withDay.length + withHmo.length);
   for (const day of known) expect(day).toMatch(/^\d{4}-\d\d-\d\d$/);
-  expect(read("sitemap.xml")).not.toMatch(/priority|changefreq/);
+  expect(sitemap).not.toMatch(/priority|changefreq/);
 });
 
-test("the sitemap has every public page, and search engines are told where it is", () => {
-  expect(all(read("sitemap.xml"), /<loc>([^<]*)<\/loc>/g).sort()).toEqual(
-    publicPages.map(([address]) => `${SITE}${address}`).sort(),
+test("every public page is in one sitemap, with those of its kind, and nothing else is", () => {
+  const kinds: Record<string, (address: string) => boolean> = {
+    "sitemap-hospitals.xml": (address) => /^\/hospitals\/\d/.test(address),
+    "sitemap-places.xml": (address) => /^\/hospitals\/(\D|$)/.test(address),
+    "sitemap-hmos.xml": (address) => address.startsWith("/hmo/"),
+    "sitemap-pages.xml": (address) => !/^\/(hospitals|hmo)\//.test(address),
+  };
+  expect([...sitemaps.keys()]).toEqual(Object.keys(kinds));
+  for (const [file, isOfKind] of Object.entries(kinds)) {
+    const wanted = publicPages.map(([address]) => address).filter(isOfKind);
+    expect(wanted, file).not.toEqual([]);
+    expect(all(sitemaps.get(file) ?? "", /<loc>([^<]*)<\/loc>/g).sort(), file).toEqual(
+      wanted.map((address) => SITE + address).sort(),
+    );
+  }
+  expect(all(sitemap, /<loc>([^<]*)<\/loc>/g)).toHaveLength(publicPages.length);
+  expect(globSync("sitemap*", { cwd: dist }).sort()).toEqual(
+    ["sitemap.xml", ...Object.keys(kinds)].sort(),
   );
-  expect(read("robots.txt")).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+  // We do not know when a file of it changed.
+  expect(INDEX).not.toContain("lastmod");
+});
+
+test("every robot may read every page, and none may use the API", () => {
+  expect(read("robots.txt")).toBe(
+    `User-agent: *\nDisallow: /api/\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
+  );
   expect(read("_headers")).toContain("https://dev.tarcare.com/*\n  X-Robots-Tag: noindex\n");
+});
+
+test("the build has a mark of every public page, and the key that proves who sends them", () => {
+  const marks = readMarks(JSON.parse(read(MARKS)));
+  expect(Object.keys(marks).sort()).toEqual(publicPages.map(([address]) => address).sort());
+  expect(KEY).toMatch(/^[a-zA-Z0-9-]{8,128}$/);
+  expect(read(`${KEY}.txt`)).toBe(KEY);
 });
 
 test("each short link leads to a page that is there", () => {
@@ -782,7 +855,7 @@ test("the foot of every page leads to the about page, next to the terms", () => 
 });
 
 test("the about page is in the sitemap, and says that a missing HMO is not a no", () => {
-  expect(all(read("sitemap.xml"), /<loc>([^<]*)<\/loc>/g)).toContain(`${SITE}${ABOUT}`);
+  expect(all(sitemap, /<loc>([^<]*)<\/loc>/g)).toContain(`${SITE}${ABOUT}`);
   const { text, links } = open(ABOUT);
   expect(links).toEqual(
     expect.arrayContaining(["/er/", "/report/", "/terms/", `mailto:${SUPPORT}`]),
@@ -794,7 +867,24 @@ test("the about page is in the sitemap, and says that a missing HMO is not a no"
   expect(text).toContain("does not mean the hospital refuses it");
   expect(text).toContain("Call");
   expect(text).toContain("the last day we saw or heard");
-  expect(text).toContain("TarCare is still being built");
+});
+
+test("no page says that the site is unfinished, and the warnings that matter are still there", () => {
+  for (const [address, { html }] of pages)
+    expect(html, address).not.toMatch(/still being built|check anything important/i);
+  for (const address of [ABOUT, "/terms/"]) {
+    const { text } = open(address);
+    for (const warning of [
+      /life/i,
+      "nearest ER",
+      "Do not wait for this site.",
+      /call (the hospital first|before you go)/i,
+      "a plan can exclude a hospital",
+      "A hospital can stop accepting an HMO at any time",
+      "a phone number or map position can be wrong",
+    ])
+      expect(text, address).toMatch(warning);
+  }
 });
 
 test("the about page names where the information comes from, and no one who stands behind it", () => {
@@ -989,7 +1079,7 @@ test("an HMO page has every hospital and infirmary that lists the HMO and no oth
     ).toContain(infirmaries ? "infirmar" : "hospital");
     // The newest day, in the sitemap.
     const day = newestDayOfHmo(entries);
-    expect(read("sitemap.xml")).toContain(
+    expect(sitemap).toContain(
       `<loc>${SITE}${address}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`,
     );
   }

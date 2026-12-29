@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   allowLocation,
@@ -8,6 +9,7 @@ import {
   erTitle,
   expectNothingCutOff,
   expectSound,
+  mainHeading,
   near,
   neverLocate,
   PASIG,
@@ -370,6 +372,35 @@ test("a card says the number to call, or that we have none", async ({ page }) =>
   ).toBeVisible();
 });
 
+for (const path of ["/", "/er/", "/pinakamalapit-na-er/"])
+  test(`each screen of ${path} has one main heading, with the others in order under it`, async ({
+    page,
+  }) => {
+    const expectHeadings = async (main: string | RegExp) => {
+      await expect(mainHeading(page)).toHaveText([main]);
+      const { violations } = await new AxeBuilder({ page })
+        .withRules(["heading-order", "page-has-heading-one", "aria-allowed-attr"])
+        .analyze();
+      expect(violations).toEqual([]);
+    };
+    await page.goto(path);
+    const start = page.locator("#start-title");
+    await expectHeadings((await start.textContent()) ?? "");
+    await expect(page.getByRole("banner").getByRole("heading")).toHaveCount(0);
+
+    await allowLocation(page, PASIG);
+    await page.route("**/api/nearby", (route) => route.fulfill({ status: 500, body: "Down" }));
+    await page.locator("#er-now").click();
+    await expectHeadings("Something went wrong");
+    await page.route("**/api/nearby", () => undefined);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expectHeadings("Finding hospitals");
+    await page.unrouteAll();
+    await page.reload();
+    await expectHeadings("Near you");
+    await expect(rows(page).getByRole("heading")).toHaveText([PASIG_ER]);
+  });
+
 test("large text does not break a word in a title", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await allowLocation(page, PASIG);
@@ -426,15 +457,14 @@ for (const er of Object.values(ER_PAGES)) {
     const located = await countLocating(page);
     await page.goto(path);
     await expect(erTitle(page, er)).toBeVisible();
-    const h1 = page.getByRole("heading", { level: 1 });
-    await expect(h1).toHaveCount(1);
+    await expect(mainHeading(page)).toHaveCount(1);
     await page.waitForTimeout(500);
     expect(located()).toBe(0);
     await expectOnFirstScreen(page, erTitle(page, er), locate(page), typePlace(page));
     await expectSound(page);
     await locate(page).click();
     await expectOnlyTheEr(page, PASIG_ER);
-    await expect(h1).toHaveCount(1);
+    await expect(mainHeading(page)).toHaveCount(1);
     expect(located()).toBe(1);
     await expectSound(page);
     await page.goBack();

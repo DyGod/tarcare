@@ -11,7 +11,7 @@ header {
 }
 
 /* On the smallest phones the logo gives way, so that the link beside it stays on its line. */
-header h1 {
+header .brand {
   flex: 1 1 8.5rem;
   max-width: max-content;
 }
@@ -473,7 +473,7 @@ h3 {
     display: contents;
   }
 
-  .intro h2 {
+  .intro h1 {
     margin-bottom: var(--gap-small);
     background: var(--land);
     order: -1;
@@ -503,7 +503,8 @@ h3 {
   }
 
   /* The longest word in an HMO's name must fit on a line. */
-  main h2 {
+  main h2,
+  .intro h1 {
     font-size: var(--text-action);
   }
 }
@@ -518,7 +519,7 @@ h3 {
     margin-top: 8vh;
   }
 
-  .intro h2 {
+  .intro h1 {
     font-size: var(--text-big);
     line-height: 1.05;
   }
@@ -605,7 +606,7 @@ h3 {
       display: none;
     }
 
-    h2 {
+    [role="status"] {
       flex-basis: 100%;
     }
 

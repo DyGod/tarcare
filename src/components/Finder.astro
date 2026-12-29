@@ -17,6 +17,12 @@ import "../styles/sheets.css";
 
 // Finds hospitals and shows them. What fills #start is up to each page: `intro` says what it is for, and
 // `form` has the ways to begin. That can be in Filipino. All the rest is in English, and says so with `lang`.
+//
+// The HTML has one h1, that of the start. No other screen shows it, so there `aria-level` makes the title
+// the main heading.
+//
+// `data-nosnippet` asks search engines not to quote errors, waiting and saved results. It works only on a
+// span, a div or a section.
 interface Props {
   title: string;
   description: string;
@@ -60,7 +66,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           </div>
         </div>
       </div>
-      <div class="notice saved" id="saved">
+      <div class="notice saved" id="saved" data-nosnippet>
         <div id="saved-text">
           <p>
             <strong id="saved-why"></strong>{" "}
@@ -113,13 +119,13 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
           <Icon name="route" size={24} />Search Google Maps
         </a>
       <div class="form">
-        <div class="notice saved" id="offer" lang="en" hidden>
+        <div class="notice saved" id="offer" lang="en" data-nosnippet hidden>
           <p role="status">
             <strong data-why></strong> Your last results are saved on this phone: <span data-what></span>
           </p>
           <button type="button" class="act" id="offer-last">Show the last results</button>
         </div>
-        <div class="notice" id="linked" lang="en" hidden>
+        <div class="notice" id="linked" lang="en" data-nosnippet hidden>
           <p id="linked-text" role="status"></p>
           <button type="button" class="act" id="use-saved"></button>
         </div>
@@ -127,7 +133,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </div>
       </Unstarted>
       <noscript>
-        <div class="card">
+        <div class="card" data-nosnippet>
           <p>{withoutScript.why}</p>
           <a class="act solid" href={googleMaps}>{withoutScript.maps}</a>
           <a class="act" href="/hospitals/">{withoutScript.all}</a>
@@ -136,8 +142,9 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <slot name="more" />
     </section>
 
-    <section class="card" id="wait" aria-labelledby="wait-title" lang="en" hidden>
-      <h2 id="wait-title" role="status" tabindex="-1">Finding you</h2>
+    <section class="card" id="wait" aria-labelledby="wait-title" lang="en" data-nosnippet hidden>
+      {/* Around the title, because as its own role it would stop it from being a heading. */}
+      <div role="status"><h2 id="wait-title" aria-level="1" tabindex="-1">Finding you</h2></div>
       <ol class="ghosts" aria-hidden="true">
         <li></li><li></li><li></li>
       </ol>
@@ -150,8 +157,8 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       </a>
     </section>
 
-    <section class="card" id="problem" aria-labelledby="problem-title" lang="en" hidden>
-      <h2 id="problem-title" tabindex="-1">Something went wrong</h2>
+    <section class="card" id="problem" aria-labelledby="problem-title" lang="en" data-nosnippet hidden>
+      <h2 id="problem-title" aria-level="1" tabindex="-1">Something went wrong</h2>
       <p id="problem-text"></p>
       <button type="button" class="act solid" id="again">Try again</button>
       <a class="act" id="problem-maps" href={googleMaps} target="_blank" rel="noopener">
@@ -169,7 +176,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <div class="inside" id="inside">
         <div class="title" id="results-top">
           <div>
-            <h2 id="results-title" tabindex="-1">Near you</h2>
+            <h2 id="results-title" aria-level="1" tabindex="-1">Near you</h2>
             <p id="results-note" hidden></p>
           </div>
           <div class="to-map" id="to-map">
@@ -247,7 +254,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
       <li>
         <button type="button" class="num"></button>
         <div>
-          <h3 tabindex="-1"><a data-page href="/hospitals/">Hospital</a></h3>
+          <h3 aria-level="2" tabindex="-1"><a data-page href="/hospitals/">Hospital</a></h3>
           <p class="meta">
             <span class="er-mark" data-er><Icon name="er" size={22} />Nearest ER</span>
             <span class="where"><span data-km></span> <span data-town></span></span>

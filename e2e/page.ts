@@ -93,6 +93,11 @@ export const near = (page: Page, place: string) =>
 export const startTitle = (page: Page) =>
   page.getByRole("heading", { name: "Find HMO accredited hospitals near you" });
 
+// The main heading of the screen that shows. Playwright takes the level of a heading from its tag alone,
+// and not from `aria-level` as browsers do.
+export const mainHeading = (page: Page) =>
+  page.locator("h1, [aria-level='1']").filter({ visible: true });
+
 // The page for the nearest ER in each language, with the words that the tests look for.
 export const ER_PAGES = {
   en: {

@@ -34,15 +34,15 @@ async function takeWay(page: Page, link: Locator, kind: "directions" | "call") {
 
 // What the server gets of one tap: its kind and the kind of page, and nothing about the page or the person.
 async function expectCounted(page: Page, kind: string, where: string, act: () => Promise<unknown>) {
-  const sent = page.waitForRequest(isTap);
+  // At once, because after the tap WebKit now and then says that the page is closed.
+  const sent = page.waitForRequest(isTap).then(async (request) => ({
+    asked: [request.method(), request.postData()],
+    headers: await request.allHeaders(),
+  }));
   const answered = page.waitForResponse(isTap);
   await act();
-  const request = await sent;
-  expect([request.method(), request.postData()]).toEqual([
-    "POST",
-    JSON.stringify({ kind, page: where }),
-  ]);
-  const headers = await request.allHeaders();
+  const { asked, headers } = await sent;
+  expect(asked).toEqual(["POST", JSON.stringify({ kind, page: where })]);
   expect(headers).not.toHaveProperty("referer");
   expect(headers).not.toHaveProperty("cookie");
   // The tests make up the address of the network, and its random id can have a 659 in it.

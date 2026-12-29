@@ -62,21 +62,26 @@ First load budget: 60 KB compressed, page painted within 1.5 seconds and results
 | 16  | Find which hospitals in one town list an HMO, on one page                              | Done  |
 | 17  | Read the page for the nearest ER in Filipino                                           | Done  |
 | 18  | Know which HMOs and towns people look for, from totals that say nothing about a person | Done  |
-| 19  | Use the site at its own address                                                        | Owner |
+| 19  | Use the site at its own address                                                        | Done  |
 
 On 26 December 2026 the owner approved the words of 17, in `src/pages/pinakamalapit-na-er.astro`, and for 18 [what we count](#totals) and the terms page.
 
 Update the state in the pull request that changes it. Steps 3 to 18 can be built without the owner. Before they land, the owner agrees to the look of the pictures of 14, the towns of 16, the words of 17 and the counting of 18. Step 6 comes after 7, because the admin reads reports.
 
-## Before launch
+## Since the launch
+
+The owner had tarcare.com put online on 29 December 2026, with [`pnpm deploy:live`](#what-each-site-shows), and its Worker got the secret of [Turnstile](#turnstile) right after. Still to do:
 
 - Check the map positions marked `check`. tarcare.com leaves out those that are left: the search does not find these places, and their pages give no directions. When one of them is the nearest ER, it shows one farther away and does not say so. Place the hospitals that have none. The admin lists and counts both.
-- Run [`pnpm deploy:live`](#what-each-site-shows). Nobody has run it yet. Its database was made on 28 December 2026 and is empty until then, so nothing stops the command any more: it fills the database and puts tarcare.com online.
-- Give the Worker of tarcare.com the secret of [Turnstile](#turnstile), right after its first deploy.
 - Know what a flood can use. The Cloudflare account is on the paid Workers plan, which has 25 billion row reads and 50 million row writes a month. A place search reads about 200 rows. `ALL_PLACES` in `wrangler.jsonc` stops them at 1,200 a minute at one location of Cloudflare, which is at most about 10 billion rows a month. When it is reached, only the place search says to wait, and the nearest ER goes on. dev and live share the account.
 - Have the terms and the emergency wording checked by someone qualified, in Filipino too.
-- Get written permission for any list that came from an HMO.
 - Test on a real iPhone and Android phone, with a screen reader.
+
+## When the site is down
+
+`.github/workflows/up.yml` runs [`tools/up/check.ts`](../tools/up/check.ts) twice an hour. It asks tarcare.com for the start, the page of a hospital, `/robots.txt`, and one town and that hospital from the database, without adding to the totals. When something is still wrong after 4 tries in about 2 minutes, the run fails, and GitHub sends an email to whoever last changed its schedule, if their notifications for Actions are on.
+
+GitHub starts it only from `main`, sometimes late or not at all, and turns it off after 60 days without activity in the repo. So no email does not prove that the site is up. The Actions tab has the last run, and the button to turn it on again.
 
 ## Hospital pages
 
@@ -113,7 +118,7 @@ To go back to an older version, check out its commit and run the deploy of that 
 | `local`    | This Mac and tests | The made-up `data/sample-listings.json`                                       | Shown, and the page says so  | `pnpm dev`         |
 
 - A position that a site may not show is taken out when the places are read, so nothing after that can show it.
-- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it.
+- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it. At its end it [tells Bing which pages changed](#indexnow).
 
 ## Town pages
 
@@ -142,7 +147,21 @@ pnpm town "Quezon City" "San Jose, Batangas"
 - `src/pages/index.astro` tells search engines the name of the site. They read it only on the start. It names TarCare as its `publisher`, through the `@id` that `src/rules/organization.ts` gives to the `Organization` on `/about/`, which has the name, address, logo and support email, and nothing more.
 - `/about/` is linked from the foot of every page, next to the terms. It says that a missing HMO means we do not know, and where each kind of information comes from. It says that TarCare runs the site, with the support email, and names no company or person. The owner decided that on 28 December 2026. The terms say the same. It is not kept for use without a signal, because the pages that are add to what every phone downloads.
 - The data of a hospital has its point on the map only when its page shows the picture of the map. Its own website is there too, as `sameAs`, when the page links to it.
-- The sitemap gives a day only for a page with listings, of a hospital or a town: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+- `/sitemap.xml` names four sitemaps: `sitemap-hospitals.xml` has the page of each place, `sitemap-places.xml` has `/hospitals/` and the pages of provinces and towns, `sitemap-hmos.xml` has `/hmo/` and the pages of the HMOs, and `sitemap-pages.xml` has the rest. Each page is in exactly one. Give only `/sitemap.xml` to Google Search Console, which then says for each of the four how many pages Google keeps. It gives no day for the four, because we do not know one.
+- `robots.txt` keeps every robot out of `/api/`, because each search there adds to the [totals](#totals). All pages are open to all of them, also for AI search, agents and training. The owner decided that, so it has no rule for a single robot.
+- The sitemap gives a day only for a page with listings, of a hospital, a town or an HMO: the newest day that one of them was checked. A deploy that changes other things on a page does not change that day.
+
+## IndexNow
+
+[IndexNow](https://www.indexnow.org/documentation) tells Bing and some other search engines that a page changed, so that they read it again sooner. Google does not use it. `pnpm deploy:live` sends the addresses that are new, changed or gone, and no others. `tools/indexnow/` does it, and no other command runs it.
+
+- Each build has `page-marks.json`, with every address and a mark of what its page says: the title, the description, the data for search engines, the words, the days and where the links go. A new style, script, picture or foot of the page changes no mark, because IndexNow asks for real changes only.
+- Before the deploy, `pnpm indexnow before` keeps the marks that tarcare.com has then, in `.cache/`. It runs before the database is filled, so that a slow answer never keeps the new database with the old pages. Right after the deploy, `pnpm indexnow send` compares them with those of the build. What to compare with comes from the site itself, so it works from any computer.
+- When tarcare.com has no such file yet, every page counts as new. That is so at the first deploy with this, and after a return to older code.
+- It sends nothing when the build is not for tarcare.com, or when tarcare.com does not show that build within about half a minute.
+- It never fails a deploy. When it cannot go on, it prints one line that starts with "IndexNow was not told". Run `pnpm indexnow send` to try again, on the same computer and before the next build. A page that is missed this way is still in the sitemap.
+- To see what a deploy would send, run `FOR_SITE=live pnpm build:real` and then `pnpm indexnow dry-run`. It sends nothing.
+- The key is in `tools/indexnow/tell.ts`, and the build puts it in a file with its name. The file proves that the site takes part. IndexNow says that only we and the search engines should know the key, but this repo is public, so anyone can read it here. With it, someone can ask search engines to read pages of tarcare.com again and use up how often we may ask, and nothing else.
 
 ## HMO pages
 
@@ -174,7 +193,7 @@ We count what people look for, so that we know which HMOs and towns to collect f
 | `taps`         | A day, a kind, the kind of `page`, a number                                              | Each tap on Directions, Call or Share, in the results, on the map or on the page of a hospital. The picture of the map and the street there lead to directions and the number there calls, so they count too |
 | `report_steps` | A day, a `step` (`opened`, `sent` or `refused`), a number                                | Each time the form of a report is opened, taken or refused. See below                                                                                                                                        |
 
-- One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot, because to tell these apart we would have to know who asked. The last results on the phone count for nothing. A place search that found nothing is not counted, on purpose.
+- One search is one answer of `/api/nearby`: also after a refresh or Back, near a hospital that is left out, or for a robot that does not follow `robots.txt`, because to tell these apart we would have to know who asked. The last results on the phone count for nothing. A place search that found nothing is not counted, on purpose.
 - `none` for the HMO is a search for the nearest ER, or for all hospitals by someone without an HMO.
 - `found` says whether the HMO can be had near the person, from `src/rules/found.ts`: `near` when a hospital that lists the HMO is within 5 km, `far` when the closest one is from 5 to 50 km (`REACH_KM`), `none` when none is in reach, and `no-hmo` when no HMO was picked. Only a hospital counts, not an infirmary. The hospital in `except` does not count. A place outside our area has `none`. It looks at every hospital, and not at the 20 that an answer shows. A border belongs to the closer word.
 - `page` says the kind of page that a tap was on: `home`, `er` (in English), `er-tl` (in Filipino) or `hospital`. The page sends only that word, which it has in `data-tap-page` of its `body`. It never sends its address or the number of a hospital, and the Worker takes no other word. A page that has `data-directions`, `data-call` or `data-share` and a script must have one, and `tools/built/pages.test.ts` checks that.
@@ -206,7 +225,7 @@ The Worker takes only an answer from our own form, on the address that the repor
 1. Deploy, so that the form has the widget.
 2. Right after, give that Worker the secret, `TURNSTILE_SECRET`. It stays there through later deploys.
 
-With the secret and no widget, every report is refused. With the widget and no secret, every report is taken. So never deploy older code, from before the site key, without `wrangler secret delete TURNSTILE_SECRET` first. tarcare.com needs its own secret at the launch: `wrangler secret list --env=` shows if it is there.
+With the secret and no widget, every report is refused. With the widget and no secret, every report is taken. So never deploy older code, from before the site key, without `wrangler secret delete TURNSTILE_SECRET` first. Each Worker has its own secret: `wrangler secret list --env=` shows if that of tarcare.com is there.
 
 ## Addresses
 

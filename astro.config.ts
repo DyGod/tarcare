@@ -5,7 +5,7 @@ import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 import { hospitals } from "./src/data/hospitals.ts";
 import { pictureOf, PICTURES } from "./src/data/pictures.ts";
-import { siteKey } from "./src/data/site.ts";
+import { SITE, siteKey } from "./src/data/site.ts";
 import { TOWNS, towns } from "./src/data/towns.ts";
 import { ER_VERSIONS } from "./src/rules/address.ts";
 import { entriesOf, MAIN_HMOS, newestDayOfHmo, pageOfHmo } from "./src/rules/hmo-pages.ts";
@@ -14,6 +14,8 @@ import { pageOfTown } from "./src/rules/town.ts";
 import { builtFrom, picturesNow } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 import { BUILT_FROM, type BuiltFrom } from "./tools/built/why-not.ts";
+import { markOfPage, MARKS } from "./tools/indexnow/marks.ts";
+import { KEY } from "./tools/indexnow/tell.ts";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
@@ -96,13 +98,26 @@ const offline: AstroIntegration = {
   },
 };
 
-const SITE = "https://tarcare.com";
+// Search Console says for each file how many of its pages Google keeps. A page is in the first one that
+// takes it.
+const SITEMAPS = {
+  "sitemap-hospitals.xml": /^\/hospitals\/\d+\/$/,
+  "sitemap-places.xml": /^\/hospitals\//,
+  "sitemap-hmos.xml": /^\/hmo\//,
+  "sitemap-pages.xml": /^\//,
+};
+
+const xml = (kind: string, lines: string[]) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<${kind} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join("\n")}\n</${kind}>\n`;
 
 // Lists every page for search engines, straight from the build, so that none is forgotten.
 const forSearch: AstroIntegration = {
   name: "for-search",
   hooks: {
     "astro:build:done": ({ dir, pages }) => {
+      const write = (file: string, text: string) => {
+        writeFileSync(new URL(file, dir), text);
+      };
       // Only where we know a day. Google trusts none of them once some are wrong.
       const days = new Map([
         ...hospitals.map(({ id, listings }) => [pageOf(id), newestDay(listings)] as const),
@@ -115,19 +130,37 @@ const forSearch: AstroIntegration = {
         ),
       ]);
       const addresses = pages
-        .filter(({ pathname }) => !pathname.startsWith("404"))
-        .map(({ pathname }) => {
-          const day = days.get(`/${pathname}`);
-          return `<url><loc>${new URL(pathname, SITE).href}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>\n`;
+        .map(({ pathname }) => `/${pathname}`)
+        .filter((address) => !address.startsWith("/404"));
+      const files = Map.groupBy(
+        addresses,
+        (address) => Object.entries(SITEMAPS).find(([, takes]) => takes.test(address))?.[0],
+      );
+      for (const file of Object.keys(SITEMAPS)) {
+        const lines = (files.get(file) ?? []).map((address) => {
+          const day = days.get(address);
+          return `<url><loc>${SITE}${address}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`;
         });
-      writeFileSync(
-        new URL("sitemap.xml", dir),
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.join("")}</urlset>\n`,
+        write(file, xml("urlset", lines));
+      }
+      write(
+        "sitemap.xml",
+        xml(
+          "sitemapindex",
+          Object.keys(SITEMAPS).map((file) => `<sitemap><loc>${SITE}/${file}</loc></sitemap>`),
+        ),
       );
-      writeFileSync(
-        new URL("robots.txt", dir),
-        `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
+      // Some robots follow the first line that fits, so the API comes before the rest.
+      write(
+        "robots.txt",
+        `User-agent: *\nDisallow: /api/\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
       );
+      const marks = addresses.map((address) => {
+        const html = readFileSync(new URL(`${address.slice(1)}index.html`, dir), "utf8");
+        return [address, markOfPage(html)];
+      });
+      write(MARKS, JSON.stringify(Object.fromEntries(marks)));
+      write(`${KEY}.txt`, KEY);
     },
   },
 };
