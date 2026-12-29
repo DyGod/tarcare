@@ -386,6 +386,58 @@ test("the map fits a small screen with text at twice the size", async ({ page })
   }
 });
 
+for (const [width, height] of [
+  [360, 740],
+  [390, 664],
+  [390, 550],
+] as const)
+  test(`on ${width} by ${height} with text at twice the size, the card keeps its buttons in view`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await comeBack(page);
+    await expect(show(page)).toBeVisible();
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    await show(page).click();
+    await isDrawn(page);
+    for (const i of [0, 2]) {
+      await chooseRow(page, i);
+      const card = chosen(page);
+      for (const name of [/^Directions to /, /^Call /])
+        await expect(card.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+      const [name, ways] = [await box(card.locator("h3")), await box(card.locator(".ways"))];
+      const line = await card
+        .locator("h3")
+        .evaluate((element) => parseFloat(getComputedStyle(element).lineHeight));
+      expect(ways.top - name.top).toBeGreaterThanOrEqual(line);
+      await expectSound(page);
+      // The rest scrolls, and the buttons stay.
+      await card.locator("small").scrollIntoViewIfNeeded();
+      await expect(card.locator("[data-phone]")).toBeInViewport();
+      await expect(card.getByRole("link", { name: /^Call / })).toBeInViewport({ ratio: 1 });
+      await card.getByRole("button", { name: "Close this hospital" }).click();
+    }
+  });
+
+test("with large text, the card of a hospital without a phone number still shows that", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await comeBack(page);
+  const without = rows(page).filter({ has: page.locator("[data-no-phone]:not([hidden])") });
+  const hospital = await without.first().getByRole("heading").innerText();
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await show(page).click();
+  await isDrawn(page);
+  await pullUp(page);
+  await rows(page).filter({ hasText: hospital }).getByRole("button").click();
+  await expect(chosen(page).locator("[data-no-phone] .icon")).toBeInViewport({ ratio: 1 });
+  await expect(chosen(page).getByRole("link", { name: /^Directions to / })).toBeInViewport({
+    ratio: 1,
+  });
+  await expectNothingCutOff(page);
+});
+
 // How many dots of a picture have each of our colours, as it is on the screen.
 async function countColors(page: Page, picture: Buffer, names: string[]) {
   const colors = await page.evaluate((all) => {

@@ -13,6 +13,8 @@ export interface Spot extends Point {
   kind: "hospital" | "place";
   // Its number in data/places.json, when it is one of our places.
   place?: number | null;
+  // 1 when its name alone does not say which one it is. See `sharedNames` in src/rules/slugs.ts.
+  shared?: 1 | null;
 }
 export interface SpotsAnswer {
   spots: Spot[];
@@ -28,6 +30,10 @@ export const MOST_TYPED = 100;
 
 // Between two names in one line. No name has it.
 export const BETWEEN = " ; ";
+
+type Titled = Pick<Spot, "name" | "area" | "shared">;
+export const nameWithArea = ({ name, area, shared }: Titled) =>
+  shared ? `${name}, ${area}` : name;
 
 export const spell = (word: string) => (/^(BRGY|BGY)$/.test(word) ? "BARANGAY" : spellOut(word));
 

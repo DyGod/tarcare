@@ -52,6 +52,19 @@ export async function chooseHmo(page: Page, hmo = "Maxicare") {
   await page.locator("#which").getByRole("button", { name: hmo }).click();
 }
 
+// The sheet to type a place.
+export const box = (page: Page) => page.getByRole("textbox", { name: "Type a place" });
+export const spots = (page: Page) => page.locator("#spots button");
+
+export const openSheet = async (page: Page) => {
+  await chooseHmo(page);
+  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeFocused();
+};
+export async function type(page: Page, text: string) {
+  await openSheet(page);
+  await box(page).fill(text);
+}
+
 export const showHospitals = (page: Page) =>
   page.getByRole("button", { name: "Show hospitals" }).click();
 
