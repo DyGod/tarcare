@@ -1,13 +1,11 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import { isSlug, numberIn } from "../src/rules/address.ts";
-import { findSlug, findTyped, type RunQuery } from "../src/rules/find-spots.ts";
+import { findSpots, type RunQuery } from "../src/rules/find-spots.ts";
 import { foundOf } from "../src/rules/found.ts";
 import { hmoOf } from "../src/rules/hmos.ts";
-import { findNearby, isObject, isPoint } from "../src/rules/nearby.ts";
+import { findNearby, isPoint } from "../src/rules/nearby.ts";
 import type { ReportAnswer } from "../src/rules/report.ts";
-import { isEnough, MOST_TYPED, type SpotsAnswer } from "../src/rules/spots.ts";
 import { isTap } from "../src/rules/taps.ts";
 import { remembered } from "./known.ts";
 import { limited } from "./limit.ts";
@@ -46,7 +44,7 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   const wanted = "hmo" in at ? hmoOf(at.hmo) : undefined;
   if (wanted === null)
     return c.json({ error: "Send an HMO we know as hmo, or leave it out." }, 400);
-  const { places, checkedFor, areas } = await known(c.env.DB, c.executionCtx);
+  const { places, checkedFor, rows } = await known(c.env.DB, c.executionCtx);
   const checked = wanted && checkedFor.get(wanted.id);
   const every = places.map((place) => ({ ...place, checked: checked?.get(place.id) ?? null }));
   const except = "except" in at && typeof at.except === "number" ? at.except : undefined;
@@ -55,7 +53,7 @@ app.post("/api/nearby", bodyLimit({ maxSize: 1024 }), async (c) => {
   c.executionCtx.waitUntil(
     addOne(c.env, "searches", () => [
       wanted?.id ?? "none",
-      (answer.er && areas.get(answer.er.id)) ?? "none",
+      (answer.er && rows.get(answer.er.id)?.area) ?? "none",
       foundOf(at, every, wanted !== undefined, except),
     ]),
   );
@@ -85,24 +83,11 @@ const queryOn =
 // Like a location, what someone types is used once and never logged.
 app.post("/api/places", bodyLimit({ maxSize: 1024 }), async (c) => {
   const asked: unknown = await c.req.json().catch(() => null);
-  const { text, only, slug } = isObject(asked) ? asked : {};
-  if (slug !== undefined) {
-    if (typeof slug !== "string" || !isSlug(slug))
-      return c.json({ error: "Send what an address calls a place as slug." }, 400);
-    const place = numberIn(slug);
-    if (place === null) return c.json(await findSlug(queryOn(c.env.DB), slug));
-    // One that has two buildings is only once among the spots, and each building has its own number.
-    const { places } = await known(c.env.DB, c.executionCtx);
-    const spots = places
-      .filter(({ id }) => id === place)
-      .map(({ name, town: area, lat, lon }) => {
-        return { name, area, slug, kind: "hospital" as const, place, lat, lon };
-      });
-    return c.json({ spots } satisfies SpotsAnswer);
-  }
-  if (typeof text !== "string" || text.length > MOST_TYPED || !isEnough(text))
-    return c.json({ error: "Send at least 2 letters as text." }, 400);
-  return c.json(await findTyped(queryOn(c.env.DB), text, only === "hospitals"));
+  const answer = await findSpots(asked, {
+    run: queryOn(c.env.DB),
+    hospital: async (number) => (await known(c.env.DB, c.executionCtx)).rows.get(number),
+  });
+  return "error" in answer ? c.json(answer, 400) : c.json(answer);
 });
 
 app.post(

@@ -603,7 +603,10 @@ test("the API finds a place by what an address calls it, and nothing that is lik
       spots: [{ name: "Cubao", area: "Quezon City, Metro Manila", slug: "cubao,quezon-city" }],
     },
   });
-  expect(await find("611")).toMatchObject({ status: 200, answer: { spots: [{ name: TMC }] } });
+  expect(await find("611")).toMatchObject({
+    status: 200,
+    answer: { spots: [{ name: TMC, area: "Pasig City, Metro Manila" }] },
+  });
   expect((await find("san-fernando")).answer).toEqual({ spots: [], named: true });
   expect(await find("pasig-city")).toMatchObject({ answer: { spots: [{ slug: "pasig" }] } });
   for (const unknown of ["zzzz", "999999", "or", "near"])
