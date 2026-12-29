@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { faultsOf } from "./faults.ts";
 
 const dist = new URL("../../dist/", import.meta.url);
@@ -107,3 +107,17 @@ test.each(["Disallow: /*", "Disallow: *", "disallow : / # all"])(
     ]);
   },
 );
+
+test("a request that hangs is given up", async () => {
+  const over = AbortSignal.abort(new Error("too long"));
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(over);
+  // The real fetch stops for this signal too.
+  const hanging: typeof fetch = (_, init) =>
+    new Promise((_resolve, reject) => {
+      if (init?.signal === over) reject(new Error("too long"));
+    });
+  expect(await faultsOf("https://tarcare.com", hanging)).toContain(
+    "/ does not answer: Error: too long",
+  );
+  timeout.mockRestore();
+});
