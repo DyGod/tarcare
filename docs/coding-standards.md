@@ -41,7 +41,7 @@ One package. No monorepo until there is a second app to share with.
 | `src/styles/`     | Tokens, base styles                                      | Nothing                                  |
 | `worker/`         | The API and its tests                                    | Rules                                    |
 | `e2e/`            | Browser tests                                            | Nothing from the app                     |
-| `tools/`          | Scripts run by hand, and tests of the built pages        | Rules, data                              |
+| `tools/`          | Scripts run by hand or by GitHub, tests of built pages   | Rules, data                              |
 | `migrations/`     | Changes to the database, in order                        | Nothing                                  |
 
 The website reaches data through the API, or at build time through `src/data/`. The phone never gets that folder, because it holds every listing. A new folder needs a reason.
