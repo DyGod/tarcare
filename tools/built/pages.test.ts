@@ -508,10 +508,9 @@ test("a town has one page, and that of its province and of each of its hospitals
 
 test("search engines read on the first page what it says, with the words people look for", () => {
   const { title, description } = open("/");
-  for (const [said = ""] of [title, description]) {
-    expect(said).toMatch(/^Locate your nearest ER\b/);
-    expect(said).toMatch(/\bHMO\b.*\bhospital/);
-  }
+  for (const [said = ""] of [title, description]) expect(said).toMatch(/\bHMO\b.*\bhospital/);
+  expect(title[0]).toMatch(/^HMO accredited hospitals near you\b/);
+  expect(description[0]).toMatch(/^Locate your nearest ER\b/);
 });
 
 test("every public page has its own address, title and description", () => {

@@ -693,7 +693,7 @@ test("Nearest ER now goes to /er/ without loading a page, and Back leads home", 
   const isEr = async () => {
     await expect(names(page)).toHaveText([PASIG_ER]);
     await expect(page).toHaveURL("/er/#near=here");
-    await expect(page).toHaveTitle("Find the nearest ER: TarCare");
+    await expect(page).toHaveTitle("ER near you: find the nearest emergency room: TarCare");
     // The share menu of some phones sends this one.
     await expect(shared(page)).toHaveAttribute("href", /\/er\/$/);
   };

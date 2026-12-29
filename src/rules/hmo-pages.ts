@@ -138,7 +138,7 @@ export function groupsOfHmo(hmo: Hmo, hospitals: Hospital[]): HmoGroup[] {
     });
 }
 
-export const titleOfHmo = ({ name }: Named) => `${name} accredited hospitals by city: TarCare`;
+export const titleOfHmo = ({ name }: Named) => `${name} accredited hospitals by area: TarCare`;
 
 export const headingOfHmo = ({ name }: Named) => `${name} accredited hospitals we know of`;
 
