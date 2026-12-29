@@ -38,6 +38,9 @@ const LOOKS: Look[] = [
   },
 ];
 
+// A page can say it here too, and not only in a header.
+const ROBOTS_META = /<meta\b[^>]*\b(robots|googlebot)\b[^>]*>/gi;
+
 async function faultOf({ path, body, isRight, otherwise }: Look, site: string, ask: typeof fetch) {
   try {
     const answer = await ask(new URL(path, site), {
@@ -51,7 +54,8 @@ async function faultOf({ path, body, isRight, otherwise }: Look, site: string, a
     });
     const text = await answer.text();
     if (answer.status !== 200) return `${path} answers ${answer.status}`;
-    if (/noindex|none/i.test(answer.headers.get("X-Robots-Tag") ?? ""))
+    const forRobots = [answer.headers.get("X-Robots-Tag"), ...(text.match(ROBOTS_META) ?? [])];
+    if (/noindex|none/i.test(forRobots.join()))
       return `${path} tells search engines to leave it out`;
     return isRight(text) ? null : `${path} ${otherwise}`;
   } catch (error) {

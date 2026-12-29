@@ -41,6 +41,13 @@ test.each<[string, string, () => Response, string]>([
     "/ tells search engines to leave it out",
   ],
   [
+    "the start itself tells search engines to leave it out",
+    "/",
+    () =>
+      new Response(built("/").replace("<head>", '<head><meta name="robots" content="noindex">')),
+    "/ tells search engines to leave it out",
+  ],
+  [
     "robots may read nothing",
     "/robots.txt",
     () => new Response(`User-agent: *\nDisallow: /\n${SITEMAP}`),
