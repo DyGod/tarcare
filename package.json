@@ -30,7 +30,7 @@
     "budget": "node tools/built/first-load.ts",
     "e2e": "playwright test",
     "deploy:dev": "pnpm check && pnpm pictures && FOR_SITE=dev pnpm build:real && pnpm db:dev && wrangler deploy --env dev",
-    "deploy:live": "pnpm check && pnpm pictures && pnpm --dir admin listings:live && FOR_SITE=live pnpm build:real && pnpm db:live && (pnpm indexnow before || true) && wrangler deploy --env= && (pnpm indexnow send || true)",
+    "deploy:live": "pnpm check && pnpm pictures && pnpm --dir admin listings:live && FOR_SITE=live pnpm build:real && (pnpm indexnow before || true) && pnpm db:live && wrangler deploy --env= && (pnpm indexnow send || true)",
     "indexnow": "node tools/indexnow/run.ts",
     "db:dev": "FOR_SITE=dev node tools/database/fill.ts",
     "db:live": "FOR_SITE=live node tools/database/fill.ts",

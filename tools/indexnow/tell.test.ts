@@ -178,8 +178,10 @@ test("only the deploy of tarcare.com runs it, and goes on without it", () => {
   };
   const users = Object.keys(scripts).filter((name) => scripts[name]?.includes("pnpm indexnow"));
   expect(users).toEqual(["deploy:live"]);
+  // The first one comes before the database is filled, so that a slow answer never keeps the new database
+  // with the old pages.
   expect(scripts["deploy:live"]).toMatch(
-    / && \(pnpm indexnow before \|\| true\) && wrangler deploy --env= && \(pnpm indexnow send \|\| true\)$/,
+    / && \(pnpm indexnow before \|\| true\) && pnpm db:live && wrangler deploy --env= && \(pnpm indexnow send \|\| true\)$/,
   );
   expect(LIVE.served).toBe("https://tarcare.com");
 });
