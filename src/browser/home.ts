@@ -1,31 +1,36 @@
 import { ER, hashOf, HOME, numberIn, readAddress, sayingOf } from "../rules/address.ts";
 import type { Point } from "../rules/distance.ts";
-import { formatAbout, formatKm } from "../rules/distance.ts";
-import { cardOf, choiceOf, NO_HMO, type Hmo } from "../rules/hmos.ts";
+import { cardOf, choiceOf, memberOf, type Hmo } from "../rules/hmos.ts";
 import {
-  formatSaved,
-  isAnswerTo,
   isNamed,
+  isUnnamed,
+  statusOf,
   toLast,
   type AskedSpot,
   type Last,
   type Named,
+  type Unnamed,
 } from "../rules/last.ts";
 import { directionsTo, pageOf } from "../rules/hospital.ts";
-import { formatDay } from "../rules/listings.ts";
 import {
-  isMatch,
   isNearbyAnswer,
   isObject,
-  isPinned,
   kindLabel,
-  REACH_KM,
   shortKind,
-  type FoundNearby,
   type NearbyPlace,
 } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
-import { isSpotsAnswer, nameWithArea, type Spot } from "../rules/spots.ts";
+import { isSpotsAnswer, type Spot } from "../rules/spots.ts";
+import {
+  sayAsked,
+  sayLast,
+  sayLink,
+  sayPlace,
+  sayResults,
+  saySaved,
+  sayWhyNot,
+  type Results,
+} from "../rules/wording.ts";
 import { isLocationAllowed, locate } from "./here.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import { ask, cutOff, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
@@ -33,15 +38,6 @@ import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
 import "./taps.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 import { closeHmos, noteHmos, openHmos, prepareHmos } from "./which.ts";
-
-// What an address names, until we have looked up its real name. `typed` stands in for that.
-interface Unnamed {
-  typed: string;
-  slug: string;
-  others?: true;
-  // Why it has none. It is then no answer, and the page asks for another.
-  status?: "unknown" | "shared";
-}
 
 // Where the person is in the page, and their two answers. It is kept in the browser's history, so Back
 // and refresh work even when nothing can be saved. For results, the address says the same. Neither
@@ -88,11 +84,6 @@ let now: Step = {
   map: false,
   choice: null,
 };
-
-const isUnnamed = (value: unknown): value is Unnamed =>
-  isObject(value) && typeof value.typed === "string" && typeof value.slug === "string";
-const statusOf = (spot: Step["spot"]) => (isUnnamed(spot) ? spot.status : undefined);
-const UNKNOWN_PLACE = "We do not know the place in this link.";
 
 const addressOf = ({ step, hmo, spot, er, map, choice }: Step) => {
   const { path } = er ? erPage : HOME;
@@ -151,24 +142,15 @@ const resultsTop = find("#results-top", HTMLElement);
 const toMap = find("#to-map", HTMLElement);
 const placeTemplate = find("#place", HTMLTemplateElement);
 
-// With null for the HMO, only the nearest ER is shown. `last` is there when this is a saved answer.
-interface Shown {
-  answer: FoundNearby;
-  hmo: Hmo | null;
-  spot: Named;
-  last: Last | null;
-  // Where they are, for the map. It is only here, and never saved. A saved answer has none.
-  at: Point | null;
+// The results on the screen, with what the page says about them.
+interface Shown extends Results {
+  said: ReturnType<typeof sayResults>;
 }
-
-// Without an HMO there is nothing to match.
-const isNoMatch = ({ hmo, answer }: Shown) =>
-  hmo !== null && hmo !== NO_HMO && !answer.places.every(isMatch);
 
 function show(name: keyof typeof screens, shown: Shown | null = null) {
   for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
   side.hidden = name === "start";
-  savedBox.hidden = !shown?.last;
+  savedBox.hidden = !shown?.isSaved;
   riskBox.hidden = !shown;
   closerBox.hidden = !shown?.answer.infirmary;
   // These stand before the title, where a screen reader starts.
@@ -176,7 +158,7 @@ function show(name: keyof typeof screens, shown: Shown | null = null) {
   const notices = [savedBox, riskBox, closerBox, ...said].filter((box) => !box.hidden);
   titleOf(name).setAttribute("aria-describedby", notices.map(({ id }) => `${id}-text`).join(" "));
   // The tarsier explains that nothing matched.
-  const isExplained = shown !== null && isNoMatch(shown);
+  const isExplained = shown?.said.isUnlisted === true;
   find("main", HTMLElement).classList.toggle("no-match", name === "results" && isExplained);
   find("#perch", HTMLElement).hidden = name === "results" && !isExplained;
   document.body.classList.toggle("looking", name === "wait");
@@ -193,40 +175,12 @@ const drawCard = (within: Element, hmo: Hmo | null) => {
   find("use", SVGUseElement, within).setAttribute("href", cardOf(hmo));
 };
 
-// What someone looks for. Without a choice, that is only the nearest ER.
-const wantedBy = (hmo: Hmo | null) => {
-  if (!hmo) return "the nearest ER";
-  return hmo === NO_HMO ? "all hospitals" : hmo.name;
-};
-const headingOf = (hmo: Hmo | null) => {
-  if (!hmo) return "Nearest ER";
-  return hmo === NO_HMO ? "All hospitals" : hmo.name;
-};
-
-function sayLinked(hmo: Hmo | null, isOther: boolean) {
-  const { spot } = now;
-  const status = statusOf(spot);
-  const isUnknown = now.linked && !now.er && !hmo;
-  if (isUnknown && status === "unknown") return "We do not know the HMO or the place in this link.";
-  return [
-    status === "unknown" && UNKNOWN_PLACE,
-    status === "shared" && isUnnamed(spot) && `Several places are called ${spot.typed}.`,
-    isUnknown && "We do not know the HMO in this link.",
-    isOther && hmo && `This link is for ${wantedBy(hmo)}`,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 function fillLinked() {
-  const hmo = choiceOf(now.hmo);
-  const own = choiceOf(savedHmo());
-  const isOther = now.linked && !now.er && own !== null && own !== hmo;
-  const said = sayLinked(hmo, isOther);
-  linkBox.hidden = !said;
-  find("#linked-text", HTMLElement).textContent = said;
-  useSaved.hidden = !isOther;
-  useSaved.textContent = own === NO_HMO ? "Show all hospitals" : `Use ${own?.name ?? ""}`;
+  const { text, useOwn } = sayLink(now, savedHmo());
+  linkBox.hidden = !text;
+  find("#linked-text", HTMLElement).textContent = text;
+  useSaved.hidden = !useOwn;
+  useSaved.textContent = useOwn;
 }
 
 function fillForm() {
@@ -241,17 +195,7 @@ function fillForm() {
     return field;
   };
   drawCard(fill("#my-hmo", hmo?.name), hmo);
-  fill("#my-place", placeOf(now.spot));
-}
-
-// Never the words of a link, which anyone can write.
-function placeOf(spot: Step["spot"]) {
-  if (!spot || statusOf(spot)) return null;
-  if (spot === "here") return "My location";
-  if (!isUnnamed(spot)) return nameWithArea(spot);
-  return numberIn(spot.slug) === null
-    ? "The place in this link"
-    : spot.typed.replace(/^the/, "The");
+  fill("#my-place", sayPlace(now.spot));
 }
 
 function fillWays(within: ParentNode, place: NearbyPlace) {
@@ -265,10 +209,6 @@ function fillWays(within: ParentNode, place: NearbyPlace) {
   call.ariaLabel = `Call ${place.name}, ${place.phone.show}`;
 }
 
-// The saved distances are from roughly where they were, so they are not shown as exact.
-const isRough = ({ spot, last }: Shown) => last !== null && spot === "here";
-const kmOf = (km: number, shown: Shown) => (isRough(shown) ? formatAbout(km) : formatKm(km));
-
 function fillAllWays(within: ParentNode, place: NearbyPlace) {
   fillWays(within, place);
   find("[data-phone]", HTMLElement, within).textContent = place.phone?.show ?? "";
@@ -276,20 +216,19 @@ function fillAllWays(within: ParentNode, place: NearbyPlace) {
 }
 
 function rowFor(place: NearbyPlace, shown: Shown) {
-  const { hmo, answer } = shown;
+  const { hmo, answer, said } = shown;
   const row = document.importNode(placeTemplate.content, true);
   const page = find("[data-page]", HTMLAnchorElement, row);
   page.href = page.dataset.page = pageOf(place.id);
   page.textContent = place.name;
   find("[data-er]", HTMLElement, row).hidden = place.id !== answer.er.id;
-  find("[data-km]", HTMLElement, row).textContent = kmOf(place.km, shown);
+  find("[data-km]", HTMLElement, row).textContent = said.km(place);
   find("[data-kind]", HTMLElement, row).textContent = shortKind(place);
   find("[data-kind-whole]", HTMLElement, row).textContent = kindLabel(place);
   find("[data-town]", HTMLElement, row).textContent = place.town;
   const checked = find("[data-checked]", HTMLElement, row);
-  // Without an HMO, nobody could tell what was checked.
-  if (hmo && place.checked) {
-    const day = formatDay(place.checked, new Date());
+  const day = said.checked(place);
+  if (day) {
     checked.title = `Checked ${day}`;
     find("[data-day]", HTMLElement, checked).textContent = day;
   } else checked.remove();
@@ -299,9 +238,10 @@ function rowFor(place: NearbyPlace, shown: Shown) {
     // A new tab cannot read it, so it would wait here for the next form.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const { id, name, town: area } = place;
+    const member = memberOf(hmo);
     passDraft({
       hospital: { place: id, name, area },
-      fields: hmo && hmo !== NO_HMO ? { hmo: hmo.id } : {},
+      fields: member ? { hmo: member.id } : {},
     });
   });
   fillAllWays(row, place);
@@ -311,89 +251,50 @@ function rowFor(place: NearbyPlace, shown: Shown) {
 let mapped: Wanted | null = null;
 const youAt = (spot: Named) => (spot === "here" ? "You" : spot.name);
 
-const nameAndKm = ({ name, km }: NearbyPlace, shown: Shown) =>
-  `${name}, ${kmOf(km, shown)}${isRough(shown) ? " from where you were" : ""}`;
-
-// They may be somewhere else by now, so an old answer is never "near you".
-function nearOf(spot: AskedSpot, last: Last | null = null) {
-  if (spot === "here") return last ? "where you were" : "you";
-  return "typed" in spot ? spot.typed : spot.name;
-}
-// So that nobody thinks we mean the hospital they came from.
-const otherThan = (spot: Named) => (spot !== "here" && spot.others ? "other " : "");
-const nameOf = (hmo: Hmo | null, near: string) => `${headingOf(hmo)} near ${near}`;
-
-const askedNear = (spot: AskedSpot, last: Last | null = null) =>
-  spot === "here" || "typed" in spot ? nearOf(spot, last) : nameWithArea(spot);
-
-function fillAsked(hmo: Hmo | null, near: string) {
+function fillAsked(hmo: Hmo | null, spot: AskedSpot, isSaved: boolean) {
+  const { what, near } = sayAsked(hmo, spot, isSaved);
   drawCard(asked, hmo);
-  find("svg", SVGElement, asked).toggleAttribute("hidden", !hmo || hmo === NO_HMO);
-  find("#asked-hmo", HTMLElement).textContent = headingOf(hmo);
-  find("#asked-near", HTMLElement).textContent = `near ${near}`;
+  find("svg", SVGElement, asked).toggleAttribute("hidden", !memberOf(hmo));
+  find("#asked-hmo", HTMLElement).textContent = what;
+  find("#asked-near", HTMLElement).textContent = near;
   find("#asked-or", HTMLElement).hidden = now.er;
 }
 
-function fillNotices(shown: Shown, places: NearbyPlace[]) {
-  const { er, infirmary } = shown.answer;
-  const pinned = isPinned(er, places);
+function fillNotices({ answer: { er, infirmary }, hmo, said }: Shown) {
   fillWays(riskBox, er);
-  riskBox.classList.toggle("first", !pinned);
-  find(".small-ways", HTMLElement, riskBox).hidden = !shown.hmo;
-  find(".in-list", HTMLElement, riskBox).textContent =
-    shown.hmo && !pinned ? ", marked ER in the list." : "";
-  find("[data-phone]", HTMLElement, riskBox).textContent = (pinned && er.phone?.show) || "";
-  // On its own, the ER comes straight after the advice, so its name is not said twice.
-  find("[data-near]", HTMLElement, riskBox).textContent = shown.hmo
-    ? `${nameAndKm(er, shown)}${pinned ? "." : ""}`
-    : "";
-  if (shown.hmo) savedBox.after(closerBox);
+  riskBox.classList.toggle("first", !said.er.isPinned);
+  find(".small-ways", HTMLElement, riskBox).hidden = !hmo;
+  find("[data-near]", HTMLElement, riskBox).textContent = said.er.near;
+  find(".in-list", HTMLElement, riskBox).textContent = said.er.inList;
+  find("[data-phone]", HTMLElement, riskBox).textContent = said.er.phone;
+  if (hmo) savedBox.after(closerBox);
   else list.after(closerBox);
   if (!infirmary) return;
   fillAllWays(closerBox, infirmary);
-  find("[data-near]", HTMLElement, closerBox).textContent = nameAndKm(infirmary, shown);
+  find("[data-near]", HTMLElement, closerBox).textContent = said.infirmary;
 }
 
-function titleFor({ hmo, spot, last }: Shown, isUnlisted: boolean) {
-  const near = nearOf(spot, last);
-  if (hmo && isUnlisted)
-    return `No ${otherThan(spot)}${hmo.name} hospital confirmed near ${near}${last ? "" : " yet"}`;
-  // A saved answer may be for something else than what was asked now, so it says what it is for.
-  return last ? nameOf(hmo, near) : `Near ${near}`;
-}
-
-function noteFor(shown: Shown, isUnlisted: boolean) {
-  const { spot } = shown;
-  const old = isRough(shown) ? "Distances are from where you were then." : "";
-  if (isUnlisted) return `These are the nearest. Call and ask before you go. ${old}`.trim();
-  return spot === "here" ? old : spot.area;
-}
-
-function showAnswer(shown: Shown) {
-  const { answer, hmo, spot, last, at } = shown;
-  if (hmo && !answer.places.length) {
-    fillNotices(shown, []);
-    showProblem(
-      `Nothing within ${REACH_KM} km`,
-      `We have no ${otherThan(spot)}hospital on our list near ${nearOf(spot, last)}. The nearest ER is ${kmOf(answer.er.km, shown)} away in a straight line. Some hospitals are still missing from our list.`,
-      "elsewhere",
-      shown,
-    );
+// `at` is where they are, for the map. It is only here, and never saved. A saved answer has none.
+function showAnswer(results: Results, at: Point | null) {
+  const said = sayResults(results, new Date());
+  const shown = { ...results, said };
+  const { answer, hmo, spot, isSaved } = results;
+  const { places, title, note } = said;
+  fillNotices(shown);
+  if (!places.length) {
+    showProblem(title, note, "elsewhere", shown);
     return;
   }
-  const places = hmo ? answer.places : [answer.er];
-  const isUnlisted = isNoMatch(shown);
-  find("#results-title", HTMLElement).textContent = titleFor(shown, isUnlisted);
-  const note = find("#results-note", HTMLElement);
-  note.textContent = noteFor(shown, isUnlisted);
-  note.hidden = !note.textContent;
-  resultsTop.classList.toggle("unseen", !hmo && !last);
-  find("#about-hmo", HTMLElement).hidden = !hmo || hmo === NO_HMO;
-  find("#more-may", HTMLElement).hidden = isUnlisted;
-  fillNotices(shown, places);
+  find("#results-title", HTMLElement).textContent = title;
+  const noteBox = find("#results-note", HTMLElement);
+  noteBox.textContent = note;
+  noteBox.hidden = !note;
+  resultsTop.classList.toggle("unseen", !hmo && !isSaved);
+  find("#about-hmo", HTMLElement).hidden = !said.hasHmo;
+  find("#more-may", HTMLElement).hidden = said.isUnlisted;
   fillLinked();
   // Saved results already say it when something else was asked for.
-  if (last && (now.step !== "near" || last.hmo !== now.hmo)) linkBox.hidden = true;
+  if (isSaved && (now.step !== "near" || (hmo?.id ?? null) !== now.hmo)) linkBox.hidden = true;
   list.before(linkBox);
   screens.results.classList.toggle("er", !hmo);
   list.replaceChildren(...places.map((place) => rowFor(place, shown)));
@@ -439,20 +340,21 @@ function offerLast(why: string | null) {
   offer.hidden = !last || !why;
   if (!last || !why) return;
   find("[data-why]", HTMLElement, offer).textContent = `${why}.`;
-  find("[data-what]", HTMLElement, offer).textContent =
-    `${nameOf(hmoIn(last), askedNear(last.spot, last))}, ${formatSaved(last.at, new Date())}.`;
+  find("[data-what]", HTMLElement, offer).textContent = sayLast(last, hmoIn(last), new Date());
 }
 
 // `asked` is what they wanted now. The answer may be for something else, and then says so.
 function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: AskedSpot }) {
   find("#saved-why", HTMLElement).textContent = `${why}.`;
-  find("#saved-at", HTMLElement).textContent = `Saved ${formatSaved(last.at, new Date())}.`;
-  const other = find("#saved-other", HTMLElement);
-  other.hidden = isAnswerTo(last, asked.hmo?.id ?? null, asked.spot);
-  other.textContent = `You asked for ${wantedBy(asked.hmo)} near ${askedNear(asked.spot)}. Nothing is saved for that.`;
+  const { at, other } = saySaved(last, asked, new Date());
+  find("#saved-at", HTMLElement).textContent = at;
+  const otherBox = find("#saved-other", HTMLElement);
+  otherBox.hidden = !other;
+  otherBox.textContent = other;
+  const { answer, spot } = last;
   const hmo = hmoIn(last);
-  fillAsked(hmo, askedNear(last.spot, last));
-  showAnswer({ answer: last.answer, hmo, spot: last.spot, last, at: null });
+  fillAsked(hmo, spot, true);
+  showAnswer({ answer, hmo, spot, isSaved: true }, null);
 }
 
 function showFault(fault: unknown, hmo: Hmo | null, spot: AskedSpot) {
@@ -481,7 +383,7 @@ async function lookUp(spot: Exclude<Named, "here"> | Unnamed): Promise<Named | U
   const named = found
     ? toNamed(found)
     : {
-        typed: nearOf(spot),
+        typed: "typed" in spot ? spot.typed : spot.name,
         slug,
         status: answer.named ? ("shared" as const) : ("unknown" as const),
       };
@@ -529,7 +431,7 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
       };
     }, SLOW_MS);
   };
-  fillAsked(hmo, spot === "here" ? "my location" : askedNear(spot));
+  fillAsked(hmo, spot, false);
 
   let at = spot === "here" ? undefined : points.get(spot.slug);
   if (spot !== "here" && (!at || "typed" in spot)) {
@@ -591,13 +493,14 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
   if (spot !== "here") show("wait");
   try {
     const except = spot !== "here" && spot.others ? Number(spot.slug) : undefined;
-    const wanted = { ...at, except, ...(hmo && hmo !== NO_HMO && { hmo: hmo.id }) };
+    const member = memberOf(hmo);
+    const wanted = { ...at, except, ...(member && { hmo: member.id }) };
     const answer = await ask("/api/nearby", wanted, isNearbyAnswer);
     if (stale()) return;
     offerLast(null);
     if (answer.covered) {
       saveLast(toLast(hmo?.id ?? null, spot, at, answer, new Date()), chosen);
-      showAnswer({ answer, hmo, spot, last: null, at });
+      showAnswer({ answer, hmo, spot, isSaved: false }, at);
     } else
       showProblem(
         "We are not there yet",
@@ -612,23 +515,14 @@ async function search(hmo: Hmo | null, spot: Named | Unnamed) {
   }
 }
 
-// Beside the HMOs only when the start under them could not say it first.
-function noteInHmos() {
-  noteHmos(!now.linked && statusOf(now.spot) === "unknown" ? UNKNOWN_PLACE : "");
-}
+const noteInHmos = () => {
+  noteHmos(sayLink(now, savedHmo()).besideHmos);
+};
 
 function openSpots() {
   const { spot, why } = now;
-  if (!isUnnamed(spot) || !spot.status) openPlaces(why, typed);
-  else if (spot.status === "shared")
-    openPlaces(`Which ${spot.typed} do you mean?`, typed || spot.typed);
-  else
-    openPlaces(
-      numberIn(spot.slug) === null
-        ? `${UNKNOWN_PLACE} Type a place instead.`
-        : "We do not know where that hospital is. Type a place instead.",
-      typed,
-    );
+  const isShared = isUnnamed(spot) && spot.status === "shared";
+  openPlaces(sayWhyNot(spot) ?? why, typed || (isShared ? spot.typed : ""));
 }
 
 // What they typed before they went to the last results, to try again with.

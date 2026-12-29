@@ -58,6 +58,8 @@ export const hmoOf = (id: unknown): Hmo | null => HMOS.find((hmo) => hmo.id === 
 // The choice of someone without an HMO, who wants every hospital near them. It is not one of the HMOs,
 // because no hospital lists it.
 export const NO_HMO: Hmo = { id: "none", name: "No HMO" };
+// The HMO whose hospitals someone wants. Null when they have none, or want only the nearest ER.
+export const memberOf = (choice: Hmo | null) => (choice === NO_HMO ? null : choice);
 // The card we drew for it, in HmoCards.astro. Only the main ones have their own.
 export const cardOf = (hmo: Hmo | null) =>
   `#card-${hmo?.main || hmo === NO_HMO ? hmo.id : "other"}`;
