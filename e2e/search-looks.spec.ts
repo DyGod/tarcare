@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { useOwnNetwork } from "./page.ts";
+import { allowLocation, comeBack, expectSound, PASIG, useOwnNetwork } from "./page.ts";
 
 test.beforeEach(useOwnNetwork);
 
@@ -68,5 +68,40 @@ test("on a computer, the end of the page is one line", async ({ page }) => {
     );
     expect(middles).toHaveLength(3);
     expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2);
+  }
+});
+
+test("on a computer, two columns become one when large text leaves no room for both", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const boxOf = async (part: string) => {
+    const box = await page.locator(part).boundingBox();
+    if (!box) throw new Error(`${part} does not show.`);
+    return box;
+  };
+  const isBeside = async (first: string, second: string) => {
+    const { x, width } = await boxOf(first);
+    return x + width <= (await boxOf(second)).x;
+  };
+  const addresses = {
+    "/": ["#start-title", "#my-hmo"],
+    "/er/": ["#start-title", ".form"],
+    results: ["#stay", "#results"],
+    "/er/#near=here": ["#stay", "#results"],
+  } as const;
+  for (const [address, [first, second]] of Object.entries(addresses)) {
+    if (address === "results") await comeBack(page);
+    else await page.goto(address);
+    if (address === "/er/") await allowLocation(page, PASIG);
+    await expect(page.locator(second)).toBeVisible();
+    expect(await isBeside(first, second), address).toBe(true);
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    expect(await isBeside(first, second), address).toBe(false);
+    // One is above the other, and the first is in view without scrolling.
+    const { y, height } = await boxOf(first);
+    expect(y + height, address).toBeLessThanOrEqual((await boxOf(second)).y);
+    expect(y + height, address).toBeLessThan(800);
+    await expectSound(page);
   }
 });

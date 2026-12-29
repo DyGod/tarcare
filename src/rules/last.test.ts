@@ -43,6 +43,11 @@ test("for the position of a phone, distances are whole kilometres from a coarse 
   expect(toLast("maxicare", "here", moved, answer, now)).toEqual(last);
 });
 
+test("a name that others share stays marked", () => {
+  const last = toLast("maxicare", { ...cubao, shared: 1 }, at, answer, now);
+  expect(readLast(saved(last))?.spot).toMatchObject({ name: "Cubao", shared: 1 });
+});
+
 test("a search for only the ER saves only the ER", () => {
   const last = toLast(null, "here", at, answer, now);
   expect(last.answer.places).toEqual([]);

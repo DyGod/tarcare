@@ -2,7 +2,7 @@ import { choiceOf } from "./hmos.ts";
 import { slugOf } from "./words.ts";
 
 // The two pages that find hospitals. On the second one, only the nearest ER is wanted, so it needs no HMO.
-export const HOME = { path: "/", title: "TarCare: find the nearest hospital for your HMO" };
+export const HOME = { path: "/", title: "Locate your nearest ER or HMO hospital: TarCare" };
 export const ER = { path: "/er/", title: "Find the nearest ER: TarCare" };
 
 // The second page is there in two languages. Search engines read only codes of two letters, so Filipino is
