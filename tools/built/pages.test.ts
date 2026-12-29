@@ -546,14 +546,15 @@ test("the main heading of a page that finds hospitals says what it does, and is 
 
 test("search engines are asked not to quote errors, waiting and saved results, and nothing else", () => {
   const start = ["saved", "unstarted", "offer", "linked", "card", "wait", "problem"];
-  const quiet: Record<string, string[]> = { "/report/": ["unstarted"] };
+  const quiet: Record<string, string[]> = {
+    "/report/": ["<div data-nosnippet>", "unstarted"],
+  };
   for (const address of Object.keys(FINDERS)) quiet[address] = start;
   for (const [address, { html }] of pages) {
-    // Other elements may not have it.
     const tags = html.match(/<[^<>]* data-nosnippet[^<>]*>/g) ?? [];
     for (const tag of tags) expect(tag, address).toMatch(/^<(span|div|section) /);
     const names = tags.map(
-      (tag) => /id="([^"]*)"/.exec(tag)?.[1] ?? /class="([^"]*)"/.exec(tag)?.[1],
+      (tag) => /id="([^"]*)"/.exec(tag)?.[1] ?? /class="([^"]*)"/.exec(tag)?.[1] ?? tag,
     );
     expect(names, address).toEqual(quiet[address] ?? []);
   }

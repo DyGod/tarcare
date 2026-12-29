@@ -23,11 +23,13 @@ import "../styles/report.css";
       <div id="ask">
         <p>Did you hear that a hospital accepts an HMO, or no longer does? Tell us.</p>
         <noscript>
-          <p>
-            This form needs JavaScript. You can write to{" "}
-            <Email /> instead. Tell us the hospital, the HMO, and when
-            and how you heard it.
-          </p>
+          <div data-nosnippet>
+            <p>
+              This form needs JavaScript. You can write to{" "}
+              <Email /> instead. Tell us the hospital, the HMO, and when
+              and how you heard it.
+            </p>
+          </div>
         </noscript>
         <Unstarted>
           <p slot="otherwise">Or write to <Email />.</p>
