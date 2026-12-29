@@ -506,6 +506,14 @@ test("a town has one page, and that of its province and of each of its hospitals
   for (const [address] of deep) expect(towns.has(address), address).toBe(true);
 });
 
+test("search engines read on the first page what it says, with the words people look for", () => {
+  const { title, description } = open("/");
+  for (const [said = ""] of [title, description]) {
+    expect(said).toMatch(/^Locate your nearest ER\b/);
+    expect(said).toMatch(/\bHMO\b.*\bhospital/);
+  }
+});
+
 test("every public page has its own address, title and description", () => {
   const seen = { title: new Map<string, string>(), description: new Map<string, string>() };
   for (const [address, page] of publicPages) {

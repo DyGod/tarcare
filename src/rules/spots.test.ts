@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isEnough, isSpotsAnswer, spotKeys } from "./spots.ts";
+import { isEnough, isSpotsAnswer, nameWithArea, spotKeys } from "./spots.ts";
 
 test.each([
   ["", false],
@@ -27,4 +27,10 @@ test("accepts what the API sends and refuses anything else", () => {
     isSpotsAnswer({ spots: [{ name: "Cubao", area: "Manila", kind: "place", lat: 14, lon: 121 }] }),
   ).toBe(false);
   expect(isSpotsAnswer({ error: "Down" })).toBe(false);
+});
+
+test("a place has its area beside its name only when others are called the same", () => {
+  const place = { name: "San Juan", area: "La Union" };
+  expect(nameWithArea(place)).toBe("San Juan");
+  expect(nameWithArea({ ...place, shared: 1 })).toBe("San Juan, La Union");
 });

@@ -62,7 +62,10 @@ const KINDS: [address: string, opens: (page: Page) => Promise<void>, becomes?: s
       await asked(page, "iCare near Pasig");
     },
   ],
-  ["/#hmo=icare&near=san-fernando,pampanga", (page) => asked(page, "iCare near San Fernando")],
+  [
+    "/#hmo=icare&near=san-fernando,pampanga",
+    (page) => asked(page, "iCare near San Fernando, Pampanga"),
+  ],
   [
     "/#hmo=icare&near=cubao,quezon-city",
     async (page) => {
@@ -472,7 +475,7 @@ test("a name that several places share opens the place sheet with it filled in",
   await expectSound(page);
   await pampanga.click();
   await expect(page).toHaveURL("/#hmo=icare&near=san-fernando,pampanga");
-  await asked(page, "iCare near San Fernando");
+  await asked(page, "iCare near San Fernando, Pampanga");
 });
 
 test.describe("without the service worker", () => {

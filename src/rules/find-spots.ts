@@ -41,7 +41,7 @@ const matching = ({ whole, last }: Typed) =>
 
 // Rows are stored most important first, so the first ones found are the ones worth ranking.
 const FIND_SPOTS =
-  "SELECT keys, name, area, slug, tier, kind, place, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
+  "SELECT keys, name, area, slug, tier, kind, place, shared, lat, lon FROM spots WHERE spots MATCH ? ORDER BY rowid LIMIT 100";
 
 const find = async (run: RunQuery, match: string) => (await run(FIND_SPOTS, match)) as FoundSpot[];
 
