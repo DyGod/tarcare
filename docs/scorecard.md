@@ -1,6 +1,6 @@
 # Scorecard
 
-How we score TarCare out of 100, and how we use the score to make it better. Nothing has been scored yet.
+How we score TarCare out of 100, and how we use the score to make it better. The first scores are at the end.
 
 ## Must pass
 
@@ -52,7 +52,7 @@ axe cannot find every problem, so a clean scan alone earns only 8 of the 25.
 
 - Structured data only says what the page itself shows.
 - Each hospital has one page. It names the HMOs it lists, with the source and the date checked for each.
-- We do not make a page for every HMO and city pair. Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) name near-identical pages for each city as doorway abuse.
+- Some towns have a page with all their hospitals and HMOs, and each of the 8 main HMOs has a page with all its places. We do not make a page for every HMO and city pair. Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) name near-identical pages for each city as doorway abuse.
 - A Lighthouse SEO score of 100 is not enough. It does not notice that a page is empty without JavaScript.
 
 ## Easy to use: 20 points
@@ -69,11 +69,11 @@ The tap limits are a first guess. Settle them at the first scoring.
 
 ## Sound code: 10 points
 
-| Check                                                                                             | Points | How we measure it |
-| ------------------------------------------------------------------------------------------------- | ------ | ----------------- |
-| `pnpm check` passes                                                                               | 4      | Run it            |
-| Every rule about ERs, distance and listings has a test                                            | 3      | Read the tests    |
-| A strict content security policy, and no script from another site except Cloudflare Web Analytics | 3      | Response headers  |
+| Check                                                                                                                               | Points | How we measure it |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------- |
+| `pnpm check` passes                                                                                                                 | 4      | Run it            |
+| Every rule about ERs, distance and listings has a test                                                                              | 3      | Read the tests    |
+| A strict content security policy, and no script from another site except Cloudflare Web Analytics, and Turnstile on the report page | 3      | Response headers  |
 
 ## How to score
 
@@ -93,5 +93,12 @@ Stop when what is left costs more than it helps the person looking for a hospita
 
 ## Scores
 
-| Date | Commit | Accessible | Fast | Search | Easy | Code | Total |
-| ---- | ------ | ---------- | ---- | ------ | ---- | ---- | ----- |
+| Date       | Commit  | Accessible | Fast | Search | Easy | Code | Total |
+| ---------- | ------- | ---------- | ---- | ------ | ---- | ---- | ----- |
+| 2026-12-23 | e61cadb | 20         | 25   | 17     | 12.5 | 10   | 84.5  |
+
+2026-12-23, e61cadb:
+
+- Not measured, so 0 points: a screen reader (5), watching 5 people (6), and the two validators for structured data (3).
+- "Every wait, empty result and failure" got half (1.5 of 3). "Find other hospitals near here" said nothing while it looked up the hospital, and nothing when that failed. The commits right after this one fix it.
+- Cloudflare adds its own script to each page, about 10.5 KB. `pnpm budget` does not count it. With it, the live home page transfers 59.5 KB of the 60 KB.

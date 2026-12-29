@@ -1,0 +1,15 @@
+---
+import { cardOf } from "../rules/hmos.ts";
+import { pageOfTown, type TownName } from "../rules/town.ts";
+
+// Needs HmoCards.astro on the page.
+interface Props {
+  town: TownName;
+}
+const { town } = Astro.props;
+---
+
+<a href={pageOfTown(town)}>
+  <svg class="icon" width="24" height="24" aria-hidden="true"><use href={cardOf(null)} /></svg>
+  {town.town} hospitals by HMO
+</a>

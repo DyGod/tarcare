@@ -1,5 +1,5 @@
 import { distanceKm, type Point } from "../../src/rules/distance.ts";
-import { words } from "./match.ts";
+import { telling } from "./match.ts";
 
 export interface Named extends Point {
   names: string[];
@@ -8,7 +8,7 @@ export interface Named extends Point {
 const EXTRA = new Set(["PROVINCE", "MUNICIPALITY"]);
 
 function fullKey(name: string): string {
-  const all = words(name.replace(/\(.*?\)/g, " ")).filter((word) => !EXTRA.has(word));
+  const all = telling(name.replace(/\(.*?\)/g, " ")).filter((word) => !EXTRA.has(word));
   const plain = all.filter((word) => word !== "CITY");
   return (plain.length < all.length ? [...plain, "CITY"] : plain).join(" ");
 }
@@ -24,10 +24,8 @@ function index(list: Named[], key: (name: string) => string): Map<string, Point[
 
 const SAME_TOWN_KM = 60;
 
-/**
- * Finds a town's position from the names PhilHealth lists it under. List each town's own point
- * before its boundary: the middle of a wide boundary can be far from where people live.
- */
+// Finds a town's position from the names PhilHealth lists it under. List each town's own point
+// before its boundary: the middle of a wide boundary can be far from where people live.
 export function townFinder({ provinces, towns }: { provinces: Named[]; towns: Named[] }) {
   const byFullName = index(towns, fullKey);
   const byShortName = index(towns, shortKey);

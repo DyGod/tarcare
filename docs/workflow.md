@@ -16,7 +16,7 @@
 2. **Draft the screen**, if it has one that is not designed yet. Rough drafts first, then pick.
 3. **Test the rule first.** Write the failing test in `src/rules/`, then the code.
 4. **Build through every layer**, thinnest version first: rule, API, page.
-5. **Check.** Run `pnpm check`, then `pnpm e2e`. Look at the screen at 360px and 1280px, by keyboard, and with JavaScript off.
+5. **Check.** Run `pnpm check`, then `pnpm e2e`. GitHub runs only `pnpm check`, on each pull request. Look at the screen at 360px and 1280px, by keyboard, and with JavaScript off.
 6. **Review and verify**, by two people or agents who did not build it. See [Who does what](#who-does-what).
 7. **Open one pull request onto the branch before it.** The first one goes onto `dev`, which starts level with `main`. [CONTRIBUTING.md](../CONTRIBUTING.md) has the format. Say what was not checked.
 8. **Score**, when the change touches a page. The [scorecard](scorecard.md) must not go down.
@@ -25,14 +25,14 @@ While the first version is being built, each slice has its own branch and stacks
 
 ## Who does what
 
-| Role         | Does                                                                                                                   | May change code |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Orchestrator | Writes the brief, checks that each finding is real, decides, opens the pull request, deploys to dev                    | Small fixes     |
-| Builder      | Builds the slice on its stacked branch until `pnpm check` and `pnpm e2e` pass                                          | Yes             |
-| Reviewer     | Reads the change against the brief and [coding-standards.md](coding-standards.md), without the builder's reasoning     | No              |
-| Verifier     | Uses the running site to prove each "Done when" line, at 360px and 1280px, by keyboard, offline and without JavaScript | No              |
+| Role         | Does                                                                                                                                 | May change code |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| Orchestrator | Writes the brief, checks that each finding is real, decides, opens the pull request, deploys to dev                                  | Small fixes     |
+| Builder      | Builds the slice on its stacked branch until `pnpm check` and `pnpm e2e` pass                                                        | Yes             |
+| Reviewer     | Finds and fixes defects, then cleans the code, as [reviewer.md](../.claude/agents/reviewer.md) says, without the builder's reasoning | Yes             |
+| Verifier     | Uses the running site to prove each "Done when" line, at 360px and 1280px, by keyboard, offline and without JavaScript               | No              |
 
-A real problem goes back to the builder, and only what changed is checked again. After two rounds, write what is still open in the pull request and carry on with the next slice, unless it breaks a "Must pass" line in the [scorecard](scorecard.md). Slices with map pins or HMO listings also get a data check against the source. The report form and the admin also get a security review.
+The reviewer fixes what is small and certain. A larger problem goes back to the builder, and only what changed is checked again. The verifier comes after the last change to the code. After two rounds, write what is still open in the pull request and carry on with the next slice, unless it breaks a "Must pass" line in the [scorecard](scorecard.md). Slices with map pins or HMO listings also get a data check against the source. The report form and the admin also get a security review.
 
 ## Running the loop
 

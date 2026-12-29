@@ -1,0 +1,89 @@
+---
+import Brand from "../components/Brand.astro";
+import Data from "../components/Data.astro";
+import Email from "../components/Email.astro";
+import Layout from "../components/Layout.astro";
+import { organizationOf } from "../rules/organization.ts";
+
+const PHILHEALTH = "https://www.philhealth.gov.ph/partners/providers/facilities/accredited/";
+---
+
+<Layout
+  title="About TarCare and how we check"
+  description="Who TarCare is for, where its hospital and HMO information comes from, how we check it, and how to tell us when we are wrong."
+>
+  <header><Brand /></header>
+  <main>
+    <div class="card">
+      <h1>About TarCare and how we check</h1>
+      <p>
+        Life at risk? Go to the <a href="/er/">nearest ER</a> first. Do not wait for this site.
+      </p>
+      <p>TarCare is still being built. Check anything important before you rely on it.</p>
+      <h2>What TarCare is</h2>
+      <p>
+        TarCare helps you find a hospital in Luzon, Cebu or the Davao Region that lists your HMO. It
+        also shows the nearest ER, whatever your HMO.
+      </p>
+      <p>
+        It is for someone who needs a hospital soon, but whose life is not at risk: a high fever, a
+        bad cut, a sick child at night.
+      </p>
+      <p>
+        TarCare is not an HMO, a hospital or a government service. We do not treat anyone, and we do
+        not pay for care.
+      </p>
+      <h2>Who runs it</h2>
+      <p>TarCare runs this site. You can write to us at <Email />.</p>
+      <h2>Where the information comes from</h2>
+      <ul class="points">
+        <li>
+          Hospitals, their levels, addresses and phone numbers: the list of accredited hospitals and
+          infirmaries from <a href={PHILHEALTH}>PhilHealth</a>.
+        </li>
+        <li>
+          Places on the map: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{" "}
+          contributors, and for some hospitals <a href="https://docs.overturemaps.org/attribution/"
+            >Overture Maps</a
+          >. A position that nobody has checked says so on the hospital's page.
+        </li>
+        <li>The link to a hospital's own website: the same maps, or a search of the web.</li>
+        <li>
+          Which HMOs a hospital lists: the hospital's own website, the HMO's own list, a call to the
+          hospital, or an update from a visitor. The page of each hospital says which one it was for
+          each HMO, and links to the hospital's own list when there is one.
+        </li>
+      </ul>
+      <h2>How we check</h2>
+      <p>
+        Each HMO of a hospital has a date, such as "Checked 22 Dec". It is the last day we saw or
+        heard that the hospital lists that HMO. It may have changed since then.
+      </p>
+      <p>
+        A person checks each update that a visitor sends before anything changes. If we learn that a
+        listing is no longer right, we remove it.
+      </p>
+      <p>
+        If an HMO is missing from a hospital, we do not know. It does not mean the hospital refuses
+        it. A hospital can stop accepting an HMO at any time, and a plan can exclude a hospital. Call
+        the hospital first, or ask your HMO.
+      </p>
+      <p>
+        Some hospitals are missing, and a phone number or map position can be wrong. Distances are in
+        a straight line, so the road is longer.
+      </p>
+      <h2>If we are wrong</h2>
+      <p>
+        <a href="/report/">Suggest an update</a> when a listing is new, wrong or out of date. We do
+        not ask for your name. You can also write to <Email />.
+      </p>
+      <h2>Your privacy</h2>
+      <p>
+        The <a href="/terms/">terms</a> say what we do with your location, what stays on your phone
+        and what we count.
+      </p>
+    </div>
+  </main>
+  {/* So that search engines know whose site this is. */}
+  <Data data={organizationOf(Astro.site)} />
+</Layout>

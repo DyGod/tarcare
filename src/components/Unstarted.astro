@@ -1,0 +1,14 @@
+---
+// Holds what is dead until the page's script runs. If that takes long, its place goes to a message.
+// The styles alone do this, because the script may be missing: in the first seconds after a deploy
+// a new page can ask for a file that is not there yet. The script calls started() in page.ts.
+---
+
+<div class="unstarted needs-script">
+  <div class="card" id="unstarted" role="status" lang="en">
+    <p><strong>This page did not start.</strong> Your signal may be slow, or we just updated TarCare.</p>
+    <a class="act solid" href={Astro.url.pathname}>Load it again</a>
+    <slot name="otherwise" />
+  </div>
+  <slot />
+</div>

@@ -1,0 +1,14 @@
+---
+import Town from "../../components/Town.astro";
+import { towns } from "../../data/towns.ts";
+import { slugOf } from "../../rules/words.ts";
+
+// A city that is in no province has its page where that of a province would be.
+export function getStaticPaths() {
+  return towns
+    .filter(({ province, town }) => town === province)
+    .map((page) => ({ params: { city: slugOf(page.town) }, props: { page } }));
+}
+---
+
+<Town page={Astro.props.page} />

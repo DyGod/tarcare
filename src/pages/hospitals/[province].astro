@@ -1,0 +1,96 @@
+---
+import Beside from "../../components/Beside.astro";
+import Brand from "../../components/Brand.astro";
+import Crumbs from "../../components/Crumbs.astro";
+import End from "../../components/End.astro";
+import ErLine from "../../components/ErLine.astro";
+import Group from "../../components/Group.astro";
+import HmoCards from "../../components/HmoCards.astro";
+import HmoLinks from "../../components/HmoLinks.astro";
+import HmoPreview from "../../components/HmoPreview.astro";
+import Jump from "../../components/Jump.astro";
+import Layout from "../../components/Layout.astro";
+import PlaceItem from "../../components/PlaceItem.astro";
+import TownLink from "../../components/TownLink.astro";
+import { hospitals } from "../../data/hospitals.ts";
+import { towns as townPages } from "../../data/towns.ts";
+import { aboutProvince, countPlaces } from "../../rules/hospital.ts";
+import { besideOf } from "../../rules/province.ts";
+import { slugOf } from "../../rules/words.ts";
+import "../../styles/hospitals.css";
+
+export function getStaticPaths() {
+  return [...Map.groupBy(hospitals, ({ province }) => province)]
+    .map(([province, places]) => ({
+      params: { province: slugOf(province) },
+      props: {
+        ...{ province, places },
+        withPage: townPages
+          .filter((one) => one.province === province)
+          .sort((a, b) => a.town.localeCompare(b.town)),
+      },
+    }))
+    // Those have [city].astro at the same address.
+    .filter(({ props }) => !props.withPage.some(({ town }) => town === props.province));
+}
+
+const { province, places, withPage } = Astro.props;
+const towns = [...Map.groupBy(places, ({ town }) => town)].sort(([a], [b]) => a.localeCompare(b));
+const about = aboutProvince(province, places);
+// With fewer, all of them are in view soon enough.
+const MANY_TOWNS = 6;
+---
+
+<Layout
+  title={`Hospitals in ${province}: levels and phone numbers`}
+  description={about}
+  wide
+>
+  <header><Brand /></header>
+  <main class="groups">
+    <Crumbs above={[{ name: "All hospitals", href: "/hospitals/" }]} here={province} />
+    <div class="card">
+      <h1>Hospitals in {province}</h1>
+      <p>{about}</p>
+      <p>
+        Level 3 hospitals can treat the most, and Level 1 the least. An infirmary is smaller and may
+        not have an ER.
+      </p>
+      {
+        withPage.length + besideOf(province).length > 0 && (
+          <ul class="links">
+            {withPage.map((town) => <li><TownLink {town} /></li>)}
+            <Beside {province} />
+          </ul>
+        )
+      }
+      <HmoLinks />
+      {
+        towns.length > MANY_TOWNS && (
+          <nav aria-label="Cities and towns">
+            <Jump
+              to={towns.map(([name, { length }]) => ({ name, href: `#${slugOf(name)}`, many: length }))}
+            />
+          </nav>
+        )
+      }
+    </div>
+    <ErLine />
+    {
+      towns.map(([town, all]) => (
+        <Group id={slugOf(town)} title={towns.length > 1 ? town : undefined}>
+          {towns.length > 1 && <p class="small">{countPlaces(all)}</p>}
+          <ul class="towns">
+            {all.map((place) => (
+              <PlaceItem {place}>
+                <HmoPreview {place} />
+              </PlaceItem>
+            ))}
+          </ul>
+        </Group>
+      ))
+    }
+    <End />
+  </main>
+  {(withPage.length > 0 || places.some(({ listings }) => listings.length)) && <HmoCards />}
+</Layout>

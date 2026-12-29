@@ -2,18 +2,45 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tarcare",
   "main": "worker/index.ts",
+  // https://tarcare.com, updated by `pnpm deploy:live`.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "tarcare.com", "custom_domain": true }],
   "compatibility_date": "2026-12-15",
+  // Stops a deploy of pages that do not have the data of the database, such as the made-up sample.
+  "build": { "command": "FOR_SITE=live node tools/built/deployable.ts" },
   "assets": {
     "directory": "dist",
-    "not_found_handling": "404-page",
+    "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
-  "d1_databases": [{ "binding": "DB", "database_name": "tarcare" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tarcare",
+      "database_id": "45d67aca-7bdd-4757-a6cd-414ff266d325",
+    },
+  ],
+  // For each network, in one minute. Many people on mobile data share one, so finding a hospital has
+  // plenty of room. Typing one place slowly asks up to 13 times, and fast only once. ALL_PLACES is one
+  // count for the place searches of everyone, because each reads about 200 rows. TOTALS has one count
+  // for everyone for each kind of total, because each writes a row. TAPS is for each network, for taps
+  // and for opening the form of a report. See "Totals" in docs/plan.md. A number is never used twice,
+  // or two sites would share a count.
+  "ratelimits": [
+    { "name": "LOOKS", "namespace_id": "7001", "simple": { "limit": 300, "period": 60 } },
+    { "name": "PLACES", "namespace_id": "7007", "simple": { "limit": 120, "period": 60 } },
+    { "name": "ALL_PLACES", "namespace_id": "7008", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "REPORTS", "namespace_id": "7002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "TOTALS", "namespace_id": "7005", "simple": { "limit": 120, "period": 60 } },
+    { "name": "TAPS", "namespace_id": "7011", "simple": { "limit": 20, "period": 60 } },
+  ],
   "env": {
     // https://dev.tarcare.com, updated by `pnpm deploy:dev`.
     "dev": {
       "workers_dev": false,
       "preview_urls": false,
+      "build": { "command": "FOR_SITE=dev node tools/built/deployable.ts" },
       "routes": [{ "pattern": "dev.tarcare.com", "custom_domain": true }],
       "d1_databases": [
         {
@@ -21,6 +48,14 @@
           "database_name": "tarcare-dev",
           "database_id": "468527c8-4f0e-4536-abe2-dd2da5a441b5",
         },
+      ],
+      "ratelimits": [
+        { "name": "LOOKS", "namespace_id": "7003", "simple": { "limit": 300, "period": 60 } },
+        { "name": "PLACES", "namespace_id": "7009", "simple": { "limit": 120, "period": 60 } },
+        { "name": "ALL_PLACES", "namespace_id": "7010", "simple": { "limit": 1200, "period": 60 } },
+        { "name": "REPORTS", "namespace_id": "7004", "simple": { "limit": 10, "period": 60 } },
+        { "name": "TOTALS", "namespace_id": "7006", "simple": { "limit": 120, "period": 60 } },
+        { "name": "TAPS", "namespace_id": "7012", "simple": { "limit": 20, "period": 60 } },
       ],
     },
   },

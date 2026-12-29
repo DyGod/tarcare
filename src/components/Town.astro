@@ -1,0 +1,166 @@
+---
+import { ER, HOME, hashOf } from "../rules/address.ts";
+import { pageOfHmo } from "../rules/hmo-pages.ts";
+import { countPlaces } from "../rules/hospital.ts";
+import { pageOfProvince } from "../rules/province.ts";
+import {
+  aboutTown,
+  byHmo,
+  descriptionOfTown,
+  headingOfTown,
+  inOrder,
+  titleOfTown,
+  type Town,
+} from "../rules/town.ts";
+import Beside from "./Beside.astro";
+import Brand from "./Brand.astro";
+import Crumbs from "./Crumbs.astro";
+import End from "./End.astro";
+import ErLine from "./ErLine.astro";
+import Group from "./Group.astro";
+import HmoCards from "./HmoCards.astro";
+import HmoPreview from "./HmoPreview.astro";
+import Icon from "./Icon.astro";
+import Jump from "./Jump.astro";
+import Layout from "./Layout.astro";
+import PlaceItem from "./PlaceItem.astro";
+// After those of the layout, as on the other pages, because the last of two equal rules counts.
+import "../styles/hospitals.css";
+
+interface Props {
+  page: Town;
+}
+const { page } = Astro.props;
+const { province, town, places, near, outside } = page;
+const isProvince = province === town;
+const hmos = byHmo(places);
+const all = inOrder(places);
+const hospitals = all.filter(({ kind }) => kind === "hospital");
+const groups = [
+  {
+    id: "listed",
+    link: "HMOs of each hospital",
+    title: "Hospitals and their HMOs",
+    about: "The page of each one names them all, and says where we got them.",
+    places: hospitals.filter(({ listings }) => listings.length),
+  },
+  {
+    id: "unknown",
+    link: "HMOs not known yet",
+    title: "Hospitals whose HMOs we do not know yet",
+    about: "Call and ask before you go.",
+    places: hospitals.filter(({ listings }) => !listings.length),
+  },
+  {
+    id: "infirmaries",
+    link: "Infirmaries",
+    title: "Infirmaries",
+    about: "An infirmary may not have an ER.",
+    places: all.filter(({ kind }) => kind === "infirmary"),
+  },
+].filter(({ places }) => places.length);
+const parts = [
+  ...(hmos.length ? [{ name: "By HMO", href: "#hmos", many: hmos.length }] : []),
+  ...groups.map(({ link, id, places }) => ({ name: link, href: `#${id}`, many: places.length })),
+  { name: `ERs outside ${town}`, href: "#outside", many: outside.length },
+];
+---
+
+<Layout title={titleOfTown(page, places)} description={descriptionOfTown(page, places)} wide>
+  <header><Brand /></header>
+  <main class="groups">
+    <Crumbs
+      above={[
+        { name: "All hospitals", href: "/hospitals/" },
+        ...(isProvince ? [] : [{ name: province, href: pageOfProvince(province) }]),
+      ]}
+      here={town}
+    />
+    <div class="card">
+      <h1>{headingOfTown(page, places)}</h1>
+      <p>{aboutTown(page, places)}</p>
+      <p>
+        A plan can still exclude a hospital. <strong>Call first.</strong> If your HMO is missing at a
+        hospital, we do not know if it is accepted there.
+      </p>
+      {isProvince && <ul class="links"><Beside {province} /></ul>}
+      <nav aria-label="On this page"><Jump to={parts} /></nav>
+    </div>
+    <ErLine />
+    {
+      hmos.length > 0 && (
+        <Fragment>
+          <Group id="hmos" title="By HMO">
+            <nav aria-label="HMOs">
+              <Jump
+                to={hmos.map(({ hmo, places }) => ({
+                  hmo,
+                  name: hmo.name,
+                  href: `#${hmo.id}`,
+                  many: places.length,
+                }))}
+              />
+            </nav>
+          </Group>
+          <div class="by-hmo">
+            {hmos.map(({ hmo, places }) => (
+              <Group {hmo}>
+                <p class="small">We know of {countPlaces(places)}</p>
+                <ul class="even">
+                  {places.map((place) => (
+                    <PlaceItem
+                      {place}
+                      day={place.listings.find((one) => one.hmo === hmo.id)?.checked}
+                    />
+                  ))}
+                </ul>
+                <p class="links">
+                  <a href={HOME.path + hashOf({ hmo: hmo.id, near })}>
+                    <Icon name="search" size={24} />{hmo.name} near {town}
+                  </a>
+                  {hmo.main && (
+                    <a href={pageOfHmo(hmo)}>
+                      <Icon name="hospital" size={24} />All {hmo.name} hospitals
+                    </a>
+                  )}
+                </p>
+              </Group>
+            ))}
+          </div>
+        </Fragment>
+      )
+    }
+    {
+      groups.map(({ id, title, about, places }) => (
+        <Group {id} {title}>
+          <p class="small">{about}</p>
+          <ul class="towns">
+            {places.map((place) => (
+              <PlaceItem {place}>
+                <HmoPreview {place} />
+              </PlaceItem>
+            ))}
+          </ul>
+        </Group>
+      ))
+    }
+    <Group id="outside" title={`Nearest ERs outside ${town}`}>
+      <p class="small">From the center of {town}, in a straight line. The road is longer.</p>
+      <ul class="towns">
+        {
+          outside.map((place) => (
+            <PlaceItem {place}>
+              {!place.isSure && <p class="small">Nobody has checked its place on the map</p>}
+              <HmoPreview {place} />
+            </PlaceItem>
+          ))
+        }
+      </ul>
+      <p class="links">
+        <a href={ER.path + hashOf({ near })}><Icon name="er" size={24} />Nearest ER to the center</a>
+      </p>
+    </Group>
+    <End />
+  </main>
+  {[...places, ...outside].some(({ listings }) => listings.length) && <HmoCards />}
+</Layout>

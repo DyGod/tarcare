@@ -1,8 +1,11 @@
+/* Half the size of the full font: only the weights we use, and only the letters and signs in our
+   words and in the names of places. To add some, get HankenGrotesk[wght].ttf and run:
+   fonttools varLib.instancer "HankenGrotesk[wght].ttf" wght=400:700 -o cut.ttf
+   pyftsubset cut.ttf --flavor=woff2 --layout-features=kern,liga,ccmp,mark,mkmk --unicodes=20-7E,A0,A9,B0,B7,C0-FF,300-304,308,2013,2014,2018,2019,201C,201D,2026 */
 @font-face {
   font-family: "Hanken Grotesk";
-  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
+  src: url("./hanken-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
   font-display: swap;
 }
 
@@ -10,19 +13,19 @@
 @font-face {
   font-family: "Hanken fallback";
   src: local("Arial");
-  font-weight: 100 600;
-  size-adjust: 100.4%;
-  ascent-override: 99.6%;
-  descent-override: 29.9%;
+  font-weight: 100 500;
+  size-adjust: 100%;
+  ascent-override: 100%;
+  descent-override: 30%;
 }
 
 @font-face {
   font-family: "Hanken fallback";
   src: local("Arial Bold");
-  font-weight: 700 900;
-  size-adjust: 94.9%;
-  ascent-override: 105.4%;
-  descent-override: 31.6%;
+  font-weight: 600 900;
+  size-adjust: 94.6%;
+  ascent-override: 105.7%;
+  descent-override: 31.7%;
 }
 
 *,
@@ -36,12 +39,14 @@ h1,
 h2,
 h3,
 p,
-ol {
+ol,
+ul {
   margin: 0;
   padding: 0;
 }
 
-ol {
+ol,
+ul {
   list-style: none;
 }
 
@@ -50,7 +55,7 @@ body {
   color: var(--plum);
   font-family: "Hanken Grotesk", "Hanken fallback", system-ui, sans-serif;
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.35;
   overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
@@ -59,15 +64,29 @@ body {
 h1,
 h2,
 h3 {
-  font-weight: 800;
+  font-weight: var(--weight-firm);
   line-height: 1.15;
 }
 
-button {
+b,
+strong {
+  font-weight: var(--weight-firm);
+}
+
+/* Keeps a last word from standing alone. */
+p {
+  text-wrap: pretty;
+}
+
+button,
+input {
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
+}
+
+button {
   cursor: pointer;
 }
 
@@ -89,12 +108,19 @@ svg {
   outline-offset: 3px;
 }
 
+/* A new sheet or screen takes no taps yet, also where a part of it asks for them, as what lies on the
+   map does. See settle() in page.ts. */
+.settling,
+.settling * {
+  pointer-events: none !important;
+}
+
 /* Titles take focus when a screen changes so that screen readers start there. */
 [tabindex="-1"]:focus {
   outline: none;
 }
 
-/* Drawing: pen line, solid, white, fur, land, tint, red, road */
+/* Drawing: pen line, solid, white, fur, land, tint, red, white pen line, road */
 .l {
   fill: none;
   stroke: currentcolor;
@@ -124,14 +150,72 @@ svg {
   fill: var(--sketch);
 }
 
+.red {
+  fill: var(--red);
+}
+
+.red-line {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.none {
+  fill: var(--ghost);
+}
+
+.none-mark,
+.slash {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.slash {
+  stroke: var(--red);
+  stroke-width: 3.5;
+  opacity: 1;
+}
+
+.pen {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .road {
   fill: none;
   stroke: var(--road);
   stroke-linecap: round;
 }
 
+/* Only for screen readers. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .small {
   font-size: var(--text-small);
+}
+
+/* A link in small text that is tall enough to tap. */
+.tap {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+footer .tap {
+  margin-right: var(--gap);
 }
 
 .act {
@@ -146,7 +230,7 @@ svg {
   border-radius: var(--round-small);
   background: var(--white);
   font-size: var(--text-action);
-  font-weight: 800;
+  font-weight: var(--weight-firm);
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -162,8 +246,24 @@ svg {
   fill: none;
 }
 
+.act.er,
+.er li .act {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.act.er.solid,
+.er li .act.solid {
+  background: var(--red);
+  color: var(--white);
+}
+
+.solid .red-line {
+  stroke: currentcolor;
+}
+
 @media (scripting: none) {
   .needs-script {
-    display: none;
+    display: none !important;
   }
 }

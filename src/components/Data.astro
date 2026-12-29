@@ -1,0 +1,10 @@
+---
+// Tells search engines what the page shows. It is not a script, so the security policy allows it.
+interface Props {
+  data: object;
+}
+// A name with "</script>" in it must not end it.
+const text = JSON.stringify(Astro.props.data).replaceAll("<", "\\u003c");
+---
+
+<script type="application/ld+json" is:inline set:html={text} />

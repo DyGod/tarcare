@@ -1,4 +1,4 @@
-/** Colours and text sizes come only from tokens.css. */
+// Colours and text sizes come only from tokens.css.
 export default {
   rules: {
     "block-no-empty": true,

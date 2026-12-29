@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { distanceKm } from "../../src/rules/distance.ts";
-import { matcher, settleClaims, words } from "./match.ts";
+import { matcher, settleClaims, telling } from "./match.ts";
 
 const at = (name: string, lat: number, lon: number, other: string[] = []) => ({
   id: name,
@@ -11,8 +11,8 @@ const at = (name: string, lat: number, lon: number, other: string[] = []) => ({
 });
 
 test("spells out short forms and drops company words", () => {
-  expect(words("STA. ROSA MED. CTR., INC.")).toEqual(["SANTA", "ROSA", "MEDICAL", "CENTER"]);
-  expect(words("Dr. Peñafrancia Gen. Hosp.")).toEqual([
+  expect(telling("STA. ROSA MED. CTR., INC.")).toEqual(["SANTA", "ROSA", "MEDICAL", "CENTER"]);
+  expect(telling("Dr. Peñafrancia Gen. Hosp.")).toEqual([
     "DOCTOR",
     "PENAFRANCIA",
     "GENERAL",

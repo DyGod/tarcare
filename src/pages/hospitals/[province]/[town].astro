@@ -1,0 +1,17 @@
+---
+import Town from "../../../components/Town.astro";
+import { towns } from "../../../data/towns.ts";
+import { slugOf } from "../../../rules/words.ts";
+
+// Those of the other towns are in [city].astro.
+export function getStaticPaths() {
+  return towns
+    .filter(({ province, town }) => town !== province)
+    .map((page) => ({
+      params: { province: slugOf(page.province), town: slugOf(page.town) },
+      props: { page },
+    }));
+}
+---
+
+<Town page={Astro.props.page} />

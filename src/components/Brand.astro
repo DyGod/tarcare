@@ -1,0 +1,11 @@
+---
+import logo from "./logo.svg";
+
+// The first page does not link to itself.
+const isHome = Astro.url.pathname === "/";
+const Tag = isHome ? "span" : "a";
+---
+
+<Tag class="brand" href={isHome ? undefined : "/"}>
+  <img src={logo.src} width={logo.width} height={logo.height} alt="TarCare" />
+</Tag>

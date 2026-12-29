@@ -1,5 +1,5 @@
 const KEEP_UPPER =
-  /^(ACE|BMCC|MBP|MMG|OFW|PRI|RPHS|SDS|UP|UHBI|UST|MCU|UERM|UERMMMC|FEU|VRP|AFP|PNP|II|III|IV|(\p{L}\.)+)$/u;
+  /^(ACE|AFP|BMCC|BMMG|CHMSC|DLS|DOH|EDSA|FEU|GMF|HTC|JKQ|LB|LPH|MBP|MCDC|MCU|MDI|MMG|MPC|OFW|OLW|OPC|PLTC|PMMGMPC|PNP|PRI|RPHS|RTN|SDS|SH|SJP|SNH|TRC|UERM|UERMMMC|UHBI|UP|UPH|UST|VQR|VRP|YR|ZMMG|II|III|IV|(\p{L}\.)+)$/u;
 const SMALL = /^(of|the|and|de|del|la|ng|sa|at|for|y)$/i;
 
 function readablePart(part: string): string {
@@ -12,10 +12,12 @@ function readablePart(part: string): string {
     );
 }
 
-/** PhilHealth writes everything in capitals, which is slow to read. */
+// PhilHealth writes everything in capitals, which is slow to read.
 export function readableName(listed: string): string {
+  // Only a person writes small letters here, and then as the name should look.
+  if (/\p{Ll}/u.test(listed)) return listed;
   return listed
-    .replace(/,?\s*\b(INC|CORP|CORPORATION|FOUNDATION INC)\b\.?\s*$/i, "")
+    .replace(/,?\s*\b(INC|INCORPORATED|CORP|CORPORATION|FOUNDATION INC)\b\.?\s*$/i, "")
     .replace(/[,\s]+$/, "")
     .split(/\s+/)
     .map((word, i) => {

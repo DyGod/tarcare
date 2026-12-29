@@ -1,0 +1,20 @@
+---
+import { cardOf, type Hmo } from "../rules/hmos.ts";
+
+// Where someone can go from here, each with how many places are there. A tap anywhere on a line works,
+// though only the name is a link. An HMO without a card of its own has only its name, which needs the room.
+interface Props {
+  to: { name: string; href: string; many: number; hmo?: Hmo }[];
+}
+---
+
+<ul class="jump">
+  {
+    Astro.props.to.map(({ name, href, many, hmo }) => (
+      <li>
+        {hmo?.main && <svg class="hmo-card" aria-hidden="true"><use href={cardOf(hmo)} /></svg>}
+        <a href={href}>{name}</a> <span class="small">{many}</span>
+      </li>
+    ))
+  }
+</ul>

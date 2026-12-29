@@ -1,0 +1,6 @@
+# What /map/ opens can still change, so no phone may remember it.
+/map /#near=here&map=1 302
+/map/ /#near=here&map=1 302
+# A hospital keeps its number for good, and search engines should count these as its own page.
+/h/:place /hospitals/:place/ 301
+/h/:place/ /hospitals/:place/ 301

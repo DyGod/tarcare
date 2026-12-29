@@ -1,18 +1,23 @@
 ---
+import Brand from "../components/Brand.astro";
+import Email from "../components/Email.astro";
 import Layout from "../components/Layout.astro";
+import { siteKey } from "../data/site.ts";
 ---
 
 <Layout
   title="Terms: TarCare"
-  description="What TarCare's hospital and HMO information means, and what it does with your location."
+  description="What TarCare's hospital and HMO information means, and what it does with your location and the updates you send."
 >
-  <header><a class="brand" href="/">TarCare</a></header>
+  <header><Brand /></header>
   <main>
     <div class="card">
       <h1>Terms</h1>
       <p>TarCare is still being built. Check anything important before you rely on it.</p>
       <h2>In an emergency</h2>
-      <p>If a life is at risk, go to the nearest ER first. Do not wait for this site.</p>
+      <p>
+        If a life is at risk, go to the <a href="/er/">nearest ER</a> first. Do not wait for this site.
+      </p>
       <h2>HMOs</h2>
       <p>
         We have not confirmed every hospital's HMOs. If an HMO is missing from a hospital, it means we
@@ -22,22 +27,148 @@ import Layout from "../components/Layout.astro";
         A hospital can stop accepting an HMO at any time, and a plan can exclude a hospital. Call
         before you go.
       </p>
+      <p>
+        "Checked 22 Dec", or a check mark with that date, is the last day we saw or heard that the
+        hospital lists that HMO. It may have changed since then.
+      </p>
       <h2>Hospitals and distances</h2>
       <p>
         Some hospitals are missing, and a phone number or map position can be wrong. Distances are in
         a straight line, so the road is longer.
       </p>
       <h2>Your location</h2>
-      <p>We use your location once to find hospitals. We do not store it.</p>
+      <p>
+        We use your location once to find hospitals. We do not store it. The same goes for a place
+        you type. We only add 1 to <a href="#totals">a total</a>: for the town of the nearest ER, and for
+        whether a hospital that lists your HMO is near.
+      </p>
+      <p>
+        If your browser already lets us use your location, the page of a hospital shows how far away it
+        is. Your phone works that out itself and sends nothing.
+      </p>
+      <h2>The address of your results</h2>
+      <p>
+        The address of a page with results has the HMO and the place in it, so that you can save it or
+        send it to someone. For your location it only says "here", and never where you are.
+      </p>
+      <p>
+        Your browser does not send that part of an address to any site. It keeps it in its history,
+        also after you close the tab, so other people who use this phone can find it there. You can
+        clear the history in your browser.
+      </p>
+      <h2>The map</h2>
+      <p>
+        The map comes from OpenFreeMap, and only after you tap "Show map" or open a link to results on
+        the map. OpenFreeMap then sees which area you look at, which starts around you or the place of
+        your results. It also gets your IP address, as every site you open does. It does not get your
+        exact location or your HMO.
+      </p>
+      <h2>What stays on this phone</h2>
+      <ul class="points">
+        <li>The HMO you pick, so that you do not have to pick it again.</li>
+        <li>
+          Your last results, for when you have no signal. They come with the time, the HMO, and the name
+          of the place or "my location". For "my location", they show your area to about a
+          kilometre. The nearest ER in them can narrow that further, in a few places by a lot. Your exact
+          location is not in them.
+        </li>
+        <li>
+          A copy of the main pages of this site, so that they open without a signal. It says nothing
+          about you.
+        </li>
+      </ul>
+      <p>
+        We use your HMO to find hospitals and add 1 to <a href="#totals">its total</a>. We do not
+        keep that it was yours. If other people use this phone, you can clear your HMO and your last
+        results. Only the time you cleared them then stays, so that going back does not save them again.
+      </p>
+      <button type="button" class="act" id="clear" hidden>Clear my HMO and last results</button>
+      <p id="cleared" role="status"></p>
+      <h2>Updates you send</h2>
+      <p>
+        When you <a href="/report/">suggest an update</a>, we keep what you filled in and the time it
+        came. We do not keep your name, your IP address, your browser or your location. We cannot tell
+        who sent it. We also add 1 to a <a href="#totals">total</a> when the form is opened, and when an
+        update is sent or refused.
+      </p>
+      {
+        siteKey && (
+          <p>
+            The page for updates uses Cloudflare Turnstile to check that a person sends the update, and not a
+            robot. When you open that page, Cloudflare gets your IP address and details of your browser.
+            We only learn if the check passed. If it does not work for you, write to <Email />.
+          </p>
+        )
+      }
+      <p>
+        Your browser remembers an update you have not sent until you close the tab, so that you can
+        refresh or go back.
+      </p>
+      <p>
+        A person checks each update before anything changes. If we learn that a listing is no longer
+        right, we remove it. The hospital then has no listing for that HMO, which only means that we do
+        not know.
+      </p>
+      <p>
+        Updates are part of TarCare's own data. We keep them for as long as TarCare runs, because they
+        show why the list changed.
+      </p>
+      <h2 id="totals">What we count</h2>
+      <p>
+        We count searches, taps and updates, to know which HMOs and towns to check first and if this
+        site helps. We keep only totals for each day:
+      </p>
+      <ul class="points">
+        <li>
+          Searches: the day, the HMO or that none was picked, and the town of the nearest ER. That is
+          the town of the hospital. You may be in the same town, but we do not keep where you are.
+          Also one word: near, far or not known. Near means a hospital that lists your HMO is within
+          5&nbsp;km. Far means the closest one is from 5 to 50&nbsp;km away. Not known means we know of
+          none within 50&nbsp;km. An infirmary does not count. If you picked no HMO, the word says that
+          instead.
+        </li>
+        <li>
+          Taps on Directions, Call and Share: the day, which of the three, and the kind of page: the
+          start, the nearest ER in English, the nearest ER in Filipino, or a hospital. We do not keep
+          for which hospital.
+        </li>
+        <li>
+          The form for an update: the day, and how many times it was opened, sent or refused. It is
+          opened once for each visit of the page. It is sent when we took the update, also when we
+          already had the same one. It is refused when our check that a person sent it, or the limit
+          for a day, stopped it.
+        </li>
+      </ul>
+      <p>
+        We do not keep the time, your IP address, your browser, your location or what you typed.
+        Nothing ties one search, tap or update to another. We cannot tell who searched.
+      </p>
+      <p>
+        A small total can still be one person's search, tap or update. Cloudflare keeps earlier copies of our
+        database for up to 30 days, and from those we could see about when a total grew.
+        We keep the totals for as long as TarCare runs.
+      </p>
+      <h2>Too many requests</h2>
+      <p>
+        To keep the site up, Cloudflare counts the requests from each IP address for about a minute. We
+        do not store the address.
+      </p>
       <h2>Visits</h2>
       <p>
-        We count visits and measure page speed with Cloudflare Web Analytics. It does not get your
-        location.
+        We count visits and measure page speed with Cloudflare Web Analytics. It does not get your HMO,
+        your location or what you type.
       </p>
       <h2>Contact</h2>
+      <p>TarCare runs this site.</p>
       <p>
-        Tell us about a mistake at <a href="mailto:support@tarcare.com">support@tarcare.com</a>.
+        Tell us about a mistake at <Email />.
+      </p>
+      <p>
+        <a href="/about/">About TarCare</a> says where our information comes from and how we check it.
       </p>
     </div>
   </main>
+  <script>
+    import "../browser/terms.ts";
+  </script>
 </Layout>
