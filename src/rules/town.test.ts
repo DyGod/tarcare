@@ -105,11 +105,11 @@ test("the title and description name the town, and promise no HMO that we do not
   const known = [place(["maxicare", "intellicare", "medicard", "icare", "avega"]), place()];
   expect(titleOfTown(PASIG, known)).toBe("Hospitals in Pasig City and the HMOs they list");
   expect(descriptionOfTown(PASIG, known)).toBe(
-    "Hospitals in Pasig City that list Maxicare, Intellicare, MediCard and 2 other HMOs. We know at least one HMO at 1 of the 2 hospitals, and say when we checked.",
+    "Hospitals in Pasig City that list iCare, Maxicare, Intellicare and 2 other HMOs. We know at least one HMO at 1 of the 2 hospitals, and say when we checked.",
   );
   expect(descriptionOfTown(PASIG, [place(["icare"])])).toContain("that list iCare. We know");
   expect(descriptionOfTown(PASIG, [place(["maxicare", "medicard", "icare", "etiqa"])])).toContain(
-    "iCare and 1 other HMO.",
+    "iCare, Maxicare, MediCard and 1 other HMO.",
   );
   for (const places of [[place()], [place(), place(["icare"], infirmary)]])
     expect(titleOfTown(PASIG, places)).toBe("Hospitals in Pasig City: levels and phone numbers");
@@ -135,8 +135,8 @@ test("lists the hospitals of each HMO, the highest level first and infirmaries l
   expect(
     byHmo([small, low, high, none]).map(({ hmo, places }) => [hmo.id, places.map(({ id }) => id)]),
   ).toEqual([
-    ["maxicare", [high.id]],
     ["icare", [high.id, low.id, small.id]],
+    ["maxicare", [high.id]],
     ["avega", [low.id]],
   ]);
   expect(byHmo([none])).toEqual([]);

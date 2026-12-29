@@ -61,7 +61,7 @@ test.describe("without JavaScript", () => {
     const listed = part(page, "listed").locator(".towns > li").first();
     await expect(listed).toContainText(/Level 3/);
     await expect(listed.locator('a[href^="tel:+63"]')).toBeVisible();
-    await expect(listed.locator(".preview")).toContainText(/^HMOs: Maxicare/);
+    await expect(listed.locator(".preview")).toContainText(/^HMOs: iCare/);
     await expect(listed.locator(".preview .hmo-card").first()).toBeVisible();
     // In the part of one HMO, its card is only in the header.
     const maxicare = part(page, "maxicare");
