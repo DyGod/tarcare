@@ -81,3 +81,12 @@ test("a rule for a part of the site is no fault", async () => {
   const robots = () => new Response(`User-agent: *\nDisallow: /api/\nDisallow:\n${SITEMAP}`);
   expect(await faultsWith("/robots.txt", robots)).toEqual([]);
 });
+
+test.each(["/robots.txt", "/api/places"])(
+  "%s may stay out of the results of a search",
+  async (path) => {
+    const text = path === "/robots.txt" ? built(path) : '{"spots":[{"slug":"pasig"}]}';
+    const unlisted = () => new Response(text, { headers: { "X-Robots-Tag": "noindex" } });
+    expect(await faultsWith(path, unlisted)).toEqual([]);
+  },
+);
