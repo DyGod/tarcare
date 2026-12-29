@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { isDeepStrictEqual } from "node:util";
 import { SITE } from "../../src/data/site.ts";
 import { BUILT_FROM, type BuiltFrom } from "../built/why-not.ts";
 import { changedPages, MARKS, readMarks, type Marks } from "./marks.ts";
@@ -53,7 +52,6 @@ export async function remember(where: Where): Promise<string> {
   return `IndexNow: noted the ${Object.keys(before).length} pages of now, to compare after the deploy.`;
 }
 
-// What a deploy of this build would send.
 export async function preview(where: Where): Promise<string> {
   const now = builtMarks(where);
   const changed = changedPages(await servedMarks(where), now);
@@ -67,7 +65,7 @@ export async function preview(where: Where): Promise<string> {
 async function isServed(now: Marks, where: Where): Promise<boolean> {
   const end = Date.now() + where.waitMs;
   do {
-    if (isDeepStrictEqual(await servedMarks(where), now)) return true;
+    if (!changedPages(await servedMarks(where), now).length) return true;
     await setTimeout(where.pauseMs);
   } while (Date.now() < end);
   return false;

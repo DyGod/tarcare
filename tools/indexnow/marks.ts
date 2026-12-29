@@ -35,7 +35,6 @@ export function readMarks(file: unknown): Marks {
   );
 }
 
-// New, changed and gone.
 export const changedPages = (before: Marks, now: Marks): string[] =>
   Object.keys({ ...before, ...now })
     .filter((address) => before[address] !== now[address])
