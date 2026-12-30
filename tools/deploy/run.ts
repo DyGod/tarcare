@@ -3,8 +3,9 @@
 import { spawnSync } from "node:child_process";
 import { deploy, lineOf } from "./steps.ts";
 
-const site = process.argv[2];
-if (site !== "dev" && site !== "live") throw new Error("Say which site: dev or live.");
+const [site, ...others] = process.argv.slice(2);
+if ((site !== "dev" && site !== "live") || others.length)
+  throw new Error("Say which site, dev or live, and nothing else.");
 try {
   deploy(site, (step) => {
     console.log(`\n> ${lineOf(step)}`);
