@@ -110,7 +110,7 @@ To go back to an older version, check out its commit and run the deploy of that 
 
 ## What each site shows
 
-`src/data/site.ts` says it once, and the pages, the database and the check before a deploy all follow it. `FOR_SITE` names the site. Without it, that is `local`. Only `src/data/this-site.ts` reads that setting. Code that must know what another site shows, such as a tool or the admin, asks `shownOn` in `src/data/shown.ts` for it by name.
+`src/data/site.ts` says it once, and the pages, the database and the check before a deploy all follow it. `FOR_SITE` names the site. Without it, that is `local`. Three files read that setting: `src/data/this-site.ts` for the pages, `tools/database/fill.ts` and `tools/built/deployable.ts`. Code that must know what another site shows, such as a tool or the admin, asks `shownOn` in `src/data/shown.ts` for it by name.
 
 | `FOR_SITE` | Site               | Listings                                                                      | Positions nobody has checked | Command            |
 | ---------- | ------------------ | ----------------------------------------------------------------------------- | ---------------------------- | ------------------ |
