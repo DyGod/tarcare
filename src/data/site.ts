@@ -1,12 +1,12 @@
 import { withoutUnchecked, type ListedPlace } from "../rules/listed.ts";
 import { withWebsites } from "../rules/websites.ts";
-import { everyPlace } from "./places.ts";
 import { websites } from "./websites.ts";
 
 // What search engines know the site by, so the canonical address of every page has it, also on dev.
 export const SITE = "https://tarcare.com";
 
-interface Site {
+export interface Site {
+  name: SiteName;
   // The real ones are private, so they are not in this repo.
   listings: string;
   // Whether it shows the likely map positions that nobody has checked. Such a pin could send someone the
@@ -46,23 +46,20 @@ const SITES = {
     deploy: "pnpm deploy:dev",
     siteKey: null,
   },
-} satisfies Record<string, Site>;
+} satisfies Record<string, Omit<Site, "name">>;
 export type SiteName = keyof typeof SITES;
 
 const isSite = (name: string): name is SiteName => Object.hasOwn(SITES, name);
 
-function read(name: string): Site & { name: SiteName } {
+export function siteOf(name = "local"): Site {
   if (!isSite(name))
-    throw new Error(`FOR_SITE is "${name}". It can be ${Object.keys(SITES).join(", ")}.`);
+    throw new Error(
+      `There is no site called "${name}". FOR_SITE can be ${Object.keys(SITES).join(", ")}.`,
+    );
   return { name, ...SITES[name] };
 }
 
-export const site = read(process.env.FOR_SITE ?? "local");
-
-// Tests build with one of Cloudflare's own keys.
-export const siteKey = process.env.TURNSTILE_SITE_KEY ?? site.siteKey;
-
-// Every place, as a site may show it. One whose position it may not show has none here, so nothing that
+// The places as a site may show them. One whose position it may not show has none here, so nothing that
 // comes after can show it either.
-export const placesOn = (name: SiteName, places = everyPlace()): ListedPlace[] =>
+export const placesOn = (name: SiteName, places: ListedPlace[]): ListedPlace[] =>
   withWebsites(SITES[name].unchecked ? places : withoutUnchecked(places), websites);

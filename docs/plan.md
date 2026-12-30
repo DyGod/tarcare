@@ -110,7 +110,7 @@ To go back to an older version, check out its commit and run the deploy of that 
 
 ## What each site shows
 
-`src/data/site.ts` says it once, and the pages, the database and the check before a deploy all follow it. `FOR_SITE` names the site. Without it, that is `local`.
+`src/data/site.ts` says it once, and the pages, the database and the check before a deploy all follow it. `FOR_SITE` names the site. Without it, that is `local`. Only `src/data/this-site.ts` reads that setting. Code that must know what another site shows, such as a tool or the admin, asks `shownOn` in `src/data/shown.ts` for it by name.
 
 | `FOR_SITE` | Site               | Listings                                                                      | Positions nobody has checked | Command            |
 | ---------- | ------------------ | ----------------------------------------------------------------------------- | ---------------------------- | ------------------ |
@@ -129,7 +129,7 @@ A town gets a page when at least 5 of its Level 1 to 3 hospitals list an HMO tha
 pnpm town "Quezon City" "San Jose, Batangas"
 ```
 
-- It always checks each town against the listings of tarcare.com, which are already without the lists that may not be shown, and never against those of dev. `pnpm town` sets `FOR_SITE=live`, and the tool stops when it is run with another one. It writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
+- It always checks each town against the listings of tarcare.com, which are already without the lists that may not be shown, and never against those of dev. The tool asks for that site by name, so `FOR_SITE` changes nothing here. It writes all of them to `data/town-pages.json`, or none and why. Commit that file. The next deploy has the pages, the links to them and their lines in the sitemap.
 - The build does not check the rule again, because it cannot tell a town that lost listings from one that never had them. Each line has a seal that only `pnpm town` writes. A line that is typed or changed by hand has a wrong one, and then every build and `pnpm check` stop. Never delete a line, because people and search engines keep its address.
 - `/hospitals/metro-manila/quezon-city/` is the page of a town, and `#icare` its part for one HMO. A city that is in no province, such as Davao City, keeps the address that it has as a province, and that page then has all of this. `src/components/Town.astro` is the page of both.
 - The page never counts an infirmary as a hospital, and has no part for an HMO that no place there lists. It says that we do not know about a missing HMO, and never that a list is complete.

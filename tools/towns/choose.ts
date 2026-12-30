@@ -1,5 +1,4 @@
 import { writeFileSync } from "node:fs";
-import type { SiteName } from "../../src/data/site.ts";
 import { sealed, withPlaces, type AddedTown } from "../../src/data/towns.ts";
 import type { Hospital } from "../../src/rules/hospital.ts";
 import { isSameTown, moreNeeded, townOf, type TownName } from "../../src/rules/town.ts";
@@ -19,16 +18,8 @@ function find(name: string, every: Hospital[]): TownName {
   return only[1];
 }
 
-// A page is for good, so only what tarcare.com may show decides. Dev also has the lists of HMOs that did not
-// agree, and the sample proves nothing.
-export function onlyLive(site: SiteName) {
-  if (site !== "live")
-    throw new Error(
-      `It judges by the listings of tarcare.com, and FOR_SITE is "${site}". Run it with \`pnpm town\`, after \`pnpm listings:live\` in admin/.`,
-    );
-}
-
-// The list with these towns added, or an error when any of them may not be.
+// The list with these towns added, or an error when any of them may not be. A page is for good, so
+// `every` must have only the listings that tarcare.com may show.
 export function addTowns(names: string[], kept: AddedTown[], every: Hospital[]): AddedTown[] {
   const list = [...kept];
   for (const name of names) {

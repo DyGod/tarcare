@@ -1,28 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { hospitals, listings } from "../../src/data/hospitals.ts";
-import { PICTURES, withoutPicture } from "../../src/data/pictures.ts";
-import { site } from "../../src/data/site.ts";
-import { townsIn } from "../../src/data/towns.ts";
-import type { Hospital } from "../../src/rules/hospital.ts";
+import { withoutPicture } from "../../src/data/pictures.ts";
+import { markOfPages, type Shown } from "../../src/data/shown.ts";
 import type { Listing } from "../../src/rules/listings.ts";
-import type { Town } from "../../src/rules/town.ts";
 import { markOf, shownTables } from "../database/tables.ts";
 import type { BuiltFrom, Data } from "./why-not.ts";
 
 // Nobody can own this address. The sample uses it for every listing, wherever the file is.
 export const isMadeUp = (listings: Listing[]) =>
   listings.some(({ page }) => page?.startsWith("https://example.com/"));
-
-export const markOfPages = (hospitals: Hospital[], towns: Town[]) =>
-  createHash("sha256")
-    .update(
-      JSON.stringify([
-        hospitals,
-        towns.map(({ province, town, near, center }) => [province, town, near, center]),
-      ]),
-    )
-    .digest("hex");
 
 const PAGES_CODE = ["src", "public", "astro.config.ts"];
 export function codeIn(folder: string): string {
@@ -34,16 +20,16 @@ export function codeIn(folder: string): string {
 }
 
 // From the very objects that the pages show, so that the database is held against the pages themselves.
-export const builtFrom = (townList: string): Data => ({
-  site: site.name,
-  sample: isMadeUp(listings),
-  mark: markOf(shownTables(hospitals).map(({ rows }) => rows)),
-  pages: markOfPages(hospitals, townsIn(townList)),
+export const builtFrom = (shown: Shown, townList: string): Data => ({
+  site: shown.site,
+  sample: isMadeUp(shown.listings),
+  mark: markOf(shownTables(shown.hospitals).map(({ rows }) => rows)),
+  pages: markOfPages(shown),
   code: codeIn("."),
   townList,
 });
 
-export const picturesNow = (): BuiltFrom["pictures"] => ({
-  madeUp: PICTURES !== "pictures",
-  missing: withoutPicture(hospitals).map(({ id }) => id),
+export const picturesIn = (folder: string, { hospitals }: Shown): BuiltFrom["pictures"] => ({
+  madeUp: folder !== "pictures",
+  missing: withoutPicture(hospitals, folder).map(({ id }) => id),
 });

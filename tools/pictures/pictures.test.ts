@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { hospitals } from "../../src/data/hospitals.ts";
 import { LOOK, pictureFor, pictureOf, withoutPicture } from "../../src/data/pictures.ts";
+import { hospitals } from "../../src/data/this-site.ts";
 
 const checked = hospitals.filter(({ isSure }) => isSure);
 const [one, two] = checked;

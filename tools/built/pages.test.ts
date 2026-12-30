@@ -2,9 +2,9 @@
 // dist. Run it after a build, with the same FOR_SITE.
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
-import { hospitals, listings } from "../../src/data/hospitals.ts";
 import { LOOK, pictureFor } from "../../src/data/pictures.ts";
-import { townsIn } from "../../src/data/towns.ts";
+import { hospitals, listings, shown } from "../../src/data/this-site.ts";
+import { townNamesIn, withPlaces } from "../../src/data/towns.ts";
 import { formatKm } from "../../src/rules/distance.ts";
 import { ER_VERSIONS, hashOf } from "../../src/rules/address.ts";
 import {
@@ -52,7 +52,9 @@ const read = (file: string) => readFileSync(new URL(file, dist), "utf8");
 if (!existsSync(new URL(BUILT_FROM, dist)))
   throw new Error("Nothing is built. Run `pnpm build` first.");
 const { pictures: builtPictures, ...built } = JSON.parse(read(BUILT_FROM)) as BuiltFrom;
-const towns = new Map(townsIn(built.townList).map((town) => [pageOfTown(town), town]));
+// Those of the build, also when this runs without the same TOWNS.
+const townPages = townNamesIn(built.townList).map((name) => withPlaces(name, hospitals));
+const towns = new Map(townPages.map((town) => [pageOfTown(town), town]));
 
 const SIGNS: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 const plain = (html: string) =>
@@ -109,7 +111,7 @@ const provincePages = publicPages.filter(
 const picturesOn = (html: string) => all(html, /<img src="\/pictures\/([^"]*)"/g);
 
 test("the pages were built from the files that are here now", () => {
-  expect(built).toEqual(builtFrom(built.townList));
+  expect(built).toEqual(builtFrom({ ...shown, towns: townPages }, built.townList));
   expect(builtPictures.missing).toEqual(
     hospitals
       .filter((place) => pictureFor(place) && !picturesOn(open(pageOf(place.id)).html).length)

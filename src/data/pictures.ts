@@ -5,10 +5,6 @@ import type { LayerSpecification, VariableAnchorOffsetCollectionSpecification } 
 import type { Hospital } from "../rules/hospital.ts";
 import { mapLayers } from "../rules/map-layers.ts";
 
-// Not in this repo, because they are many and tools/pictures/draw.ts makes them again. Without them,
-// the pages show none.
-export const PICTURES = process.env.PICTURES ?? "pictures";
-
 // Ours, by names that the library reads the weight from.
 export const FONTS: [string, string] = ["Hanken Grotesk Regular", "Hanken Grotesk Bold"];
 
@@ -104,10 +100,10 @@ export function pictureFor({ id, at, isSure }: Pictured, look = LOOK): string | 
   return `${id}-${createHash("sha256").update(made).digest("hex").slice(0, 12)}.webp`;
 }
 
-export function pictureOf(hospital: Pictured, folder = PICTURES): string | null {
+export function pictureOf(hospital: Pictured, folder: string): string | null {
   const file = pictureFor(hospital);
   return file && existsSync(join(folder, file)) ? file : null;
 }
 
-export const withoutPicture = <T extends Pictured>(hospitals: T[], folder = PICTURES): T[] =>
+export const withoutPicture = <T extends Pictured>(hospitals: T[], folder: string): T[] =>
   hospitals.filter((hospital) => hospital.isSure && !pictureOf(hospital, folder));

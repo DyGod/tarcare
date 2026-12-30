@@ -12,12 +12,9 @@ import {
   type Town,
   type TownName,
 } from "../rules/town.ts";
-import { hospitals } from "./hospitals.ts";
 import { savedSpots } from "./spots.ts";
 
 export const TOWN_LIST = "data/town-pages.json";
-// The tests use a made-up one.
-export const TOWNS = process.env.TOWNS ?? TOWN_LIST;
 
 export interface AddedTown extends TownName {
   seal: string;
@@ -55,6 +52,9 @@ export function readTowns(file: unknown): AddedTown[] {
   });
 }
 
+export const townNamesIn = (file: string): AddedTown[] =>
+  readTowns(JSON.parse(readFileSync(file, "utf8")));
+
 const slugged = () => {
   const rows = savedSpots()
     .filter(isTown)
@@ -65,7 +65,7 @@ const slugged = () => {
 let spots: ReturnType<typeof slugged> | undefined;
 
 // Stops when a town has no hospitals or no spot any more, so that its page never goes away unseen.
-export function withPlaces(name: TownName, every: Hospital[] = hospitals): Town {
+export function withPlaces(name: TownName, every: Hospital[]): Town {
   const places = every.filter((place) => isSameTown(townOf(place), name));
   const spot = spotOf(name, (spots ??= slugged()));
   if (!places.length || !spot)
@@ -77,8 +77,3 @@ export function withPlaces(name: TownName, every: Hospital[] = hospitals): Town 
   const outside = nearestOutside(name, center, every);
   return { province, town, places, near: spot.slug, center, outside };
 }
-
-export const townsIn = (file: string): Town[] =>
-  readTowns(JSON.parse(readFileSync(file, "utf8"))).map((town) => withPlaces(town));
-
-export const towns = townsIn(TOWNS);

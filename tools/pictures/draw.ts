@@ -8,8 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import type * as Library from "maplibre-gl";
-import { hospitals } from "../../src/data/hospitals.ts";
-import { FONTS, LOOK, pictureFor, PICTURES, withoutPicture } from "../../src/data/pictures.ts";
+import { FONTS, LOOK, pictureFor, withoutPicture } from "../../src/data/pictures.ts";
+import { hospitals, PICTURES } from "../../src/data/this-site.ts";
 import type { Point } from "../../src/rules/distance.ts";
 
 const { values, positionals } = parseArgs({
@@ -17,7 +17,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
 });
 const only = new Set(positionals.map(Number));
-const wanted = withoutPicture(hospitals).filter(({ id }) => !only.size || only.has(id));
+const wanted = withoutPicture(hospitals, PICTURES).filter(({ id }) => !only.size || only.has(id));
 
 function openMap(file: string) {
   if (!existsSync(file))
@@ -178,7 +178,7 @@ async function drawAll() {
 const started = performance.now();
 if (wanted.length) await drawAll();
 const seconds = (performance.now() - started) / 1000;
-const left = withoutPicture(hospitals).length;
+const left = withoutPicture(hospitals, PICTURES).length;
 console.log(
   `Drew ${wanted.length} pictures in ${seconds.toFixed(0)} seconds. ${left} checked places have none.`,
 );
