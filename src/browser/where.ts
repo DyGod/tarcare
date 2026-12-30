@@ -1,6 +1,8 @@
 import { isEnough, isSpotsAnswer, type Spot } from "../rules/spots.ts";
-import { ask, faultOf, find, SLOW_MS } from "./page.ts";
+import { ask, faultOf } from "./ask.ts";
+import { find } from "./page.ts";
 import { openSheet, prepareSheet } from "./sheet.ts";
+import { SLOW_MS } from "./waits.ts";
 
 const PAUSE_MS = 250;
 // Longer, so that someone who types slowly is not told off after one letter.

@@ -86,6 +86,7 @@ The website reaches data through the API, or at build time through `src/data/`. 
 - Saved data can be missing or old. The page still works without it.
 - `src/browser/home.ts` runs in `/`, `/er/` and its page in Filipino. The path of a step says which of them it is, and also gives the tab its title and canonical address. A step that needs the first screen of the other page loads that page.
 - `src/browser/steps.ts` alone writes the history of those pages. The rest tells it what the person did, and shows the step it is given. It takes the browser's history and location from outside, so its tests have their own and need no browser. What only a real browser does, such as Safari leaving out a state, is tested in `e2e/`.
+- `src/browser/search.ts` alone decides what someone gets from a search: what it says while they wait and when that takes long, what to do without a signal or a location, and when the last results are of more use. It tells the page through `show`, and the page only shows it. It gets the location and what is saved from outside, so its tests need no browser.
 - `src/rules/wording.ts` alone has the words for what was asked and found: the title, the notices, the last results and what a link asks for. It gets the facts, and the page only puts the words in place.
 - When a page's script does not start, the page says so without it. See `Unstarted.astro`.
 

@@ -1,20 +1,19 @@
 import type { Point } from "../rules/distance.ts";
+import { GIVE_UP_MS } from "./waits.ts";
 
 // Opened over plain HTTP, the browser gives no location, and others on the same Wi-Fi could read what
 // is typed. Localhost counts as secure.
 if (!isSecureContext) location.replace(location.href.replace(/^http:/, "https:"));
 
-export const GIVE_UP_MS = 15_000;
-
+// It fails with why as the cause: "late" when the phone took too long, or else "refused".
 export const locate = () =>
   new Promise<Point>((done, fail) => {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         done({ lat: coords.latitude, lon: coords.longitude });
       },
-      // A GeolocationPositionError is not an Error, so its code is kept as the cause.
-      ({ code, message }) => {
-        fail(new Error(message, { cause: code }));
+      ({ code, message, TIMEOUT }) => {
+        fail(new Error(message, { cause: code === TIMEOUT ? "late" : "refused" }));
       },
       { timeout: GIVE_UP_MS, maximumAge: 60_000 },
     );
