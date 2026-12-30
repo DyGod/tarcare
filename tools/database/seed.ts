@@ -22,12 +22,13 @@ export function seed(shown: Shown): { fill: string; listings: number } {
 // only when it has another version of them, because that uses a third of the free plan's daily row
 // writes, and each deploy runs this.
 export async function fillWith(shown: Shown, database: Database) {
+  // Both are made first, so that data we cannot read stops it before anything changes.
   const spots = mapSpots();
+  const { fill, listings } = seed(shown);
   const [loaded] = await database.read(SPOTS_VERSION);
   const isNew = loaded?.[0]?.version !== spots.version;
   if (isNew) await database.write(spots.fill);
   // After the spots, because loading those takes the hospitals out.
-  const { fill, listings } = seed(shown);
   await database.write(fill);
   return { hasNewSpots: isNew, listings };
 }
