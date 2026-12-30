@@ -172,16 +172,13 @@ test.each(["before", "send", "dry-run"])(
   },
 );
 
-test("only the deploy of tarcare.com runs it, and goes on without it", () => {
+test("it is about tarcare.com, and no command of its own runs it", () => {
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as {
     scripts: Record<string, string>;
   };
-  const users = Object.keys(scripts).filter((name) => scripts[name]?.includes("pnpm indexnow"));
-  expect(users).toEqual(["deploy:live"]);
-  // The first one comes before the database is filled, so that a slow answer never keeps the new database
-  // with the old pages.
-  expect(scripts["deploy:live"]).toMatch(
-    / && \(pnpm indexnow before \|\| true\) && pnpm db:live && wrangler deploy --env= && \(pnpm indexnow send \|\| true\)$/,
-  );
+  // tools/deploy/steps.ts does.
+  expect(Object.keys(scripts).filter((name) => scripts[name]?.includes("indexnow"))).toEqual([
+    "indexnow",
+  ]);
   expect(LIVE.served).toBe("https://tarcare.com");
 });

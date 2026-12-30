@@ -96,7 +96,7 @@ GitHub starts it only from `main`, sometimes late or not at all, and turns it of
 - The last card of a place with a position lists the 5 nearest hospitals within 50 km (never infirmaries), with ordinary links to their pages, so people and search engines can go on. It says that distances are in a straight line and that the list is not for emergencies, and claims no HMO. Without a hospital in reach it is left out. A place without a position links to its province instead. `Search your HMO at other hospitals near here` still opens our search.
 - `src/browser/hospital.ts` does two things on the page of a place: Share and the distance. Share opens the share menu of the phone with the short link. Without such a menu it copies the link, and when that fails too, it shows the link. The distance has its room from the start and stays empty when we may not look, so nothing moves.
 
-The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, draws the pictures that are missing, builds again with the real listings, tests those pages, fills the database from the same files, and deploys. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
+The pages change only with a deploy, so publishing from the admin leaves them behind until then. `pnpm deploy:dev` checks everything with the sample, draws the pictures that are missing, makes the listings again from what the admin has, builds with those, tests those pages, fills the database from the same files, and deploys. `tools/deploy/steps.ts` has these steps for both sites. When one goes wrong, nothing after it runs. Before any deploy, also a plain `wrangler deploy`, wrangler runs `tools/built/deployable.ts`. The build says in `built-from.json` what it was made from, and the deploy is refused when that is:
 
 - the sample
 - pages for another site
@@ -119,7 +119,7 @@ To go back to an older version, check out its commit and run the deploy of that 
 | `local`    | This Mac and tests | The made-up `data/sample-listings.json`                                       | Shown, and the page says so  | `pnpm dev`         |
 
 - A position that a site may not show is taken out when the places are read, so nothing after that can show it.
-- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. It also makes its file of listings again, so that this is never older than the permissions. Before it, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it. At its end it [tells Bing which pages changed](#indexnow).
+- `pnpm deploy:live` is `pnpm deploy:dev` for tarcare.com. Both make their file of listings again, so that this is never older than a scrape, an edit or the permissions. Before `pnpm deploy:live`, run `pnpm listings:live` in `admin/` and read which HMOs agreed, and to what. Only the project owner runs it. At its end it [tells Bing which pages changed](#indexnow).
 
 ## Town pages
 
