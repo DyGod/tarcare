@@ -106,6 +106,15 @@ test("Back closes the sheet, Forward and a refresh open it, and the form stays",
   expect(form.isSheetOpen).toBe(true);
 });
 
+test("a new visit from the open sheet begins with the form", () => {
+  const { form, steps, begin, refresh } = formIn();
+  steps.openSheet();
+  begin(true);
+  expect(form.isSheetOpen).toBe(false);
+  refresh();
+  expect(form.isSheetOpen).toBe(false);
+});
+
 test("a hospital chosen in the sheet is kept, and the sheet leaves no step behind", () => {
   const { form, steps, tab, settled, refresh } = formIn();
   steps.openSheet();
