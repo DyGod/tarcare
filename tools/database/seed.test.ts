@@ -94,6 +94,18 @@ test("place search is written once for each version, and keeps its hospitals", a
   }
 });
 
+test("data that cannot be read stops it before anything is written", async () => {
+  const { inside, database } = inMemory();
+  const broken = {
+    ...on("dev"),
+    get hospitals(): never {
+      throw new Error("This place is damaged.");
+    },
+  };
+  await expect(fillWith(broken, database)).rejects.toThrow("damaged");
+  expect(inside.prepare("SELECT * FROM loaded").all()).toEqual([]);
+});
+
 test("every sample listing says it is made up", () => {
   const paged = sample.filter(({ page }) => page !== null);
   // One of each kind that has no page to say so. data/README.md does.
