@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Named, Unnamed } from "../rules/last.ts";
+import { madeUpTab } from "./made-up-tab.ts";
 import { stepsIn } from "./steps.ts";
 
 const CUBAO: Named = {
@@ -22,19 +23,10 @@ afterEach(() => {
 // What runs after a tap: a look-up, and then Back.
 const settled = () => new Promise((done) => setTimeout(done, 5));
 
-// A tab that keeps its history as a browser does. What is in it survives a refresh.
+// The page in a tab. What is in the tab survives a refresh.
 function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = {}) {
-  const at = (path: string) => new URL(path, "https://tarcare.com");
-  const kept: { state: unknown; url: URL }[] = [{ state: null, url: at(address) }];
-  let index = 0;
-  const here = () => {
-    const entry = kept[index];
-    if (!entry) throw new Error("Left the site.");
-    return entry;
-  };
-  const entryOf = (state: unknown, path: string | URL | null | undefined) => ({
-    state: structuredClone(state),
-    url: new URL(path ?? "", here().url),
+  const kept = madeUpTab(address, () => {
+    steps.popped();
   });
   const seen = {
     // The step on the screen, and the map over it.
@@ -55,50 +47,13 @@ function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = 
     lookUp: ({ slug, typed }: Unnamed): Promise<Named | Unnamed> =>
       Promise.resolve(NAMED[slug] ?? { typed, slug, status: "unknown" }),
   };
-  let scrollRestoration: ScrollRestoration = "auto";
   const make = () => {
     seen.hasResults = false;
     return stepsIn({
       own,
-      history: {
-        get scrollRestoration() {
-          return scrollRestoration;
-        },
-        set scrollRestoration(how) {
-          scrollRestoration = how;
-        },
-        get state() {
-          return here().state;
-        },
-        pushState: (state, _, path) => {
-          const entry = entryOf(state, path);
-          kept.splice(index + 1);
-          index = kept.push(entry) - 1;
-        },
-        replaceState: (state, _, path) => {
-          kept[index] = entryOf(state, path);
-        },
-        go: (by = 0) => {
-          // A browser goes later, and tells the page once it is there.
-          setTimeout(() => {
-            index += by;
-            here();
-            steps.popped();
-          });
-        },
-      },
-      location: {
-        get pathname() {
-          return here().url.pathname;
-        },
-        get hash() {
-          return here().url.hash;
-        },
-        get search() {
-          return here().url.search;
-        },
-        reload: () => (seen.reloads += 1),
-      },
+      history: kept.history,
+      // Its parts change, so it is not copied.
+      location: Object.assign(kept.location, { reload: () => (seen.reloads += 1) }),
       savedHmo: () => phone.savedHmo,
       isLocationAllowed: () => phone.isAllowed(),
       lookUp: (spot) => phone.lookUp(spot),
@@ -128,9 +83,7 @@ function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = 
     await settled();
   };
   const go = async (by: number) => {
-    index += by;
-    here();
-    steps.popped();
+    kept.go(by);
     await settled();
   };
   return {
@@ -140,27 +93,21 @@ function tab(address: string, own = "/", { savedHmo = "", isAllowed = false } = 
       return steps;
     },
     get address() {
-      const { pathname, hash } = here().url;
-      return pathname + hash;
+      return kept.address;
     },
     get scrollRestoration() {
-      return scrollRestoration;
+      return kept.history.scrollRestoration;
     },
     get length() {
       return kept.length;
     },
-    leave: (state: unknown) => {
-      here().state = state;
-    },
+    leave: kept.leave,
     begin: () => begin(true),
     refresh: () => begin(false),
     back: (steps = 1) => go(-steps),
     forward: () => go(1),
-    // Someone changes the address of this tab by hand.
     type: async (address: string) => {
-      kept.splice(index + 1);
-      index = kept.push({ state: null, url: at(address) }) - 1;
-      steps.popped();
+      kept.type(address);
       await settled();
     },
   };

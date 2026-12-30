@@ -1,6 +1,5 @@
-import { hashOf, readAddress } from "../rules/address.ts";
+import { readAddress } from "../rules/address.ts";
 import { hmoOf } from "../rules/hmos.ts";
-import { isObject } from "../rules/nearby.ts";
 import {
   FIELDS,
   isReportAnswer,
@@ -14,7 +13,8 @@ import { ask, faultOf } from "./ask.ts";
 import { count } from "./count.ts";
 import { linkedHospital } from "./linked.ts";
 import { find, isNewVisit, settle, started } from "./page.ts";
-import { isHospital, readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
+import { reportStepsIn } from "./report-steps.ts";
+import { isHospital, takeDraft, type Draft, type Hospital } from "./saved.ts";
 import { SLOW_MS } from "./waits.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 
@@ -24,8 +24,6 @@ declare global {
     turnstile?: { reset: () => void };
   }
 }
-
-const SAVE_MS = 500;
 
 const form = find("#report", HTMLFormElement);
 const pick = find("#report-place", HTMLButtonElement);
@@ -37,7 +35,6 @@ const screens = { ask: find("#ask", HTMLElement), sent: find("#sent", HTMLElemen
 let hospital: Hospital | null = null;
 // The hospital whose page they came from, until we have read its name or they choose one.
 let linked = readAddress(location.hash).at;
-let pause: ReturnType<typeof setTimeout> | undefined;
 
 function showHospital(chosen: Hospital | null) {
   hospital = chosen;
@@ -67,16 +64,16 @@ const typed = () =>
     ),
   );
 
-// The sheet is a step of its own, as on the first page, so that Back closes it.
-type Step = Draft & { sheet: boolean };
-const isSheet = (state: unknown) => isObject(state) && state.sheet === true;
-
-// What is filled in stays in this tab's history, so Back and refresh do not lose it.
-function save(sheet = isSheet(history.state)) {
-  // The address loses its mark, so a copy of it opens an empty form. A refresh needs it a bit longer.
-  const address = location.pathname + hashOf({ at: linked });
-  history.replaceState({ hospital, fields: typed(), sheet } satisfies Step, "", address);
-}
+const steps = reportStepsIn({
+  history,
+  location,
+  filled: () => ({ hospital, fields: typed(), linked }),
+  fill,
+  showSheet(isOpen) {
+    if (isOpen) openPlaces("");
+    else closePlaces();
+  },
+});
 
 function write(element: HTMLElement, text: string) {
   const [before = "", after] = text.split(SUPPORT);
@@ -112,14 +109,7 @@ function show(name: keyof typeof screens) {
 
 function showSent(about: string) {
   find("[data-about]", HTMLElement, screens.sent).textContent = about;
-  // A save that still waits would bring the report back as not sent.
-  clearTimeout(pause);
-  history.replaceState(null, "");
-  // They may have opened the sheet while it was being sent.
-  if (find("#where", HTMLDialogElement).open) {
-    closePlaces();
-    history.back();
-  }
+  steps.sent();
   show("sent");
   find("#sent-title", HTMLElement).focus({ preventScroll: true });
 }
@@ -141,7 +131,7 @@ async function takeLinked() {
       showHospital({ place, name, area });
       problem = "";
     } else showHospital(null);
-    save();
+    steps.save();
   } catch (error) {
     if (hospital) return;
     showHospital(null);
@@ -199,52 +189,28 @@ form.addEventListener("input", ({ target }) => {
     const changed = FIELDS.find((name) => name === target.name);
     if (changed) tell(changed);
   }
-  // Safari refuses more than 100 changes to the history in 30 seconds.
-  clearTimeout(pause);
-  pause = setTimeout(save, SAVE_MS);
+  steps.saveSoon();
 });
 
-addEventListener("pagehide", () => {
-  if (!screens.ask.hidden) save();
-});
-
-pick.addEventListener("click", () => {
-  save();
-  history.pushState({ ...history.state, sheet: true }, "");
-  openPlaces("");
-});
-addEventListener("popstate", ({ state }) => {
-  if (screens.ask.hidden) {
-    // No step of a report that is sent may bring it back.
-    history.replaceState(null, "");
-    return;
-  }
-  if (isSheet(state)) openPlaces("");
-  else closePlaces();
-  // A hospital chosen in the sheet is newer than what this step was left with.
-  save();
-});
-const back = () => {
-  history.back();
-};
+addEventListener("pagehide", steps.save);
+addEventListener("popstate", steps.popped);
+pick.addEventListener("click", steps.openSheet);
 preparePlaces({
   hospitals: { otherwise: `write to ${SUPPORT}` },
   choose: ({ place, name, area }) => {
     if (place) showHospital({ place, name, area });
     tell("place");
-    closePlaces();
-    back();
+    steps.leaveSheet();
   },
-  leave: back,
+  leave: steps.leaveSheet,
 });
 
 // Someone at a desk may have heard about more than one HMO, in the same way.
 find("#report-more", HTMLButtonElement).addEventListener("click", () => {
   const { day = "", how = "" } = typed();
   form.reset();
-  fill({ hospital, fields: { day, how } });
+  steps.another({ hospital, fields: { day, how } });
   show("ask");
-  save();
   find("#report-hmo", HTMLSelectElement).focus();
 });
 
@@ -262,20 +228,13 @@ day.value ||= day.max;
 // A draft that nobody came for is dropped here.
 const passed = takeDraft();
 if (passed) Object.assign(passed.fields, Object.fromEntries(answered));
-const draft = !isNewVisit()
-  ? readDraft(history.state)
-  : location.hash === "#from-card"
-    ? passed
-    : null;
-if (draft) fill(draft);
+steps.open(isNewVisit(), passed);
 void takeLinked();
 placeAgain.addEventListener("click", () => {
   void takeLinked();
   // This button is gone now.
   pick.focus();
 });
-save(!isNewVisit() && isSheet(history.state));
-if (isSheet(history.state)) openPlaces("");
 started();
 // Once for each visit, and not for a refresh or Back, so that we know how many go on to send it.
 if (isNewVisit()) count("/api/opened", "opened");

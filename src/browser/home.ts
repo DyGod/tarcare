@@ -2,8 +2,6 @@ import { ER, HOME } from "../rules/address.ts";
 import type { Point } from "../rules/distance.ts";
 import { cardOf, choiceOf, memberOf, type Hmo } from "../rules/hmos.ts";
 import { isUnnamed, statusOf, type AskedSpot, type Named } from "../rules/last.ts";
-import { directionsTo, pageOf } from "../rules/hospital.ts";
-import { kindLabel, shortKind, type NearbyPlace } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
 import {
   sayAsked,
@@ -15,10 +13,12 @@ import {
   sayWhyNot,
   type Results,
 } from "../rules/wording.ts";
+import { fillWays, type Shown } from "./card.ts";
 import { isLocationAllowed, locate } from "./here.ts";
+import { closer, fillList, showCloser } from "./list.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
 import { find, isNewVisit, settle, started } from "./page.ts";
-import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
+import { savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
 import { searchIn, type Kept, type Seen } from "./search.ts";
 import "./taps.ts";
 import { stepsIn } from "./steps.ts";
@@ -72,26 +72,17 @@ const useSaved = find("#use-saved", HTMLButtonElement);
 const waitType = find("#wait-type", HTMLElement);
 const savedBox = find("#saved", HTMLElement);
 const riskBox = find("#risk", HTMLElement);
-const closerBox = find("#closer", HTMLElement);
 const list = find("#places", HTMLElement);
-const resultsTop = find("#results-top", HTMLElement);
-const toMap = find("#to-map", HTMLElement);
-const placeTemplate = find("#place", HTMLTemplateElement);
-
-// The results on the screen, with what the page says about them.
-interface Shown extends Results {
-  said: ReturnType<typeof sayResults>;
-}
 
 function show(name: keyof typeof screens, shown: Shown | null = null) {
   for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
   side.hidden = name === "start";
   savedBox.hidden = !shown?.isSaved;
   riskBox.hidden = !shown;
-  closerBox.hidden = !shown?.answer.infirmary;
+  showCloser(shown);
   // These stand before the title, where a screen reader starts.
   const said = screens[name].contains(linkBox) ? [linkBox] : [];
-  const notices = [savedBox, riskBox, closerBox, ...said].filter((box) => !box.hidden);
+  const notices = [savedBox, riskBox, closer, ...said].filter((box) => !box.hidden);
   titleOf(name).setAttribute("aria-describedby", notices.map(({ id }) => `${id}-text`).join(" "));
   // The tarsier explains that nothing matched.
   const isExplained = shown?.said.isUnlisted === true;
@@ -136,56 +127,6 @@ function fillForm() {
   fill("#my-place", sayPlace(now.spot));
 }
 
-function fillWays(within: ParentNode, place: NearbyPlace) {
-  const directions = find("[data-directions]", HTMLAnchorElement, within);
-  directions.href = directionsTo(place);
-  directions.ariaLabel = `Directions to ${place.name}`;
-  const call = find("[data-call]", HTMLAnchorElement, within);
-  call.hidden = !place.phone;
-  if (!place.phone) return;
-  call.href = `tel:${place.phone.dial}`;
-  call.ariaLabel = `Call ${place.name}, ${place.phone.show}`;
-}
-
-function fillAllWays(within: ParentNode, place: NearbyPlace) {
-  fillWays(within, place);
-  find("[data-phone]", HTMLElement, within).textContent = place.phone?.show ?? "";
-  find("[data-no-phone]", HTMLElement, within).hidden = Boolean(place.phone);
-}
-
-function rowFor(place: NearbyPlace, shown: Shown) {
-  const { hmo, answer, said } = shown;
-  const row = document.importNode(placeTemplate.content, true);
-  const page = find("[data-page]", HTMLAnchorElement, row);
-  page.href = page.dataset.page = pageOf(place.id);
-  page.textContent = place.name;
-  find("[data-er]", HTMLElement, row).hidden = place.id !== answer.er.id;
-  find("[data-km]", HTMLElement, row).textContent = said.km(place);
-  find("[data-kind]", HTMLElement, row).textContent = shortKind(place);
-  find("[data-kind-whole]", HTMLElement, row).textContent = kindLabel(place);
-  find("[data-town]", HTMLElement, row).textContent = place.town;
-  const checked = find("[data-checked]", HTMLElement, row);
-  const day = said.checked(place);
-  if (day) {
-    checked.title = `Checked ${day}`;
-    find("[data-day]", HTMLElement, checked).textContent = day;
-  } else checked.remove();
-  const report = find("[data-report]", HTMLAnchorElement, row);
-  report.ariaLabel = `Suggest an update for ${place.name}`;
-  report.addEventListener("click", (event) => {
-    // A new tab cannot read it, so it would wait here for the next form.
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const { id, name, town: area } = place;
-    const member = memberOf(hmo);
-    passDraft({
-      hospital: { place: id, name, area },
-      fields: member ? { hmo: member.id } : {},
-    });
-  });
-  fillAllWays(row, place);
-  return row;
-}
-
 let mapped: Wanted | null = null;
 const youAt = (spot: Named) => (spot === "here" ? "You" : spot.name);
 
@@ -198,18 +139,13 @@ function fillAsked(hmo: Hmo | null, spot: AskedSpot, isSaved: boolean) {
   find("#asked-or", HTMLElement).hidden = steps.now.er;
 }
 
-function fillNotices({ answer: { er, infirmary }, hmo, said }: Shown) {
+function fillRisk({ answer: { er }, hmo, said }: Shown) {
   fillWays(riskBox, er);
   riskBox.classList.toggle("first", !said.er.isPinned);
   find(".small-ways", HTMLElement, riskBox).hidden = !hmo;
   find("[data-near]", HTMLElement, riskBox).textContent = said.er.near;
   find(".in-list", HTMLElement, riskBox).textContent = said.er.inList;
   find("[data-phone]", HTMLElement, riskBox).textContent = said.er.phone;
-  if (hmo) savedBox.after(closerBox);
-  else list.after(closerBox);
-  if (!infirmary) return;
-  fillAllWays(closerBox, infirmary);
-  find("[data-near]", HTMLElement, closerBox).textContent = said.infirmary;
 }
 
 // `at` is where they are, for the map. It is only here, and never saved. A saved answer has none.
@@ -219,7 +155,7 @@ function showAnswer(results: Results, at: Point | null) {
   const { answer, hmo, spot, isSaved } = results;
   const { places, title, note } = said;
   const { now } = steps;
-  fillNotices(shown);
+  fillRisk(shown);
   if (!places.length) {
     showProblem(title, note, "elsewhere", shown);
     return;
@@ -228,7 +164,6 @@ function showAnswer(results: Results, at: Point | null) {
   const noteBox = find("#results-note", HTMLElement);
   noteBox.textContent = note;
   noteBox.hidden = !note;
-  resultsTop.classList.toggle("unseen", !hmo && !isSaved);
   find("#about-hmo", HTMLElement).hidden = !said.hasHmo;
   find("#more-may", HTMLElement).hidden = said.isUnlisted;
   fillLinked();
@@ -236,17 +171,13 @@ function showAnswer(results: Results, at: Point | null) {
   if (isSaved && (now.step !== "near" || (hmo?.id ?? null) !== now.hmo)) linkBox.hidden = true;
   list.before(linkBox);
   screens.results.classList.toggle("er", !hmo);
-  list.replaceChildren(...places.map((place) => rowFor(place, shown)));
   // Saved results show when the signal is gone or bad, and the map needs a good one.
   mapped = at && {
     at,
     you: youAt(spot),
     pins: pinsFor(places, answer),
-    card: (place) => rowFor(place, shown),
   };
-  toMap.hidden = !mapped;
-  if (hmo) resultsTop.append(toMap);
-  else list.after(toMap);
+  fillList(shown, mapped !== null);
   show("results", shown);
   if (!now.map || !mapped) return;
   // A link can name a hospital that is not in these results.
