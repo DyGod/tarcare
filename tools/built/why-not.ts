@@ -1,4 +1,4 @@
-import { site, type SiteName } from "../../src/data/site.ts";
+import type { Site, SiteName } from "../../src/data/site.ts";
 import { pageOf } from "../../src/rules/hospital.ts";
 
 // This file in the build is public, and gives nothing away.
@@ -24,8 +24,9 @@ export interface BuiltFrom extends Data {
 // pages are for this site, and the database last.
 export async function whyNot(
   built: BuiltFrom,
-  now: () => Promise<Data>,
-  markInDatabase: () => string,
+  site: Pick<Site, "name" | "deploy">,
+  now: () => Data,
+  markInDatabase: () => string | Promise<string>,
 ): Promise<string | null> {
   const again = `Run \`${site.deploy}\`, which makes everything from the same files.`;
   if (built.sample) return `These pages have the made-up listings. ${again}`;
@@ -36,13 +37,13 @@ export async function whyNot(
   const [first] = pictures.missing;
   if (first !== undefined)
     return `There is no picture of ${pictures.missing.length} checked places as they are now, such as ${pageOf(first)}. Run \`pnpm pictures\`, then \`${site.deploy}\`.`;
-  const wanted = await now();
+  const wanted = now();
   if (townList !== wanted.townList)
     return `These pages have a made-up list of town pages. ${again}`;
   if (pages !== wanted.pages)
     return `A place, a listing or the list of town pages changed after these pages were built. ${again}`;
   if (code !== wanted.code) return `These pages were built from other code. ${again}`;
-  if (mark !== markInDatabase())
+  if (mark !== (await markInDatabase()))
     return `These pages and the database do not have the same data. ${again}`;
   return null;
 }

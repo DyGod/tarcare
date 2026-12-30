@@ -10,10 +10,12 @@ import {
   yearBefore,
   type Problems,
 } from "../rules/report.ts";
+import { ask, faultOf } from "./ask.ts";
 import { count } from "./count.ts";
 import { linkedHospital } from "./linked.ts";
-import { ask, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
+import { find, isNewVisit, settle, started } from "./page.ts";
 import { isHospital, readDraft, takeDraft, type Draft, type Hospital } from "./saved.ts";
+import { SLOW_MS } from "./waits.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
 
 declare global {

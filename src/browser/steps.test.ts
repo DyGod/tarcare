@@ -434,9 +434,8 @@ test("a late answer is dropped as soon as something else is on the screen", asyn
   expect(first.aborted).toBe(true);
   one.steps.search();
   const second = one.seen.over;
-  one.steps.drop();
-  expect(second.aborted).toBe(true);
   one.steps.tryAgain();
+  expect(second.aborted).toBe(true);
   expect(one.seen.over.aborted).toBe(false);
 });
 

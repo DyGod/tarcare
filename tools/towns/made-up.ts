@@ -1,6 +1,6 @@
 // Writes a list of town pages for the tests, chosen with the made-up listings.
 // Usage: node tools/towns/made-up.ts <file>
-import { hospitals } from "../../src/data/hospitals.ts";
+import { hospitals } from "../../src/data/this-site.ts";
 import { sealed } from "../../src/data/towns.ts";
 import { addTowns, writeTowns } from "./choose.ts";
 

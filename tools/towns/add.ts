@@ -1,19 +1,19 @@
 // Gives towns a page of their own: checks the listings of tarcare.com, and writes the list.
 // Usage: pnpm town "Quezon City" "San Jose, Batangas"
-import { readFileSync } from "node:fs";
-import { hospitals, listings } from "../../src/data/hospitals.ts";
-import { site } from "../../src/data/site.ts";
-import { readTowns, TOWN_LIST } from "../../src/data/towns.ts";
+import { filesFor, shownOn } from "../../src/data/shown.ts";
+import { siteOf } from "../../src/data/site.ts";
+import { TOWN_LIST, townNamesIn } from "../../src/data/towns.ts";
 import { pageOfTown } from "../../src/rules/town.ts";
 import { isMadeUp } from "../built/data.ts";
-import { addTowns, onlyLive, writeTowns } from "./choose.ts";
+import { addTowns, writeTowns } from "./choose.ts";
 
 const names = process.argv.slice(2);
 try {
-  onlyLive(site.name);
   if (!names.length) throw new Error('Say which towns, as in: pnpm town "Quezon City"');
+  // Never those of dev, which also has the lists of HMOs that did not agree, and never the sample.
+  const { hospitals, listings } = shownOn("live", filesFor(siteOf("live")));
   if (isMadeUp(listings)) throw new Error("These are the made-up listings, which prove nothing.");
-  const kept = readTowns(JSON.parse(readFileSync(TOWN_LIST, "utf8")));
+  const kept = townNamesIn(TOWN_LIST);
   const list = addTowns(names, kept, hospitals);
   writeTowns(TOWN_LIST, list);
   for (const town of list.slice(kept.length)) console.log(`Added ${pageOfTown(town)}`);

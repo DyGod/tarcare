@@ -3,8 +3,8 @@
 // Usage: node tools/pictures/made-up.ts <folder>
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { hospitals } from "../../src/data/hospitals.ts";
 import { pictureFor } from "../../src/data/pictures.ts";
+import { hospitals } from "../../src/data/this-site.ts";
 
 const [folder] = process.argv.slice(2);
 if (!folder) throw new Error("Say which folder to fill.");

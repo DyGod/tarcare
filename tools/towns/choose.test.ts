@@ -1,12 +1,16 @@
 import { expect, test } from "vitest";
-import { hospitals } from "../../src/data/hospitals.ts";
-import { readTowns, TOWN_LIST, townsIn, withPlaces } from "../../src/data/towns.ts";
+import { filesFor, shownOn } from "../../src/data/shown.ts";
+import { siteOf } from "../../src/data/site.ts";
+import { readTowns, withPlaces } from "../../src/data/towns.ts";
 import type { Hospital } from "../../src/rules/hospital.ts";
 import type { Listing } from "../../src/rules/listings.ts";
 import { isSameTown, moreNeeded, pageOfTown, townOf } from "../../src/rules/town.ts";
 import { mappedPlaces } from "../database/listed.ts";
 import { spotRows } from "../database/spots.ts";
-import { addTowns, onlyLive } from "./choose.ts";
+import { addTowns } from "./choose.ts";
+
+const files = filesFor(siteOf("local"));
+const { hospitals } = shownOn("local", files);
 
 const QC = { province: "Metro Manila", town: "Quezon City" };
 const PATEROS = { province: "Metro Manila", town: "Pateros" };
@@ -43,7 +47,7 @@ test("adds a town that meets the rule, also by its name with the province", () =
 });
 
 test("a town that does not meet the rule cannot be added, and then none is", () => {
-  expect(moreNeeded(withPlaces(PATEROS).places)).toBeGreaterThan(0);
+  expect(moreNeeded(withPlaces(PATEROS, hospitals).places)).toBeGreaterThan(0);
   expect(() => add(["Quezon City", "Pateros"])).toThrow(/^Pateros, .* more/);
   expect(() => add(["Quezon City"], [], withoutListings(hospitals, 4))).toThrow(
     /^Quezon City, .* 1 more/,
@@ -52,16 +56,6 @@ test("a town that does not meet the rule cannot be added, and then none is", () 
   // The listings of the site are already those that it may show, so any source counts.
   expect(add(["Quezon City"], [], withSource("hmo"))).toHaveLength(1);
   expect(add(["Quezon City"], [], withSource("call"))).toHaveLength(1);
-});
-
-test("only the listings of tarcare.com decide, never those of dev or the sample", () => {
-  expect(() => {
-    onlyLive("live");
-  }).not.toThrow();
-  for (const site of ["dev", "local"] as const)
-    expect(() => {
-      onlyLive(site);
-    }, site).toThrow(`FOR_SITE is "${site}"`);
 });
 
 test("a name that is unknown, shared or already there is refused", () => {
@@ -87,7 +81,8 @@ test("a line that someone typed or changed by hand stops the build", () => {
 });
 
 test("the list of town pages was written by the tool, and every town in it has a page to fill", () => {
-  expect(() => townsIn(TOWN_LIST)).not.toThrow();
+  expect(files.towns.length).toBeGreaterThan(0);
+  expect(() => shownOn("local", files)).not.toThrow();
 });
 
 test("a town that was added keeps its page when it no longer meets the rule", () => {
@@ -96,7 +91,7 @@ test("a town that was added keeps its page when it no longer meets the rule", ()
   if (!kept) throw new Error("It is gone.");
   const later = hospitals.map((place) => ({ ...place, listings: [] }));
   expect(moreNeeded(withPlaces(kept, later).places)).toBeGreaterThan(0);
-  expect(withPlaces(kept, later).places).toHaveLength(withPlaces(kept).places.length);
+  expect(withPlaces(kept, later).places).toHaveLength(withPlaces(kept, hospitals).places.length);
 });
 
 test("the address of a town page has the slug that the search knows, at the same point", () => {
@@ -108,7 +103,7 @@ test("the address of a town page has the slug that the search knows, at the same
     expect(address).toMatch(/^\/hospitals\/[a-z-]+\/([a-z0-9-]+\/)?$/);
     if (!first) continue;
     try {
-      const { near, center } = withPlaces(townOf(first));
+      const { near, center } = withPlaces(townOf(first), hospitals);
       expect(spots.get(near)).toMatchObject({ ...center, kind: "place" });
       found += 1;
     } catch (error) {
@@ -117,7 +112,9 @@ test("the address of a town page has the slug that the search knows, at the same
     }
   }
   expect(found / names.size).toBeGreaterThan(0.95);
-  expect(withPlaces(QC).near).toBe("quezon-city");
-  expect(withPlaces({ province: "Metro Manila", town: "Pasig City" }).near).toBe("pasig");
-  expect(withPlaces({ province: "Davao City", town: "Davao City" }).near).toBe("davao");
+  expect(withPlaces(QC, hospitals).near).toBe("quezon-city");
+  expect(withPlaces({ province: "Metro Manila", town: "Pasig City" }, hospitals).near).toBe(
+    "pasig",
+  );
+  expect(withPlaces({ province: "Davao City", town: "Davao City" }, hospitals).near).toBe("davao");
 });

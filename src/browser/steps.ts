@@ -356,10 +356,6 @@ export function stepsIn(page: Page) {
       if (now.step === "last") goOn({}, "replaceState");
       else show();
     },
-    // The answer that may still come is no longer wanted, so that the screen does not change under a tap.
-    drop: () => {
-      current.abort();
-    },
 
     openMap: () => {
       markMap(null);
@@ -376,3 +372,5 @@ export function stepsIn(page: Page) {
     },
   };
 }
+
+export type Steps = ReturnType<typeof stepsIn>;

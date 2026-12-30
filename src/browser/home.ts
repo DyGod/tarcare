@@ -1,19 +1,10 @@
-import { ER, HOME, numberIn } from "../rules/address.ts";
+import { ER, HOME } from "../rules/address.ts";
 import type { Point } from "../rules/distance.ts";
 import { cardOf, choiceOf, memberOf, type Hmo } from "../rules/hmos.ts";
-import {
-  isUnnamed,
-  statusOf,
-  toLast,
-  type AskedSpot,
-  type Last,
-  type Named,
-  type Unnamed,
-} from "../rules/last.ts";
+import { isUnnamed, statusOf, type AskedSpot, type Named } from "../rules/last.ts";
 import { directionsTo, pageOf } from "../rules/hospital.ts";
-import { isNearbyAnswer, kindLabel, shortKind, type NearbyPlace } from "../rules/nearby.ts";
+import { kindLabel, shortKind, type NearbyPlace } from "../rules/nearby.ts";
 import { pinsFor } from "../rules/pins.ts";
-import { isSpotsAnswer, type Spot } from "../rules/spots.ts";
 import {
   sayAsked,
   sayLast,
@@ -26,8 +17,9 @@ import {
 } from "../rules/wording.ts";
 import { isLocationAllowed, locate } from "./here.ts";
 import { closeMap, openMap, prepareMap, type Wanted } from "./map.ts";
-import { ask, cutOff, faultOf, find, isNewVisit, settle, SLOW_MS, started } from "./page.ts";
+import { find, isNewVisit, settle, started } from "./page.ts";
 import { passDraft, savedHmo, savedLast, saveHmo, saveLast } from "./saved.ts";
+import { searchIn, type Kept, type Seen } from "./search.ts";
 import "./taps.ts";
 import { stepsIn } from "./steps.ts";
 import { closePlaces, openPlaces, preparePlaces } from "./where.ts";
@@ -46,7 +38,7 @@ const steps = stepsIn({
   location,
   savedHmo,
   isLocationAllowed,
-  lookUp,
+  lookUp: (spot) => search.lookUp(spot),
   show: follow,
   showMap(isOpen, choice) {
     if (!mapped || screens.results.hidden) return false;
@@ -59,8 +51,9 @@ const steps = stepsIn({
     // What it says moves the buttons.
     if (statusOf(steps.now.spot)) settle();
   },
-  checkSignal: () => void offerWithoutSignal(),
+  checkSignal: () => void search.checkSignal(),
 });
+const search = searchIn({ steps, locate, savedLast, saveLast, show: showSeen, offer: offerLast });
 
 const screens = {
   start: find("#start", HTMLElement),
@@ -262,7 +255,6 @@ function showAnswer(results: Results, at: Point | null) {
   openMap(mapped, steps.now.choice);
 }
 
-// Trying again only helps when the answer could change. Otherwise another place might.
 function showProblem(
   title: string,
   text: string,
@@ -277,20 +269,18 @@ function showProblem(
   show("problem", shown);
 }
 
-// Someone who wants only the nearest ER gets the one in the last answer, whatever that was for.
-const hmoIn = (last: Last) => (steps.now.er ? null : choiceOf(last.hmo));
-
-// Offers the last results on the start too, and says why. Without a reason it takes that back.
-function offerLast(why: string | null) {
-  const last = savedLast();
-  offer.hidden = !last || !why;
-  if (!last || !why) return;
+// Offers the last results on the start too, and says why. Without any it takes that back.
+function offerLast(kept: Kept | null) {
+  offer.hidden = !kept;
+  if (!kept) return;
+  const { why, last, hmo } = kept;
   find("[data-why]", HTMLElement, offer).textContent = `${why}.`;
-  find("[data-what]", HTMLElement, offer).textContent = sayLast(last, hmoIn(last), new Date());
+  find("[data-what]", HTMLElement, offer).textContent = sayLast(last, hmo, new Date());
+  // It moves the buttons under it.
+  settle();
 }
 
-// `asked` is what they wanted now. The answer may be for something else, and then says so.
-function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: AskedSpot }) {
+function showLast({ why, last, hmo }: Kept, asked: { hmo: Hmo | null; spot: AskedSpot }) {
   find("#saved-why", HTMLElement).textContent = `${why}.`;
   const { at, other } = saySaved(last, asked, new Date());
   find("#saved-at", HTMLElement).textContent = at;
@@ -298,139 +288,35 @@ function showLast(why: string, last: Last, asked: { hmo: Hmo | null; spot: Asked
   otherBox.hidden = !other;
   otherBox.textContent = other;
   const { answer, spot } = last;
-  const hmo = hmoIn(last);
   fillAsked(hmo, spot, true);
   showAnswer({ answer, hmo, spot, isSaved: true }, null);
 }
 
-function showFault(fault: unknown, hmo: Hmo | null, spot: AskedSpot) {
-  const { title, text } = faultOf(fault);
-  const last = savedLast();
-  offerLast(title);
-  if (last) showLast(title, last, { hmo, spot });
-  else showProblem(title, text, "again");
-}
-
-// Where each spot is that was chosen or looked up since the page was opened.
-const points = new Map<string, Point>();
-function toNamed({ name, area, slug, shared, lat, lon }: Spot) {
-  points.set(slug, { lat, lon });
-  return { name, area, slug, ...(shared && { shared }) };
-}
-
-// Its real name, or why it has none.
-async function lookUp(spot: Exclude<Named, "here"> | Unnamed): Promise<Named | Unnamed> {
-  const { slug, others } = spot;
-  const answer = await ask("/api/places", { slug }, isSpotsAnswer);
-  const [found] = answer.spots;
-  const named = found
-    ? toNamed(found)
-    : {
-        typed: "typed" in spot ? spot.typed : spot.name,
-        slug,
-        status: answer.named ? ("shared" as const) : ("unknown" as const),
-      };
-  return { ...named, ...(others && { others }) };
-}
-
-// Once `over` is aborted, something else is on the screen, and a late answer is dropped.
-async function search(hmo: Hmo | null, spot: Named | Unnamed, over: AbortSignal) {
-  const stale = () => over.aborted;
-  const { chosen } = steps.now;
-  const wait = (text: string, slowText: string, canType: boolean) => {
-    waitTitle.textContent = text;
-    waitMaps.hidden = waitType.hidden = waitLast.hidden = true;
-    return setTimeout(() => {
-      if (stale()) return;
-      waitTitle.textContent = slowText;
+function showSeen(seen: Seen) {
+  switch (seen.screen) {
+    case "wait":
+      if (seen.isNew) fillAsked(seen.hmo, seen.spot, false);
+      waitTitle.textContent = seen.text;
+      waitMaps.hidden = waitType.hidden = waitLast.hidden = true;
+      if (seen.isNew) show("wait");
+      break;
+    case "slow":
+      waitTitle.textContent = seen.text;
       waitMaps.hidden = false;
-      waitType.hidden = !canType;
-      const last = savedLast();
-      waitLast.hidden = !last;
-      waitType.classList.toggle("solid", !last);
-      waitLast.onclick = () => {
-        steps.drop();
-        if (last) showLast("Still waiting", last, { hmo, spot });
-      };
-    }, SLOW_MS);
-  };
-  fillAsked(hmo, spot, false);
-
-  let at = spot === "here" ? undefined : points.get(spot.slug);
-  if (spot !== "here" && (!at || "typed" in spot)) {
-    const isHospital = numberIn(spot.slug) !== null;
-    const slow = wait(
-      `Finding the ${isHospital ? "hospital" : "place"}`,
-      "Still looking. Your signal may be slow.",
-      true,
-    );
-    show("wait");
-    try {
-      const named = await lookUp(spot);
-      if (stale()) return;
-      if (steps.takeName(named)) void search(hmo, named, over);
-    } catch (error) {
-      if (!stale()) showFault(error, hmo, spot);
-    } finally {
-      clearTimeout(slow);
-    }
-    return;
-  }
-
-  if (!at) {
-    // The browser may be waiting for a yes or no, and gives no time limit for that.
-    const slow = wait(
-      "Finding you",
-      "Still finding you. Allow location if your browser asks.",
-      true,
-    );
-    show("wait");
-    try {
-      at = await locate();
-    } catch (error) {
-      // Without a signal, typing a place would not work either, and the last results are of more use.
-      const fault = savedLast() && (await cutOff());
-      if (stale()) return;
-      if (fault) {
-        showFault(fault, hmo, spot);
-        return;
-      }
-      const slowPhone = error instanceof Error && error.cause === GeolocationPositionError.TIMEOUT;
-      steps.typeInstead(
-        slowPhone
-          ? "We could not find you. Type a place instead."
-          : "Location is off. Type a place instead.",
-      );
-      return;
-    } finally {
-      clearTimeout(slow);
-    }
-    if (stale()) return;
-  }
-
-  const slow = wait("Finding hospitals", "Still looking. Your signal may be slow.", false);
-  if (spot !== "here") show("wait");
-  try {
-    const except = spot !== "here" && spot.others ? Number(spot.slug) : undefined;
-    const member = memberOf(hmo);
-    const wanted = { ...at, except, ...(member && { hmo: member.id }) };
-    const answer = await ask("/api/nearby", wanted, isNearbyAnswer);
-    if (stale()) return;
-    offerLast(null);
-    if (answer.covered) {
-      saveLast(toLast(hmo?.id ?? null, spot, at, answer, new Date()), chosen);
-      showAnswer({ answer, hmo, spot, isSaved: false }, at);
-    } else
-      showProblem(
-        "We are not there yet",
-        "TarCare does not cover this area yet. It covers Luzon, Cebu and Davao.",
-        "elsewhere",
-      );
-  } catch (error) {
-    if (stale()) return;
-    showFault(error, hmo, spot);
-  } finally {
-    clearTimeout(slow);
+      waitType.hidden = !seen.canType;
+      waitType.classList.toggle("solid", !seen.takeLast);
+      waitLast.hidden = !seen.takeLast;
+      waitLast.onclick = seen.takeLast;
+      break;
+    case "results":
+      showAnswer(seen.results, seen.at);
+      break;
+    case "last":
+      showLast(seen.kept, seen.asked);
+      break;
+    case "problem":
+      showProblem(seen.title, seen.text, seen.next);
+      break;
   }
 }
 
@@ -458,14 +344,10 @@ function follow(over: AbortSignal, isBack: boolean) {
   const { now } = steps;
   const hmo = choiceOf(now.hmo);
   if (now.step === "near" && (hmo || now.er) && now.spot) {
-    void search(now.er ? null : hmo, now.spot, over);
+    void search.look(now.er ? null : hmo, now.spot, over);
     return;
   }
-  const last = now.step === "last" ? savedLast() : null;
-  if (last) {
-    showLast("No connection", last, { hmo: hmoIn(last), spot: last.spot });
-    return;
-  }
+  if (now.step === "last" && search.showLast()) return;
   fillForm();
   if (screens.start.hidden) show("start");
   if (now.step === "hmo") openHmos();
@@ -535,7 +417,7 @@ const choosePlace = (spot: Named) => {
 };
 preparePlaces({
   choose: (spot) => {
-    choosePlace(toNamed(spot));
+    choosePlace(search.choose(spot));
   },
   leave: steps.back,
   last: {
@@ -545,7 +427,7 @@ preparePlaces({
       closePlaces();
       typed = text;
       const { er, hmo } = steps.now;
-      showFault(fault, er ? null : choiceOf(hmo ?? savedLast()?.hmo), { typed: text });
+      search.fail(fault, er ? null : choiceOf(hmo ?? savedLast()?.hmo), { typed: text });
     },
   },
 });
@@ -554,16 +436,6 @@ onClick("#where-locate", () => {
 });
 
 addEventListener("popstate", steps.popped);
-
-// The page itself may have come from the phone.
-async function offerWithoutSignal() {
-  if (!savedLast()) return;
-  const fault = await cutOff();
-  if (!fault) return;
-  offerLast(faultOf(fault).title);
-  // It moves the buttons under it.
-  settle();
-}
 
 steps.open(isNewVisit());
 started();

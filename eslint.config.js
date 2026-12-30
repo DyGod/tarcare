@@ -99,6 +99,16 @@ export default defineConfig(
     ["src/data/**"],
     ...folders("pages", "components", "browser", "styles", "worker", "tools", "e2e"),
   ),
+  {
+    files: ["src/data/**"],
+    ignores: ["src/data/this-site.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "process", property: "env", message: "Only this-site.ts reads the settings." },
+      ],
+    },
+  },
   keepOut(["src/pages/**"], ...folders("worker", "tools", "e2e")),
   keepOut(["src/components/**"], ...folders("pages", "browser", "data", "worker", "tools", "e2e")),
   keepOut(["src/browser/**"], ...folders("pages", "components", "data", "worker", "tools", "e2e")),

@@ -3,7 +3,8 @@ import type { NearbyPlace } from "../rules/nearby.ts";
 import type { Pin } from "../rules/pins.ts";
 import type { Drawn } from "./drawn-map.ts";
 import { bringToTop, prepareDrawer, rowInView, setDrawer, toListTop } from "./drawer.ts";
-import { find, keepClear, settle, SLOW_MS } from "./page.ts";
+import { find, keepClear, settle } from "./page.ts";
+import { SLOW_MS } from "./waits.ts";
 
 // The part of the map that is there before the library: its frame, its messages and the choice.
 const page = find("main", HTMLElement);

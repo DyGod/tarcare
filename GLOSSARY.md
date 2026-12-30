@@ -52,6 +52,10 @@ _In Filipino_: Pinakamalapit na ER
 Where someone is while they look for a hospital: the start, one of the two sheets over it, the results, the map over those, or the last results. Back leads to the one before, and a refresh keeps it.
 _Avoid_: Route, screen, state
 
+**Search**:
+One look for hospitals near a spot, for an HMO or for only the nearest ER, up to what the person gets: the results, the last results, or another way to go on. Finding the spot that someone types is a place search.
+_Avoid_: Query, request
+
 **Last results**:
 The newest answer someone got, saved on their phone for when there is no signal. They always show when they were saved and which HMO and spot they are for.
 _Avoid_: History, cache
