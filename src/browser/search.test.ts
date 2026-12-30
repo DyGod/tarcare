@@ -124,6 +124,8 @@ describe("finds hospitals", () => {
     expect(chosen).toEqual({ name: "Cubao", area: CUBAO.area, slug: CUBAO.slug });
     await one.look(chosen);
     expect(one.sent.map(([address]) => address)).toEqual(["/api/nearby"]);
+    expect(one.seen[0]).toMatchObject({ text: "Finding hospitals", spot: chosen, isNew: true });
+    expect(one.search.choose({ ...CUBAO, shared: 1 })).toEqual({ ...chosen, shared: 1 });
 
     const other = phone();
     await other.look(CUBAO_LINK);
@@ -132,6 +134,11 @@ describe("finds hospitals", () => {
       ["/api/nearby", { lat: CUBAO.lat, lon: CUBAO.lon, hmo: "icare" }],
     ]);
     expect(other.named).toEqual([chosen]);
+    expect(other.seen).toMatchObject([
+      { text: "Finding the place", spot: CUBAO_LINK, isNew: true },
+      { text: "Finding hospitals", spot: chosen, isNew: true },
+      { screen: "results" },
+    ]);
     expect(other.newest()).toMatchObject({ results: { spot: chosen } });
   });
 
@@ -271,19 +278,20 @@ describe("when it goes wrong", () => {
 describe("when it takes long", () => {
   const slowAt = {
     "the phone": (one: Phone) => (one.has.locate = never),
+    "the place": (one: Phone) => (one.signal["/api/places"] = never),
     "the hospitals": (one: Phone) => (one.signal["/api/nearby"] = never),
   };
   test.each(Object.entries(slowAt))("%s, other ways show after 5 seconds", async (what, slow) => {
     const one = phone();
     slow(one);
-    void one.look("here");
+    void one.look(what === "the place" ? CUBAO_LINK : "here");
     await wait(4_999);
     expect(one.newest().screen).toBe("wait");
     await wait(1);
     expect(one.newest()).toMatchObject({
       ...{ screen: "slow", takeLast: null },
       // Another place would wait for the same hospitals.
-      canType: what === "the phone",
+      canType: what !== "the hospitals",
     });
   });
 
@@ -296,7 +304,10 @@ describe("when it takes long", () => {
     const slow = one.newest();
     if (slow.screen !== "slow") throw new Error("It is not slow yet.");
     slow.takeLast?.();
-    expect(one.newest()).toMatchObject({ screen: "last", kept: { why: "Still waiting" } });
+    expect(one.newest()).toMatchObject({
+      ...{ screen: "last", kept: { why: "Still waiting" } },
+      asked: { hmo: ICARE, spot: "here" },
+    });
     const { length } = one.seen;
     answer(Response.json(ANSWER));
     await looking;
@@ -326,10 +337,12 @@ test.each(["/api/places", "/api/nearby", "the phone", "the signal"])(
   async (what) => {
     for (const isGood of [true, false]) {
       const one = phone(LAST);
+      let before = 0;
       const late =
         <T>(good: () => Promise<T>) =>
         () => {
           one.over.abort();
+          before = one.seen.length;
           return isGood ? good() : noSignal();
         };
       const refuse = () => Promise.reject(new Error("No.", { cause: "refused" }));
@@ -344,6 +357,8 @@ test.each(["/api/places", "/api/nearby", "the phone", "the signal"])(
       await one.look(what.startsWith("/") ? CUBAO_LINK : "here");
       await wait(60_000);
       expect(one.newest().screen, String(isGood)).toBe("wait");
+      // Nor does it go on to the next wait, which would send where they are.
+      expect(one.seen, String(isGood)).toHaveLength(before);
       expect([one.saved, one.offered, one.typeInstead]).toEqual([[], [], []]);
       if (what === "/api/places") expect(one.named).toEqual([]);
     }
@@ -356,7 +371,9 @@ test("the last results show when asked for, and it says when there are none", ()
   one.has.last = LAST;
   expect(one.search.showLast()).toBe(true);
   // They are for just what was asked, so nothing says otherwise.
-  expect(one.seen).toMatchObject([{ kept: { why: "No connection" }, asked: { spot: LAST.spot } }]);
+  expect(one.seen).toMatchObject([
+    { kept: { why: "No connection" }, asked: { hmo: { id: LAST.hmo }, spot: LAST.spot } },
+  ]);
 });
 
 test("the start offers the last results only without a signal", async () => {
