@@ -9,6 +9,7 @@ import Sheet from "./Sheet.astro";
 import Unstarted from "./Unstarted.astro";
 import Ways from "./Ways.astro";
 import Tarsier from "./tarsier.svg";
+import { FROM_CARD } from "../rules/address.ts";
 import { HMOS, NO_HMO } from "../rules/hmos.ts";
 import type { TapPage } from "../rules/taps.ts";
 import "../styles/home.css";
@@ -263,7 +264,7 @@ const googleMaps = "https://www.google.com/maps/search/?api=1&query=hospitals%20
               <Kind />
               <span class="right">
                 <Checked />
-                <a class="tap" data-report href="/report/#from-card" title="Suggest an update"><Icon name="tell" size={20} /></a>
+                <a class="tap" data-report href={`/report/${FROM_CARD}`} title="Suggest an update"><Icon name="tell" size={20} /></a>
               </span>
             </small>
           </p>
