@@ -10,7 +10,6 @@ import { chromium } from "@playwright/test";
 import type * as Library from "maplibre-gl";
 import type { LayerSpecification } from "maplibre-gl";
 import {
-  BEHIND,
   LOOK,
   over,
   pictureFor,
@@ -188,17 +187,20 @@ async function drawAll() {
         const { inside } = both;
         if (!inside.queryRenderedFeatures().some(({ source }) => source === "osm"))
           throw new Error("The map has nothing there.");
-        const dry = you.findIndex(
-          ({ x, y }) =>
-            !inside.queryRenderedFeatures(
-              [
-                [(x - 30) / scale, (y - 30) / scale],
-                [(x + 30) / scale, (y + 30) / scale],
-              ],
-              { layers: ["water"] },
-            ).length,
-        );
-        return Math.max(0, dry);
+        const dry = (around: number) =>
+          you.findIndex(
+            ({ x, y }) =>
+              !inside.queryRenderedFeatures(
+                [
+                  [(x - around) / scale, (y - around) / scale],
+                  [(x + around) / scale, (y + around) / scale],
+                ],
+                { layers: ["water"] },
+              ).length,
+          );
+        // Clear of all water, or else only not in it.
+        const clear = dry(30);
+        return clear < 0 ? dry(6) : clear;
       }, scene);
     const save = (scale: number, over: string) =>
       maps.evaluate(
@@ -252,13 +254,15 @@ async function drawAll() {
             look.mostBytes,
           );
           const { left, width, height, mostBytes } = look.shared;
-          await put(look.mark, left + 40, height - 40 - 104);
+          await put(look.mark.draw, look.mark.x, look.mark.y);
           pen.font = "500 16px Ours";
-          const words = pen.measureText(look.credit).width;
+          const { credit } = look;
+          const [from, bottom] = [left + width - credit.width, size.height];
           pen.fillStyle = "#ffffffd9";
-          pen.fillRect(left + width - words - 20, height - 31, words + 20, 31);
+          pen.fillRect(from, bottom - credit.height, credit.width, credit.height);
           pen.fillStyle = "#3c4043";
-          pen.fillText(look.credit, left + width - words - 10, height - 10);
+          pen.textAlign = "center";
+          pen.fillText(credit.words, from + credit.width / 2, bottom - 10);
           return {
             page,
             shared: await pack([left, width], [width, height], "image/jpeg", mostBytes),
@@ -267,7 +271,7 @@ async function drawAll() {
         {
           scale,
           over,
-          behind: BEHIND,
+          behind: LOOK.behind,
           look: {
             width: LOOK.width,
             height: LOOK.height,
@@ -282,13 +286,16 @@ async function drawAll() {
         },
       );
     mkdirSync(PICTURES, { recursive: true });
+    const wet: number[] = [];
     for (const hospital of wanted) {
       const { id, name } = hospital;
       const file = pictureFor(hospital, hospitals);
       const scene = sceneFor(hospital, hospitals);
       if (!scene || !file) continue;
       const draw = async () => {
-        const you = scene.you[await show(scene)] ?? scene.you[0];
+        const dry = await show(scene);
+        if (dry < 0) wet.push(id);
+        const you = scene.you[dry] ?? scene.you[0];
         return save(scene.scale, over(scene, you));
       };
       const { page, shared } = await draw().catch((cause: unknown) => {
@@ -303,6 +310,7 @@ async function drawAll() {
         writeFileSync(join(PICTURES, to), Buffer.from(data, "base64"));
       console.log(`${file}: ${name}, quality ${page.quality} and ${shared.quality}`);
     }
+    if (wet.length) console.log(`The visitor stands in the water at ${wet.join(", ")}.`);
   } finally {
     await browser.close();
     server.close();

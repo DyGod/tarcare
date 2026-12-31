@@ -2,7 +2,7 @@ import { distanceKm, type Point } from "./distance.ts";
 import type { Hospital } from "./hospital.ts";
 
 // The drawing that every picture of a hospital is cut from, in its own dots. A circle in the middle has
-// our map. The sides are so wide that a low, wide picture still shows the whole circle.
+// our map. The sides are so wide that a page can cut them off and still show the whole circle.
 export const DRAWING = { width: 2100, height: 630 };
 export const CIRCLE = { x: DRAWING.width / 2, y: 384, r: 216 };
 
@@ -88,6 +88,8 @@ function sceneAlone(at: Point): Scene {
       { x: CIRCLE.x - 80, y: CIRCLE.y + 80 },
       { x: CIRCLE.x - 100, y: CIRCLE.y - 60 },
       { x: CIRCLE.x + 60, y: CIRCLE.y + 135 },
+      { x: CIRCLE.x + 130, y: CIRCLE.y + 95 },
+      { x: CIRCLE.x + 140, y: CIRCLE.y - 90 },
     ],
   };
 }

@@ -40,8 +40,8 @@ The name of a picture is the number of the place and a hash of what it was made 
 - One drawing gives two files with the same name. The `.webp` is for the page, wide and at most 15 KB. The `.jpg` is for Google and chats, cut from the middle at 1200 by 630 dots, with our mark and the credit, and at most 100 KB. A dense city gets there with a lower quality.
 - The other hospital is the nearest one between 350 m and 4 km away with a `sure` position. About one in four places has none, and shows only its own pin.
 - The map is from so far out that both pins fit in the circle. It never needs less than zoom 12, which is where our file starts.
-- The dot for a visitor stands beside the two pins, and on the other side when it would be in the water. It is only an example.
-- The name of a town gives way to the circle, the mark, the credit and the edges, so none is covered or cut.
+- The dot for a visitor stands beside the two pins, and on another side when it would touch water. When every side does, it takes one that is beside the water. When all are in it, `pnpm pictures` names the place. It is only an example.
+- The name of a town gives way to the circle, the mark, the credit and the edges, so none is covered, or cut by an edge of a file. A page cuts the sides elsewhere, so there a name can be cut.
 - Only a place whose position is `sure` gets one, because a pin looks certain.
 - The colours around the circle look like a map that people know. We copy no picture, name or logo of any other map.
 

@@ -151,6 +151,22 @@ test("the picture of the map leads to directions, and has its credits under it",
   });
 });
 
+test("a page never cuts off the top or bottom of its picture", async ({ page }) => {
+  for (const [width, height] of [
+    [360, 560],
+    [375, 553],
+    [390, 844],
+    [667, 331],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(HOSPITAL);
+    const box = await picture(page).boundingBox();
+    // That of the whole picture. In a wider room, it would be larger than the room is high.
+    expect((box?.width ?? 0) / (box?.height ?? 1), `${width} by ${height}`).toBeLessThan(3.34);
+  }
+});
+
 test("a slow picture has its room from the start, and one that fails keeps it", async ({
   page,
 }) => {

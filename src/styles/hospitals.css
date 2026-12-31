@@ -51,9 +51,12 @@ h3 {
   position: relative;
   display: block;
   overflow: hidden;
-  /* So low that Call and Directions are in view with it, and never so high that its sides are cut off.
-     The room is here and not in the picture, because Safari takes it away from one that fails. */
-  height: min(45cqi, clamp(4.25rem, 100svh - 36rem, 9rem));
+  /* So low that Call and Directions are in view with it. The room is here and not in the picture,
+     because Safari takes it away from one that fails. */
+  --high: min(45cqi, clamp(4.25rem, 100svh - 36rem, 9rem));
+  height: var(--high);
+  /* Its sides may be cut off, but never the circle in its middle. */
+  max-width: calc(var(--high) * 10 / 3);
   border-radius: var(--round-small);
   background: var(--map-land);
 }
@@ -479,6 +482,7 @@ h1:has(> .hmo-card) {
     flex: 1;
     height: auto;
     min-height: 9rem;
+    max-width: none;
   }
 
   /* Else its own height would decide that of the card. */

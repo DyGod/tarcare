@@ -85,7 +85,7 @@ const drawing = (what: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${DRAWING.width}" height="${DRAWING.height}" viewBox="0 0 ${DRAWING.width} ${DRAWING.height}">${what}</svg>`;
 
 // Under our map, and over the one around it.
-export const BEHIND = drawing(peeking() + disc(CIRCLE, CIRCLE.r + RING + EDGE - 1, white));
+const BEHIND = drawing(peeking() + disc(CIRCLE, CIRCLE.r + RING + EDGE - 1, white));
 
 export const over = ({ main, other }: Pick<Scene, "main" | "other">, you: Spot) =>
   drawing(
@@ -104,6 +104,8 @@ export const over = ({ main, other }: Pick<Scene, "main" | "other">, you: Spot) 
 const SHARED = { width: 1200, height: DRAWING.height };
 const LEFT = (DRAWING.width - SHARED.width) / 2;
 const RIGHT = LEFT + SHARED.width;
+const MARK = { x: LEFT + 40, y: 486, size: 104 };
+const CREDIT = { width: 280, height: 31 };
 
 // A change of any of it, or of the position of a place or its neighbour, gives its picture another name,
 // so an old one never shows. The fonts and draw.ts are not in it: see tools/pictures/README.md.
@@ -123,13 +125,17 @@ export const LOOK = {
   behind: BEHIND,
   over: over({ main: CIRCLE, other: CIRCLE }, { x: CIRCLE.x + 100, y: CIRCLE.y }),
   // The mark and the credit are only on the shared one, because the page has its own.
-  mark: `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 32 32">${icon}</svg>`,
-  credit: "© OpenStreetMap © OpenMapTiles",
-  // Left, top, width and height of where no name of a town goes, so that none is covered or cut.
+  mark: {
+    ...MARK,
+    draw: `<svg xmlns="http://www.w3.org/2000/svg" width="${MARK.size}" height="${MARK.size}" viewBox="0 0 32 32">${icon}</svg>`,
+  },
+  credit: { ...CREDIT, words: "© OpenStreetMap © OpenMapTiles" },
+  // Left, top, width and height of where no name of a town goes, so that none is covered, or cut
+  // by an edge of a file. A page cuts the sides elsewhere.
   taken: [
     [CIRCLE.x - 245, 30, 490, 600],
-    [LEFT + 40, 486, 104, 104],
-    [RIGHT - 280, 595, 280, 35],
+    [MARK.x, MARK.y, MARK.size, MARK.size],
+    [RIGHT - CREDIT.width, DRAWING.height - CREDIT.height, CREDIT.width, CREDIT.height],
     ...[2, LEFT, RIGHT, DRAWING.width - 2].map((x) => [x - 2, 0, 4, DRAWING.height]),
     ...[2, DRAWING.height - 2].map((y) => [0, y - 2, DRAWING.width, 4]),
   ] as [number, number, number, number][],
