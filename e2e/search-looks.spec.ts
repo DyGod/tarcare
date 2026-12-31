@@ -15,16 +15,21 @@ test("the logo, the icons and the picture for a chat load, with the size that th
       page.locator(`meta[property="og:image${name}"]`).getAttribute("content");
     const icon = (type: string) => page.locator(`link[rel="icon"][type="${type}"]`);
     const files = [
-      { file: here(await icon("image/png").getAttribute("href")), width: 96 },
-      { file: here(await tag("")), width: Number(await tag(":width")) },
+      { file: here(await icon("image/png").getAttribute("href")), width: 96, type: "image/png" },
+      {
+        file: here(await tag("")),
+        width: Number(await tag(":width")),
+        // A hospital has a picture of its own.
+        type: address === "/" ? "image/png" : "image/jpeg",
+      },
       // An iPhone asks for it by this name.
-      { file: "/apple-touch-icon.png", width: 180 },
+      { file: "/apple-touch-icon.png", width: 180, type: "image/png" },
     ];
-    for (const { file, width } of files) {
+    for (const { file, width, type } of files) {
       const response = await page.request.get(file);
       expect(response.status(), file).toBe(200);
-      expect(response.headers()["content-type"]).toBe("image/png");
-      if (file.startsWith("/_astro/"))
+      expect(response.headers()["content-type"]).toBe(type);
+      if (/^\/(_astro|pictures)\//.test(file))
         expect(response.headers()["cache-control"]).toContain("immutable");
       const size = await page.evaluate(async (file) => {
         const image = new Image();

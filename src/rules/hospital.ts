@@ -189,14 +189,18 @@ export function titlesOf(hospitals: Hospital[]): Map<number, string> {
 
 // As many as search engines show.
 export const MOST_NAMED = 3;
+// Of short names, with nothing in front of them.
+const MOST_DESCRIBED = 5;
 
 export function descriptionOf(hospital: Hospital): string {
   const { name, kind, area, phone, listings } = hospital;
   if (!listings.length)
     return `${name} is ${kind === "infirmary" ? "an infirmary" : `a ${kindOf(hospital)}`} in ${area}. We do not know yet which HMOs it takes, so ${phone ? `call and ask: ${phone.show}` : "ask before you go"}.`;
-  const named = listings.slice(0, MOST_NAMED).map(nameOf);
+  const named = listings.slice(0, MOST_DESCRIBED).map(nameOf);
   const others = listings.length - named.length;
-  return `${name} in ${area} lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. See where each one comes from and the day we checked.`;
+  // The HMOs first, because the end is cut off and the title has the name too. Without the name here,
+  // two hospitals of one town could have the same words.
+  return `Lists ${count(listings.length, "HMO")}: ${listed([...named, ...(others ? [`${others} more`] : [])])}. ${name}, ${kind === "infirmary" ? "an infirmary" : `a ${kindOf(hospital)}`} in ${area}. ${phone ? `Call ${phone.show}` : "Ask"} before you go.`;
 }
 
 export const newestDay = (listings: Listing[]): string | null =>

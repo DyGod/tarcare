@@ -1,6 +1,6 @@
 # Drawing the pictures of the map
 
-The page of each checked place shows one picture of the map around it. We draw them ourselves and keep them in `pictures/`, outside Git. A build without them works, and its pages show none.
+The page of each checked place shows one picture of the map around it, and Google and chats get the same one, larger. We draw them ourselves and keep them in `pictures/`, outside Git. A build without them works, and its pages show none.
 
 They do not come from OpenFreeMap, which draws the map on the site, because [its terms](https://openfreemap.org/tos/) forbid automated collection. We make the map from OpenStreetMap data, and nothing here asks their server for anything.
 
@@ -22,13 +22,13 @@ They do not come from OpenFreeMap, which draws the map on the site, because [its
    pnpm pictures --map somewhere/else.mbtiles
    ```
 
-   A picture takes about 0.2 seconds, so all of them take two to three minutes.
+   A place takes under half a second, so all of them take a few minutes.
 
 ## When something changes
 
-The name of a picture is the number of the place and a hash of what it was made from: the position of the place and `LOOK` in [`src/data/pictures.ts`](../../src/data/pictures.ts), which has the size, the pin, the day of the map, and the layers and colours that the map on the site has too. After a change of any of these, the picture has another name. The old one never shows, and `pnpm pictures` draws only what is missing now. So:
+The name of a picture is the number of the place and a hash of what it was made from: the position of the place, that of the other hospital on it, and `LOOK` in [`src/data/pictures.ts`](../../src/data/pictures.ts), which has the size, the pin, the day of the map, and the layers and colours that the map on the site has too. After a change of any of these, the picture has another name. The old one never shows, and `pnpm pictures` draws only what is missing now. So:
 
-- After a corrected position, run `pnpm pictures`. It draws that one.
+- After a corrected position, run `pnpm pictures`. It draws that one, and those of its neighbours that show it.
 - After a change of the look, run `pnpm pictures`. It draws all of them.
 - For a newer map, repeat the steps above and set `mapDay` to its day. The script stops when the two differ.
 - After a change of the font, of MapLibre or of `draw.ts`, the names stay the same. If the pictures should change, delete `pictures/` and run `pnpm pictures`. Phones that have an old one keep it.
@@ -37,9 +37,12 @@ The name of a picture is the number of the place and a hash of what it was made 
 
 ## What is on a picture
 
-- It is at most 15 KB. A picture of a dense city gets there with a lower quality.
-- It goes further out until the name of a town or of a part of a city shows, up to zoom 12. If none does, it stays close.
-- A name gives way to the pin and to the edges, so none is cut in half.
+- One drawing gives two files with the same name. The `.webp` is for the page, wide and at most 15 KB. The `.jpg` is for Google and chats, cut from the middle at 1200 by 630 dots, with our mark and the credit, and at most 100 KB. A dense city gets there with a lower quality.
+- The other hospital is the nearest one between 350 m and 4 km away with a `sure` position. About one in four places has none, and shows only its own pin.
+- The map is from so far out that both pins fit in the circle. It never needs less than zoom 12, which is where our file starts.
+- The dot for a visitor stands beside the two pins, and on another side when it would touch water. When every side does, it takes one that is beside the water. When all are in it, `pnpm pictures` names the place. It is only an example.
+- The name of a town gives way to the circle, the mark, the credit and the edges, so none is covered, or cut by an edge of a file. A page cuts the sides elsewhere, so there a name can be cut.
 - Only a place whose position is `sure` gets one, because a pin looks certain.
+- The colours around the circle look like a map that people know. We copy no picture, name or logo of any other map.
 
-`made-up.webp` is not a real map. `made-up.ts` gives it to every checked place but one, so that `pnpm check` and `pnpm e2e` see pages with and without a picture on any computer. It is as heavy as a picture may be, for `pnpm budget`. A build with it cannot be deployed.
+`made-up.webp` and `made-up.jpg` are not real maps. `made-up.ts` gives them to every checked place but one, so that `pnpm check` and `pnpm e2e` see pages with and without a picture on any computer. The first is as heavy as a picture may be, for `pnpm budget`. A build with it cannot be deployed.
