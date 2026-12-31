@@ -152,9 +152,9 @@ test("the title and description say only what the page has", () => {
   const many = from({}, ["maxicare", "intellicare", "medicard", "philcare", "icare"]);
   expect(titleFor(many)).toBe("HMOs at Ana's General Hospital, Pasig City");
   expect(descriptionOf(many)).toBe(
-    "Ana's General Hospital in Pasig City, Metro Manila lists 5 HMOs: iCare, Maxicare, Intellicare and 2 more. See where each one comes from and the day we checked.",
+    "Lists 5 HMOs: iCare, Maxicare, Intellicare, MediCard and PhilCare. A Level 2 hospital in Pasig City, Metro Manila. Call (02) 8123 4567 before you go.",
   );
-  expect(descriptionOf(from({}, ["maxicare"]))).toContain("lists 1 HMO: Maxicare. See");
+  expect(descriptionOf(from({}, ["maxicare"]))).toMatch(/^Lists 1 HMO: Maxicare\. A /);
   expect(titleFor(from())).toBe("Ana's General Hospital, Pasig City: phone and directions");
   const none = from({ ...missing, phone: null, kind: "infirmary", level: null });
   expect(titleFor(none)).toBe("Ana's General Hospital, Pasig City: address");

@@ -2,7 +2,7 @@
 // dist. Run it after a build, with the same FOR_SITE.
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
-import { LOOK, pictureFor } from "../../src/data/pictures.ts";
+import { LOOK, pictureFor, sharedOf } from "../../src/data/pictures.ts";
 import { hospitals, listings, shown } from "../../src/data/this-site.ts";
 import { townNamesIn, withPlaces } from "../../src/data/towns.ts";
 import { formatKm } from "../../src/rules/distance.ts";
@@ -114,7 +114,9 @@ test("the pages were built from the files that are here now", () => {
   expect(built).toEqual(builtFrom({ ...shown, towns: townPages }, built.townList));
   expect(builtPictures.missing).toEqual(
     hospitals
-      .filter((place) => pictureFor(place) && !picturesOn(open(pageOf(place.id)).html).length)
+      .filter(
+        (place) => pictureFor(place, hospitals) && !picturesOn(open(pageOf(place.id)).html).length,
+      )
       .map(({ id }) => id),
   );
 });
@@ -123,7 +125,7 @@ test("only a checked place shows a picture, which is of its position and look as
   const shown: string[] = [];
   for (const place of hospitals) {
     const { html, links } = open(pageOf(place.id));
-    const file = pictureFor(place);
+    const file = pictureFor(place, hospitals);
     const [picture, ...more] = picturesOn(html);
     expect(more).toEqual([]);
     if (!picture) {
@@ -131,7 +133,7 @@ test("only a checked place shows a picture, which is of its position and look as
       continue;
     }
     expect(picture, pageOf(place.id)).toBe(file);
-    shown.push(picture);
+    shown.push(picture, sharedOf(picture));
     const [alt] = all(
       html,
       new RegExp(`${picture}" width="${LOOK.width}" height="${LOOK.height}" alt="([^"]*)"`, "g"),
@@ -598,6 +600,8 @@ test("a link to any public page shows its own words and our picture in a chat", 
   const pictures = new Set<string>();
   for (const [address, page] of publicPages) {
     const tags = tagsOf(page);
+    // A hospital with a picture shows that one, and every other page the same.
+    const [own] = picturesOn(page.html);
     const { "og:image": picture = "", "og:image:alt": alt, ...others } = Object.fromEntries(tags);
     const isFilipino = address === ER_VERSIONS.tl;
     expect(tags, address).toHaveLength(isFilipino ? 12 : 11);
@@ -608,13 +612,18 @@ test("a link to any public page shows its own words and our picture in a chat", 
       "og:type": "website",
       "og:site_name": "TarCare",
       ...(isFilipino && { "og:locale": "tl_PH" }),
-      "og:image:type": "image/png",
+      "og:image:type": own ? "image/jpeg" : "image/png",
       "og:image:width": "1200",
       "og:image:height": "630",
       "twitter:card": "summary_large_image",
     });
     expect(alt).toContain("TarCare");
-    pictures.add(picture);
+    if (own) {
+      expect(picture).toBe(`${SITE}/pictures/${sharedOf(own)}`);
+      const file = picture.slice(SITE.length + 1);
+      expect(statSync(new URL(file, dist)).size).toBeLessThanOrEqual(LOOK.shared.mostBytes);
+      expect(filesOf(`${address.slice(1)}index.html`, dist)).not.toContain(file);
+    } else pictures.add(picture);
   }
   expect(tagsOf(open("/404.html"))).toEqual([]);
   const [picture = "", ...more] = pictures;
@@ -628,13 +637,15 @@ test("a link to any public page shows its own words and our picture in a chat", 
   expect(read("sw.js")).not.toContain(file);
 });
 
-test("the start of what a chat shows of a hospital has its name, and all of it the town", () => {
+test("what a chat shows of a hospital starts with its name, then its HMOs, and has the town", () => {
   for (const { id, name, town, area } of hospitals) {
     const { title, description } = open(pageOf(id));
     expect(title[0]?.replace("HMOs at ", "").startsWith(name), pageOf(id)).toBe(true);
     // A title that is too long loses the town, if the name is enough to tell the page apart.
     if (!title[0]?.endsWith(name)) expect(title[0]).toContain(town);
-    expect(description[0]?.startsWith(name)).toBe(true);
+    // The HMOs come first where we know any, because the title right above has the name.
+    const start = title[0]?.startsWith("HMOs at ") ? "Lists " : name;
+    expect(description[0]?.startsWith(start), pageOf(id)).toBe(true);
     expect(description[0]).toContain(area);
   }
 });

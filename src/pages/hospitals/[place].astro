@@ -11,7 +11,7 @@ import Layout from "../../components/Layout.astro";
 import PlaceItem from "../../components/PlaceItem.astro";
 import TownLink from "../../components/TownLink.astro";
 import Ways from "../../components/Ways.astro";
-import { LOOK, pictureOf } from "../../data/pictures.ts";
+import { LOOK, pictureOf, sceneFor, sharedOf } from "../../data/pictures.ts";
 import { hospitals, PICTURES, towns } from "../../data/this-site.ts";
 import { ER, hashOf } from "../../rules/address.ts";
 import { pageOfHmo } from "../../rules/hmo-pages.ts";
@@ -46,7 +46,10 @@ const { hospital, title, town } = Astro.props;
 const { id, name, kind, street, area, province, phone, at, isSure, listings, website } = hospital;
 const provincePage = pageOfProvince(province);
 const nearby = nearbyHospitals(hospital, hospitals);
-const picture = pictureOf(hospital, PICTURES);
+const picture = pictureOf(hospital, hospitals, PICTURES);
+const alt = sceneFor(hospital, hospitals)?.other
+  ? `Map with a pin at ${name}, one at another hospital, and a dot as an example of where you could be.`
+  : `Map with a pin at ${name}, and a dot as an example of where you could be.`;
 const owner = hospital.owner === "government" ? "Government" : hospital.owner && "Private";
 const sources = sourcesOf(listings);
 const first = phone ? "Call first." : "Ask your HMO or the hospital first.";
@@ -64,7 +67,21 @@ const way = at && {
 const spot = JSON.stringify({ place: id, name, area, ...at });
 ---
 
-<Layout title={title} description={descriptionOf(hospital)} wide tapPage="hospital">
+<Layout
+  title={title}
+  description={descriptionOf(hospital)}
+  wide
+  tapPage="hospital"
+  picture={picture
+    ? {
+        src: `/pictures/${sharedOf(picture)}`,
+        type: "image/jpeg",
+        width: LOOK.shared.width,
+        height: LOOK.shared.height,
+        alt: `${alt} By TarCare.`,
+      }
+    : null}
+>
   <header><Brand /></header>
   <main class="hospital" data-spot={spot}>
     <Crumbs
@@ -92,7 +109,7 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
                 src={`/pictures/${picture}`}
                 width={LOOK.width}
                 height={LOOK.height}
-                alt={`Map with a pin at ${name}. Shows the way in Google Maps.`}
+                alt={`${alt} Shows the way in Google Maps.`}
               />
             </a>
             <p class="small">

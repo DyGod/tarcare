@@ -8,9 +8,18 @@ import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import type * as Library from "maplibre-gl";
-import { FONTS, LOOK, pictureFor, withoutPicture } from "../../src/data/pictures.ts";
+import type { LayerSpecification } from "maplibre-gl";
+import {
+  BEHIND,
+  LOOK,
+  over,
+  pictureFor,
+  sceneFor,
+  sharedOf,
+  withoutPicture,
+} from "../../src/data/pictures.ts";
 import { hospitals, PICTURES } from "../../src/data/this-site.ts";
-import type { Point } from "../../src/rules/distance.ts";
+import { CIRCLE, DRAWING, SCALES, type Scene } from "../../src/rules/picture.ts";
 
 const { values, positionals } = parseArgs({
   options: { map: { type: "string", default: ".cache/philippines.mbtiles" } },
@@ -65,6 +74,29 @@ async function serve(tile: ReturnType<typeof openMap>["tile"]) {
   return { server, url: `http://127.0.0.1:${address.port}` };
 }
 
+// The sizes in a look are for the first scale. A map from further out has smaller dots, so all that is
+// drawn on it is larger. Their own type is too deep for TypeScript to follow into the browser.
+function sized(layers: LayerSpecification[], scale: number): object[] {
+  const by = SCALES[0] / scale;
+  const larger = (value: unknown) => (typeof value === "number" ? value * by : value);
+  return layers.map((layer) => {
+    if (layer.type === "line") {
+      const width = layer.paint?.["line-width"];
+      // After the way it grows come pairs of a zoom and a width.
+      const wide = Array.isArray(width)
+        ? width.map((value: unknown, i) => (i > 3 && i % 2 === 0 ? larger(value) : value))
+        : larger(width);
+      return { ...layer, paint: { ...layer.paint, "line-width": wide } };
+    }
+    if (layer.type !== "symbol") return layer;
+    return {
+      ...layer,
+      layout: { ...layer.layout, "text-size": larger(layer.layout?.["text-size"]) },
+      paint: { ...layer.paint, "text-halo-width": larger(layer.paint?.["text-halo-width"]) },
+    };
+  });
+}
+
 async function drawAll() {
   const { tile, zooms } = openMap(values.map);
   const { server, url } = await serve(tile);
@@ -72,102 +104,204 @@ async function drawAll() {
   try {
     const page = await browser.newPage();
     await page.goto(url);
-    const map = await page.evaluateHandle(
-      async ({ url, look, fonts, zooms }) => {
+    const looks = SCALES.map((scale) => ({
+      scale,
+      around: sized(LOOK.around, scale),
+      inside: sized(LOOK.inside, scale),
+    }));
+    const maps = await page.evaluateHandle(
+      async ({ url, looks, size, taken, zooms }) => {
         const { Map: LibraryMap, setWorkerUrl } = (await import(
           `${url}/library/maplibre-gl.mjs`
         )) as typeof Library;
         setWorkerUrl(`${url}/library/maplibre-gl-worker.mjs`);
-        // Without an address for letters, the library draws them with the fonts of the page.
-        for (const name of fonts)
-          document.fonts.add(
-            await new FontFace(name, `url(${url}/font)`, { weight: "500 800" }).load(),
-          );
-        const box = document.createElement("div");
-        box.style.cssText = `width: ${look.width}px; height: ${look.height}px`;
-        document.body.append(box);
-        const map = new LibraryMap({
-          container: box,
-          style: {
-            version: 8,
-            sources: {
-              osm: { type: "vector", tiles: [`${url}/tile/{z}/{x}/{y}`], ...zooms },
-              pin: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+        document.fonts.add(
+          await new FontFace("Ours", `url(${url}/font)`, { weight: "400 700" }).load(),
+        );
+        const mapOf = async (layers: object[], scale: number) => {
+          const box = document.createElement("div");
+          box.style.cssText = `width: ${size.width / scale}px; height: ${size.height / scale}px`;
+          document.body.append(box);
+          const map = new LibraryMap({
+            container: box,
+            style: {
+              version: 8,
+              sources: {
+                osm: { type: "vector", tiles: [`${url}/tile/{z}/{x}/{y}`], ...zooms },
+                middle: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+              },
+              layers: layers as Library.StyleSpecification["layers"],
             },
-            layers: look.layers as Library.StyleSpecification["layers"],
-          },
-          pixelRatio: look.scale,
-          fadeDuration: 0,
-          interactive: false,
-          attributionControl: false,
-          canvasContextAttributes: { preserveDrawingBuffer: true },
-        });
-        for (const [name, { width, height, draw }] of Object.entries(look.images)) {
-          const image = new Image(width * look.scale, height * look.scale);
-          image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${image.width}" height="${image.height}" viewBox="0 0 ${width} ${height}">${draw}</svg>`)}`;
-          await image.decode();
-          map.addImage(name, image, { pixelRatio: look.scale });
+            pixelRatio: scale,
+            fadeDuration: 0,
+            interactive: false,
+            attributionControl: false,
+            canvasContextAttributes: { preserveDrawingBuffer: true },
+          });
+          await map.once("load");
+          return map;
+        };
+        const made = new Map<number, { around: Library.Map; inside: Library.Map }>();
+        for (const { scale, around, inside } of looks) {
+          const map = await mapOf(around, scale);
+          // Unseen, and last, because a name gives way to what is above it.
+          for (const [i, [left, top, width, height]] of taken.entries()) {
+            const [wide, high] = [Math.ceil(width / scale), Math.ceil(height / scale)];
+            map.addImage(`taken${i}`, new ImageData(wide, high));
+            map.addLayer({
+              id: `taken${i}`,
+              type: "symbol",
+              source: "middle",
+              layout: {
+                "icon-image": `taken${i}`,
+                "icon-allow-overlap": true,
+                "icon-offset": [
+                  (left + width / 2 - size.width / 2) / scale,
+                  (top + height / 2 - size.height / 2) / scale,
+                ],
+              },
+            });
+          }
+          made.set(scale, { around: map, inside: await mapOf(inside, scale) });
         }
-        await map.once("load");
-        return map;
+        return made;
       },
-      { url, look: LOOK, fonts: FONTS, zooms },
+      { url, looks, size: DRAWING, taken: LOOK.taken, zooms },
     );
-    const drawAt = (at: Point) =>
-      map.evaluate(
-        async (map, { at, down, mostBytes, zooms }) => {
-          const faults: string[] = [];
+    // Says which of the places for the visitor is the first that is not in the water.
+    const show = (scene: Scene) =>
+      maps.evaluate(async (maps, { center, zoom, scale, you }) => {
+        const both = maps.get(scale);
+        if (!both) throw new Error("There is no map of that scale.");
+        const faults: string[] = [];
+        for (const map of [both.around, both.inside]) {
           const listening = map.on("error", ({ error }) => faults.push(error.message));
-          const pin = map.getSource<Library.GeoJSONSource>("pin");
-          await pin?.setData({ type: "Point", coordinates: [at.lon, at.lat] });
-          const show = async (zoom: number) => {
-            map.jumpTo({ center: at, zoom, padding: { top: 2 * down } });
-            map.triggerRepaint();
-            await map.once("idle");
-            return map.queryRenderedFeatures().filter(({ source }) => source === "osm");
-          };
-          let zoom = 0;
-          let isNamed = false;
-          for (const next of zooms) {
-            const seen = await show((zoom = next));
-            // Nearly every town has a part with that name, so it does not say which town this is.
-            isNamed = seen.some(
-              ({ sourceLayer, properties }) =>
-                sourceLayer === "place" && properties.name !== "Poblacion",
-            );
-            if (isNamed) break;
-          }
-          if (!isNamed) await show((zoom = zooms[0] ?? 0));
-          if (!map.queryRenderedFeatures().some(({ source }) => source === "osm"))
-            throw new Error("The map has nothing there.");
+          await map
+            .getSource<Library.GeoJSONSource>("middle")
+            ?.setData({ type: "Point", coordinates: [center.lon, center.lat] });
+          map.jumpTo({ center, zoom });
+          map.triggerRepaint();
+          await map.once("idle");
           listening.unsubscribe();
-          if (faults.length) throw new Error(faults.join(", "));
+        }
+        if (faults.length) throw new Error(faults.join(", "));
+        const { inside } = both;
+        if (!inside.queryRenderedFeatures().some(({ source }) => source === "osm"))
+          throw new Error("The map has nothing there.");
+        const dry = you.findIndex(
+          ({ x, y }) =>
+            !inside.queryRenderedFeatures(
+              [
+                [(x - 30) / scale, (y - 30) / scale],
+                [(x + 30) / scale, (y + 30) / scale],
+              ],
+              { layers: ["water"] },
+            ).length,
+        );
+        return Math.max(0, dry);
+      }, scene);
+    const save = (scale: number, over: string) =>
+      maps.evaluate(
+        async (maps, { scale, over, behind, look, circle, size }) => {
+          const both = maps.get(scale);
+          const whole = new OffscreenCanvas(size.width, size.height);
+          const pen = whole.getContext("2d");
+          if (!both || !pen) throw new Error("There is nothing to draw with.");
+          const put = async (drawing: string, x = 0, y = 0) => {
+            const image = new Image();
+            image.src = `data:image/svg+xml,${encodeURIComponent(drawing)}`;
+            await image.decode();
+            pen.drawImage(image, x, y);
+          };
+          pen.drawImage(both.around.getCanvas(), 0, 0, size.width, size.height);
+          await put(behind);
+          pen.save();
+          pen.beginPath();
+          pen.arc(circle.x, circle.y, circle.r + 1, 0, 2 * Math.PI);
+          pen.clip();
+          pen.drawImage(both.inside.getCanvas(), 0, 0, size.width, size.height);
+          pen.restore();
+          await put(over);
           // The best that is light enough.
-          for (let quality = 80; quality > 0; quality -= 5) {
-            const [, data = ""] = map
-              .getCanvas()
-              .toDataURL("image/webp", quality / 100)
-              .split(",");
-            if (atob(data).length <= mostBytes) return { data, quality, zoom };
-          }
-          throw new Error("No picture of it is light enough.");
+          const pack = async (
+            [left, width]: [number, number],
+            [wide, high]: [number, number],
+            type: string,
+            mostBytes: number,
+          ) => {
+            const cut = new OffscreenCanvas(wide, high);
+            const to = cut.getContext("2d");
+            if (!to) throw new Error("There is nothing to draw with.");
+            to.imageSmoothingQuality = "high";
+            to.drawImage(whole, left, 0, width, size.height, 0, 0, wide, high);
+            for (let quality = 90; quality > 0; quality -= 5) {
+              const blob = await cut.convertToBlob({ type, quality: quality / 100 });
+              if (blob.size > mostBytes) continue;
+              const bytes = new Uint8Array(await blob.arrayBuffer());
+              return {
+                data: btoa(Array.from(bytes, (one) => String.fromCharCode(one)).join("")),
+                quality,
+              };
+            }
+            throw new Error("No picture of it is light enough.");
+          };
+          const page = await pack(
+            [0, size.width],
+            [look.width * look.scale, look.height * look.scale],
+            "image/webp",
+            look.mostBytes,
+          );
+          const { left, width, height, mostBytes } = look.shared;
+          await put(look.mark, left + 40, height - 40 - 104);
+          pen.font = "500 16px Ours";
+          const words = pen.measureText(look.credit).width;
+          pen.fillStyle = "#ffffffd9";
+          pen.fillRect(left + width - words - 20, height - 31, words + 20, 31);
+          pen.fillStyle = "#3c4043";
+          pen.fillText(look.credit, left + width - words - 10, height - 10);
+          return {
+            page,
+            shared: await pack([left, width], [width, height], "image/jpeg", mostBytes),
+          };
         },
-        { at, ...LOOK },
+        {
+          scale,
+          over,
+          behind: BEHIND,
+          look: {
+            width: LOOK.width,
+            height: LOOK.height,
+            scale: LOOK.scale,
+            mostBytes: LOOK.mostBytes,
+            shared: LOOK.shared,
+            mark: LOOK.mark,
+            credit: LOOK.credit,
+          },
+          circle: CIRCLE,
+          size: DRAWING,
+        },
       );
     mkdirSync(PICTURES, { recursive: true });
     for (const hospital of wanted) {
-      const { id, name, at } = hospital;
-      const file = pictureFor(hospital);
-      if (!at || !file) continue;
-      const { data, quality, zoom } = await drawAt(at).catch((cause: unknown) => {
+      const { id, name } = hospital;
+      const file = pictureFor(hospital, hospitals);
+      const scene = sceneFor(hospital, hospitals);
+      if (!scene || !file) continue;
+      const draw = async () => {
+        const you = scene.you[await show(scene)] ?? scene.you[0];
+        return save(scene.scale, over(scene, you));
+      };
+      const { page, shared } = await draw().catch((cause: unknown) => {
         throw new Error(`There is no picture of ${id}, ${name}.`, { cause });
       });
-      for (const old of globSync(`${id}-*.webp`, { cwd: PICTURES })) rmSync(join(PICTURES, old));
-      const bytes = Buffer.from(data, "base64");
-      writeFileSync(join(PICTURES, file), bytes);
-      console.log(
-        `${file}: ${name}, ${(bytes.length / 1000).toFixed(1)} KB, zoom ${zoom}, quality ${quality}`,
-      );
+      for (const old of globSync(`${id}-*.{webp,jpg}`, { cwd: PICTURES }))
+        rmSync(join(PICTURES, old));
+      for (const [to, { data }] of [
+        [file, page],
+        [sharedOf(file), shared],
+      ] as const)
+        writeFileSync(join(PICTURES, to), Buffer.from(data, "base64"));
+      console.log(`${file}: ${name}, quality ${page.quality} and ${shared.quality}`);
     }
   } finally {
     await browser.close();

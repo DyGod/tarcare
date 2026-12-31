@@ -3,7 +3,7 @@ import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } 
 import { join } from "node:path";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
-import { pictureOf } from "./src/data/pictures.ts";
+import { pictureOf, sharedOf } from "./src/data/pictures.ts";
 import { SITE } from "./src/data/site.ts";
 import { hospitals, PICTURES, shown, siteKey, TOWNS, towns } from "./src/data/this-site.ts";
 import { ER_VERSIONS } from "./src/rules/address.ts";
@@ -172,8 +172,9 @@ const pictures: AstroIntegration = {
       const folder = new URL("pictures/", dir);
       mkdirSync(folder);
       for (const hospital of hospitals) {
-        const file = pictureOf(hospital, PICTURES);
-        if (file) copyFileSync(join(PICTURES, file), new URL(file, folder));
+        const file = pictureOf(hospital, hospitals, PICTURES);
+        for (const one of file ? [file, sharedOf(file)] : [])
+          copyFileSync(join(PICTURES, one), new URL(one, folder));
       }
     },
   },

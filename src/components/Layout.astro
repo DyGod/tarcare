@@ -19,6 +19,8 @@ interface Props {
   lang?: "en" | "fil";
   // The path of this page in each language it is there in, for search engines.
   versions?: Record<string, string>;
+  // What a search engine and a chat show, when the page has one of its own.
+  picture?: { src: string; type: string; width: number; height: number; alt: string } | null;
   // For a page with buttons that are counted when tapped. Only its kind goes in a total.
   tapPage?: TapPage;
 }
@@ -29,10 +31,19 @@ const {
   noPreview = false,
   lang = "en",
   versions = {},
+  picture,
   tapPage,
 } = Astro.props;
 const address = new URL(Astro.url.pathname, Astro.site).href;
-// What a chat app shows with a link. tools/looks/draw.ts draws the picture.
+// tools/looks/draw.ts draws the one that all other pages share.
+const seen = picture ?? {
+  src: preview.src,
+  type: "image/png",
+  width: preview.width,
+  height: preview.height,
+  alt: "A tarsier above the logo of TarCare and the words: Locate your nearest ER Now!",
+};
+// What a chat app shows with a link.
 const shown = {
   "og:title": title,
   "og:description": description,
@@ -41,11 +52,11 @@ const shown = {
   "og:site_name": "TarCare",
   // Without it, a chat app takes the words for English.
   ...(lang === "fil" && { "og:locale": "tl_PH" }),
-  "og:image": new URL(preview.src, Astro.site).href,
-  "og:image:type": "image/png",
-  "og:image:width": preview.width,
-  "og:image:height": preview.height,
-  "og:image:alt": "A tarsier above the logo of TarCare and the words: Locate your nearest ER Now!",
+  "og:image": new URL(seen.src, Astro.site).href,
+  "og:image:type": seen.type,
+  "og:image:width": seen.width,
+  "og:image:height": seen.height,
+  "og:image:alt": seen.alt,
 };
 ---
 
@@ -56,6 +67,8 @@ const shown = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {/* Else Google shows only a small picture. */}
+    <meta name="robots" content="max-image-preview:large" />
     <link rel="canonical" href={address} />
     {
       Object.entries(versions).map(([hreflang, path]) => (
