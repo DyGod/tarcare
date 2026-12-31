@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
-import { hospitalFrom, type Hospital } from "../../src/rules/hospital.ts";
-import { isMapped, type ListedPlace } from "../../src/rules/listed.ts";
-import type { Listing } from "../../src/rules/listings.ts";
+import type { Shown } from "../../src/data/shown.ts";
+import type { Hospital } from "../../src/rules/hospital.ts";
+import { isMapped } from "../../src/rules/listed.ts";
 import { hospitalSpots } from "./spots.ts";
-
-type Cell = string | number | null;
+import type { Cell } from "./wrangler.ts";
 
 export interface Table {
   name: "places" | "listings" | "spots";
@@ -53,9 +52,8 @@ export const markOf = (rows: Cell[][][]) =>
     .digest("hex");
 
 // Everything that changes when a place or a listing does. The hospitals among the spots are here
-// too, so that a corrected pin or name is never right in one table and wrong in another. The places are
-// those of placesOn(), as the site may show them.
-export const tablesOf = (places: ListedPlace[], listings: Listing[]): Table[] => [
-  ...shownTables(places.map((place) => hospitalFrom(place, listings))),
+// too, so that a corrected pin or name is never right in one table and wrong in another.
+export const tablesOf = ({ places, hospitals }: Shown): Table[] => [
+  ...shownTables(hospitals),
   { name: "spots", keys: 1, ...hospitalSpots(places.filter(isMapped)) },
 ];

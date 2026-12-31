@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { hashOf, isSlug, numberIn, readAddress, sayingOf, type Link } from "./address.ts";
+import {
+  FROM_CARD,
+  hashOf,
+  isSlug,
+  numberIn,
+  readAddress,
+  sayingOf,
+  type Link,
+} from "./address.ts";
 
 const nothing: Link = {
   hmo: null,
@@ -60,7 +68,7 @@ test("an HMO or a place that cannot be one of ours is not left out unseen", () =
 test("nothing else gets through", () => {
   for (const at of ["", "0", "../terms", "1e9", "-1"])
     expect(readAddress(`#at=${at}`), at).toEqual(nothing);
-  for (const hash of ["#", "#from-card", "#hmo", "#hmo=&near=", "#%", "#lat=14.5605&lon=121.0765"])
+  for (const hash of ["#", FROM_CARD, "#hmo", "#hmo=&near=", "#%", "#lat=14.5605&lon=121.0765"])
     expect(readAddress(hash), hash).toEqual(nothing);
   expect(readAddress("#near=pasig&map=yes&others=true&at=652x")).toEqual({
     ...nothing,

@@ -1,3 +1,4 @@
+import { chosenRow, rows } from "./list.ts";
 import { find } from "./page.ts";
 
 // The list as a drawer over the open map. Where all of the list has room, the styles hide the bar and
@@ -27,7 +28,6 @@ const kept = () => (getComputedStyle(title).position === "sticky" ? title.offset
 // The list scrolls by itself, but without a map, large text goes by under the nearest ER as one page.
 const topInView = () => Math.max(boxOf(inside).top + kept(), boxOf(stay).bottom);
 const isInView = (one: Element) => boxOf(one).bottom > topInView() + 1;
-const chosenRow = () => inside.querySelector<HTMLElement>('li:has(.num[aria-current="true"])');
 
 // Everything in the list from top to bottom, of which the short drawer shows a few.
 const parts = () =>
@@ -47,10 +47,7 @@ export function toListTop() {
 
 // Where the person is in the list. Nothing when they are still at its start.
 export const rowInView = () =>
-  chosenRow() ??
-  (inside.scrollTop + page.scrollTop > 0
-    ? [...inside.querySelectorAll("li")].find(isInView)
-    : undefined);
+  chosenRow() ?? (inside.scrollTop + page.scrollTop > 0 ? rows().find(isInView) : undefined);
 
 // Three rows and a part of the next, which shows that there is more. Fewer when the map would be too
 // small: at last one row alone, or only the bar.
@@ -78,7 +75,7 @@ export function setDrawer(up: boolean) {
   // All of it is behind the drawer then, except for an edge that closes the drawer.
   for (const part of panel.children) part.toggleAttribute("inert", isUp);
   bar.ariaExpanded = String(isUp);
-  const count = inside.querySelectorAll("li").length;
+  const count = rows().length;
   // With only one, the rest is what is said about it.
   const more = count > 1 ? `Show all ${count}` : "Show more";
   find("span", HTMLElement, bar).textContent = isUp ? "Show less" : more;

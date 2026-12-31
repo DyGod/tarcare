@@ -128,11 +128,11 @@ test("the picture of the map leads to directions, and has its credits under it",
   await page.goto(HOSPITAL);
   const way = link(
     page,
-    "Map with a pin at World Citi Medical Center. Shows the way in Google Maps.",
+    "Map with a pin at World Citi Medical Center, one at another hospital, and a dot as an example of where you could be. Shows the way in Google Maps.",
   );
   const directions = await link(page, "Directions").getAttribute("href");
   await expect(way).toHaveAttribute("href", directions ?? "");
-  await expect(picture(page)).toHaveJSProperty("naturalWidth", 672);
+  await expect(picture(page)).toHaveJSProperty("naturalWidth", 1000);
   const credit = page.locator(".picture p");
   await expect(credit).toHaveText("© OpenStreetMap © OpenMapTiles");
   await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute(
@@ -149,6 +149,22 @@ test("the picture of the map leads to directions, and has its credits under it",
     "content-type": "image/webp",
     "cache-control": "public, max-age=31536000, immutable",
   });
+});
+
+test("a page never cuts off the top or bottom of its picture", async ({ page }) => {
+  for (const [width, height] of [
+    [360, 560],
+    [375, 553],
+    [390, 844],
+    [667, 331],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(HOSPITAL);
+    const box = await picture(page).boundingBox();
+    // That of the whole picture. In a wider room, it would be larger than the room is high.
+    expect((box?.width ?? 0) / (box?.height ?? 1), `${width} by ${height}`).toBeLessThan(3.34);
+  }
 });
 
 test("a slow picture has its room from the start, and one that fails keeps it", async ({
@@ -171,7 +187,7 @@ test("a slow picture has its room from the start, and one that fails keeps it", 
   const before = await spots();
   await expect(picture(page)).toHaveJSProperty("complete", false);
   send();
-  await expect(picture(page)).toHaveJSProperty("naturalWidth", 672);
+  await expect(picture(page)).toHaveJSProperty("naturalWidth", 1000);
   expect(await spots()).toEqual(before);
   await page.unroute("**/pictures/*");
   await page.route("**/pictures/*", (route) => route.abort());
@@ -368,7 +384,7 @@ test.describe("without JavaScript", () => {
     await expect(link(page, "Call")).toBeVisible();
     await expect(link(page, "nearest ER")).toHaveAttribute("href", "/er/");
     await expect(page.locator(".hmos li").first()).toBeVisible();
-    await expect(picture(page)).toHaveJSProperty("naturalWidth", 672);
+    await expect(picture(page)).toHaveJSProperty("naturalWidth", 1000);
     await expect(share(page)).toBeHidden();
     // Neither leaves a hole.
     await expect(page.locator("[data-share]")).toHaveCSS("display", "none");

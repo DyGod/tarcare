@@ -27,6 +27,10 @@ export interface Link {
   at: number | null;
 }
 
+// The form after a tap on a card, which passes the hospital and the HMO along without this address saying
+// so. It is no Link.
+export const FROM_CARD = "#from-card";
+
 // Just more than any slug has, so that a link can put no phone number and few words of its own on our page.
 const MOST_IN_SLUG = 110;
 const MOST_DIGITS = 6;

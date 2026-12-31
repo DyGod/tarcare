@@ -136,6 +136,8 @@ export const hospitalSpots = (places: MappedPlace[]) => ({
 
 const ROWS_AT_ONCE = 200;
 
+export const SPOTS_VERSION = "SELECT version FROM loaded WHERE list = 'spots'";
+
 // Makes the table again from nothing, because emptying it would count as writing every row. A search
 // can stop at the first matches, because the rows are in order of importance. The kind can be
 // searched, so that finding only hospitals does not read every spot.
@@ -154,5 +156,14 @@ export function mapSpots(): { version: string; fill: string } {
 );`,
     ...inserts,
   ].join("\n");
-  return { version: createHash("sha256").update(fill).digest("hex"), fill };
+  const version = createHash("sha256").update(fill).digest("hex");
+  return {
+    version,
+    // The version is written last, so a load that stops halfway is done again.
+    fill: [
+      "DELETE FROM loaded WHERE list = 'spots';",
+      fill,
+      `INSERT INTO loaded VALUES ('spots', ${sql(version)});`,
+    ].join("\n"),
+  };
 }

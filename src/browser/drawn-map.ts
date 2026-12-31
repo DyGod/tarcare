@@ -13,7 +13,7 @@ import { looksAt, type Look, type Measured } from "../rules/look.ts";
 import { mapLayers } from "../rules/map-layers.ts";
 import { pinText, type Pin } from "../rules/pins.ts";
 import styles from "../styles/map.css?inline";
-import { GIVE_UP_MS } from "./here.ts";
+import { GIVE_UP_MS } from "./waits.ts";
 
 interface Wanted {
   box: HTMLElement;

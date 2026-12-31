@@ -3,12 +3,15 @@
 // Usage: node tools/pictures/made-up.ts <folder>
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { hospitals } from "../../src/data/hospitals.ts";
-import { pictureFor } from "../../src/data/pictures.ts";
+import { pictureFor, sharedOf } from "../../src/data/pictures.ts";
+import { hospitals } from "../../src/data/this-site.ts";
 
 const [folder] = process.argv.slice(2);
 if (!folder) throw new Error("Say which folder to fill.");
 rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder, { recursive: true });
-const [, ...files] = hospitals.flatMap((hospital) => pictureFor(hospital) ?? []);
-for (const file of files) copyFileSync("tools/pictures/made-up.webp", join(folder, file));
+const [, ...files] = hospitals.flatMap((hospital) => pictureFor(hospital, hospitals) ?? []);
+for (const file of files) {
+  copyFileSync("tools/pictures/made-up.webp", join(folder, file));
+  copyFileSync("tools/pictures/made-up.jpg", join(folder, sharedOf(file)));
+}

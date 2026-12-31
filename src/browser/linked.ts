@@ -1,6 +1,6 @@
 import { pageOf } from "../rules/hospital.ts";
-import { GIVE_UP_MS } from "./here.ts";
-import { ServerFault } from "./page.ts";
+import { ServerFault } from "./ask.ts";
+import { GIVE_UP_MS } from "./waits.ts";
 
 // The hospital that a link from its own page names, read from that page. So a link that someone made
 // up can never show one name and mean another place. Null when we have no such hospital. It fails

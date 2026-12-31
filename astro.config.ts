@@ -3,15 +3,14 @@ import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } 
 import { join } from "node:path";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
-import { hospitals } from "./src/data/hospitals.ts";
-import { pictureOf, PICTURES } from "./src/data/pictures.ts";
-import { SITE, siteKey } from "./src/data/site.ts";
-import { TOWNS, towns } from "./src/data/towns.ts";
+import { pictureOf, sharedOf } from "./src/data/pictures.ts";
+import { SITE } from "./src/data/site.ts";
+import { hospitals, PICTURES, shown, siteKey, TOWNS, towns } from "./src/data/this-site.ts";
 import { ER_VERSIONS } from "./src/rules/address.ts";
 import { entriesOf, MAIN_HMOS, newestDayOfHmo, pageOfHmo } from "./src/rules/hmo-pages.ts";
 import { newestDay, pageOf } from "./src/rules/hospital.ts";
 import { pageOfTown } from "./src/rules/town.ts";
-import { builtFrom, picturesNow } from "./tools/built/data.ts";
+import { builtFrom, picturesIn } from "./tools/built/data.ts";
 import { filesOf } from "./tools/built/files.ts";
 import { BUILT_FROM, type BuiltFrom } from "./tools/built/why-not.ts";
 import { markOfPage, MARKS } from "./tools/indexnow/marks.ts";
@@ -173,8 +172,9 @@ const pictures: AstroIntegration = {
       const folder = new URL("pictures/", dir);
       mkdirSync(folder);
       for (const hospital of hospitals) {
-        const file = pictureOf(hospital);
-        if (file) copyFileSync(join(PICTURES, file), new URL(file, folder));
+        const file = pictureOf(hospital, hospitals, PICTURES);
+        for (const one of file ? [file, sharedOf(file)] : [])
+          copyFileSync(join(PICTURES, one), new URL(one, folder));
       }
     },
   },
@@ -186,8 +186,8 @@ const marked: AstroIntegration = {
   hooks: {
     "astro:build:done": ({ dir }) => {
       const from: BuiltFrom = {
-        ...builtFrom(TOWNS),
-        pictures: picturesNow(),
+        ...builtFrom(shown, TOWNS),
+        pictures: picturesIn(PICTURES, shown),
       };
       writeFileSync(new URL(BUILT_FROM, dir), JSON.stringify(from));
     },

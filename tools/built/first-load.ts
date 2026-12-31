@@ -2,7 +2,7 @@
 // It prints the heaviest page of each kind, because there are more than a thousand.
 import { globSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { townsIn } from "../../src/data/towns.ts";
+import { townNamesIn } from "../../src/data/towns.ts";
 import { pageOfTown } from "../../src/rules/town.ts";
 import { BUILT_FROM, type BuiltFrom } from "./why-not.ts";
 import { filesOf } from "./files.ts";
@@ -26,7 +26,9 @@ const loads = pages.map((page) => ({
 
 // Some of them have the address of a province.
 const { townList } = JSON.parse(readFileSync(new URL(BUILT_FROM, dist), "utf8")) as BuiltFrom;
-const towns = new Set(townsIn(townList).map((town) => `${pageOfTown(town).slice(1)}index.html`));
+const towns = new Set(
+  townNamesIn(townList).map((town) => `${pageOfTown(town).slice(1)}index.html`),
+);
 
 function kindOf(page: string) {
   if (/^hospitals\/\d/.test(page)) return "a hospital";

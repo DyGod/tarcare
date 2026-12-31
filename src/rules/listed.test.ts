@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { checkNumbers, PIN_FROM, readPlaceEdits, withEdits, type ListedPlace } from "./listed.ts";
+import {
+  checkNumbers,
+  PIN_FROM,
+  readOtherPlaces,
+  readPlaceEdits,
+  withEdits,
+  withOthers,
+  type ListedPlace,
+} from "./listed.ts";
 
 const listed: ListedPlace = {
   number: 62,
@@ -87,4 +95,49 @@ test.each([
 test("refuses two edits of one place", () => {
   expect(() => readPlaceEdits([edit, edit])).toThrow("edit 2");
   expect(() => readPlaceEdits({ edits: [] })).toThrow();
+});
+
+const other = {
+  ...{ number: 90, name: "ANA'S INFIRMARY", level: null, owner: "private", phone: null },
+  ...{ street: null, town: "DAGUPAN CITY", province: "DAGUPAN CITY", region: "REGION I", pin },
+  ...{ checked: "2026-12-29", sources: ["https://example.com/open"] },
+};
+
+test("a place that PhilHealth does not list is an infirmary that says so, after the others", () => {
+  const { position, lat, lon, osm, osmName } = pin;
+  const [first, added] = withOthers([listed], readOtherPlaces([other]));
+  expect(first).toBe(listed);
+  expect(added).toMatchObject({ number: 90, kind: "infirmary", level: null, isOther: true });
+  expect(added).toMatchObject({ position, lat, lon, osm, osmName });
+  expect(added).not.toHaveProperty("sources");
+});
+
+test.each([
+  // It could then be the nearest ER.
+  { level: 1 },
+  { kind: "hospital" },
+  { sources: [] },
+  { sources: ["Told by Ana"] },
+  { sources: ["https://"] },
+  { checked: "soon" },
+  { pin: null },
+  { owner: null },
+])("refuses another place with %j", (wrong) => {
+  expect(() => readOtherPlaces([{ ...other, ...wrong }])).toThrow("at place 1");
+});
+
+test("an edit corrects another place, but cannot make it a hospital", () => {
+  const others = readOtherPlaces([other]);
+  const change = { number: 90, listed: other.name };
+  const lay = (edit: object) => withEdits(others, readPlaceEdits([{ ...change, ...edit }]));
+  expect(lay({ phone: "0917 000 0000", level: null })).toEqual([
+    { ...others[0], phone: "0917 000 0000" },
+  ]);
+  expect(() => lay({ level: 1 })).toThrow("gives 90 a level");
+});
+
+test("stops when PhilHealth lists the other place now, or its number was used before", () => {
+  const others = readOtherPlaces([other]);
+  expect(() => withOthers([{ ...listed, number: 90 }], others)).toThrow("the number 90");
+  expect(() => withOthers([], [...others, ...others])).toThrow("the number 90");
 });

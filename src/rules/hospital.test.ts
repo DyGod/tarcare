@@ -54,6 +54,11 @@ test("a corrected name keeps the address of the page", () => {
   expect(shortLinkOf(after.id)).toBe("/h/652");
 });
 
+test("knows whether PhilHealth lists it", () => {
+  expect(from().inPhilHealth).toBe(true);
+  expect(from({ isOther: true }).inPhilHealth).toBe(false);
+});
+
 test("shows only its own HMOs, in the order people pick them from", () => {
   const all = [listing("avega"), listing("etiqa", 7), listing("maxicare")];
   expect(hospitalFrom(listed, all).listings.map(({ hmo }) => hmo)).toEqual(["maxicare", "avega"]);
@@ -147,9 +152,19 @@ test("the title and description say only what the page has", () => {
   const many = from({}, ["maxicare", "intellicare", "medicard", "philcare", "icare"]);
   expect(titleFor(many)).toBe("HMOs at Ana's General Hospital, Pasig City");
   expect(descriptionOf(many)).toBe(
-    "Ana's General Hospital in Pasig City, Metro Manila lists 5 HMOs: iCare, Maxicare, Intellicare and 2 more. See where each one comes from and the day we checked.",
+    "Lists 5 HMOs: iCare, Maxicare, Intellicare, MediCard and PhilCare. Ana's General Hospital, a Level 2 hospital in Pasig City, Metro Manila. Call (02) 8123 4567 before you go.",
   );
-  expect(descriptionOf(from({}, ["maxicare"]))).toContain("lists 1 HMO: Maxicare. See");
+  expect(descriptionOf(from({}, ["maxicare"]))).toMatch(/^Lists 1 HMO: Maxicare\. Ana/);
+  const more = from({}, [
+    "maxicare",
+    "intellicare",
+    "medicard",
+    "philcare",
+    "icare",
+    "etiqa",
+    "avega",
+  ]);
+  expect(descriptionOf(more)).toMatch(/^Lists 7 HMOs: iCare, .*, PhilCare and 2 more\. Ana/);
   expect(titleFor(from())).toBe("Ana's General Hospital, Pasig City: phone and directions");
   const none = from({ ...missing, phone: null, kind: "infirmary", level: null });
   expect(titleFor(none)).toBe("Ana's General Hospital, Pasig City: address");

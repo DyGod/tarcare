@@ -1,0 +1,26 @@
+[
+  {
+    "number": 1700,
+    "name": "ST. JOHN OF THE CROSS HOSPITAL",
+    "level": null,
+    "owner": "private",
+    "phone": "(082) 291-0365 / 291-4727",
+    "street": "RASAY STREET COR. NEW DALIAON, TORIL",
+    "town": "DAVAO CITY",
+    "province": "DAVAO CITY",
+    "region": "REGION XI",
+    "pin": {
+      "position": "check",
+      "lat": 7.017748,
+      "lon": 125.50249,
+      "osm": "w171015510",
+      "osmName": "St. John Medical Clinic",
+      "from": "map"
+    },
+    "checked": "2026-12-29",
+    "sources": [
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vTDZCInOdggw85wvaS4EDslZ9s9mG8RjE0OqQETYx0TcCZABGJlfj607xVv-03s0lXNSRqOzEkbrJn5/pubhtml",
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vRjtSKZgxICBd4otXcIiFMdDv86Zh-gogLoa1QlPYoL8w4N9FvLnoXKuKqW4KkGIKWPlpdgpDCvJiJK/pubhtml"
+    ]
+  }
+]

@@ -1,24 +1,27 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { expect, test, vi } from "vitest";
-import { hospitals, listings } from "../../src/data/hospitals.ts";
-import { placesOn, type SiteName } from "../../src/data/site.ts";
-import { TOWN_LIST, withPlaces } from "../../src/data/towns.ts";
-import { hospitalFrom } from "../../src/rules/hospital.ts";
-import { seed } from "../database/seed.ts";
-import { mapSpots } from "../database/spots.ts";
+import { filesFor, markOfPages, shownOn, type Shown } from "../../src/data/shown.ts";
+import { siteOf, type SiteName } from "../../src/data/site.ts";
+import { TOWN_LIST } from "../../src/data/towns.ts";
+import { inMemory } from "../database/in-memory.ts";
+import { fillWith } from "../database/seed.ts";
 import { markOf, shownTables } from "../database/tables.ts";
-import { builtFrom, codeIn, isMadeUp, markOfPages } from "./data.ts";
-import { whyNot } from "./why-not.ts";
+import { builtFrom, codeIn } from "./data.ts";
+import { whyNot as whyNotOn, type BuiltFrom, type Data } from "./why-not.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 
 const pictures = { madeUp: false, missing: [] };
-const built = { ...builtFrom(TOWN_LIST), sample: false, pictures };
-const same = () => Promise.resolve(built);
+const local = siteOf("local");
+const files = filesFor(local);
+const shown = shownOn("local", files);
+const built = { ...builtFrom(shown, TOWN_LIST), sample: false, pictures };
+const same = () => built;
+const whyNot = (from: BuiltFrom, now: () => Data, look: () => string | Promise<string>) =>
+  whyNotOn(from, local, now, look);
 
 test("the made-up listings are refused before anyone looks at anything else", async () => {
   const look = vi.fn(() => built.mark);
@@ -51,7 +54,7 @@ test("pages with another list of town pages than the one in this repo are refuse
 });
 
 test("pages from before a change to a file, or from other code, are refused", async () => {
-  const now = (change: object) => () => Promise.resolve({ ...built, ...change });
+  const now = (change: object) => () => ({ ...built, ...change });
   expect(await whyNot(built, now({ pages: "other" }), () => built.mark)).toContain("changed after");
   expect(await whyNot(built, now({ code: "other" }), () => built.mark)).toContain("other code");
 });
@@ -102,67 +105,72 @@ test("Git leaves out secrets, whatever site they are for, and everything private
 });
 
 test("the mark of the pages changes with all they show, also what is not in the database", () => {
-  const places = placesOn("dev");
-  const mark = (from = places, all = listings, towns: Parameters<typeof markOfPages>[1] = []) =>
-    markOfPages(
-      from.map((place) => hospitalFrom(place, all)),
-      towns,
-    );
-  const change = (number: number, how: object) =>
-    places.map((place) => (place.number === number ? { ...place, ...how } : place));
+  const { places, listings } = files;
+  const mark = (change: Partial<typeof files> = {}) =>
+    markOfPages(shownOn("dev", { places, listings, towns: [], ...change }));
+  const change = (number: number, how: object) => ({
+    places: places.map((place) => (place.number === number ? { ...place, ...how } : place)),
+  });
   const unmapped = places.find(({ lat }) => lat === null)?.number ?? 0;
   const likely = places.find(({ position }) => position === "check")?.number ?? 0;
-  const town = withPlaces({ province: "Metro Manila", town: "Quezon City" });
-  const moved = { ...town, center: { lat: 14.6, lon: 121 } };
+  const towns = [{ province: "Metro Manila", town: "Quezon City" }];
+  const withTown = shownOn("dev", { places, listings, towns });
+  const moved: Shown = {
+    ...withTown,
+    towns: withTown.towns.map((town) => ({ ...town, center: { lat: 14.6, lon: 121 } })),
+  };
   const marks = [
     mark(),
-    mark(places, listings, [town]),
-    mark(places, listings, [moved]),
+    markOfPages(withTown),
+    markOfPages(moved),
     mark(change(1, { street: "ANOTHER STREET" })),
-    mark(change(1, { website: "https://example.com/another" })),
     mark(change(1, { owner: null })),
+    mark(change(1, { isOther: true })),
     mark(change(likely, { position: "sure" })),
     mark(change(unmapped, { name: "ANOTHER NAME" })),
     mark(change(unmapped, { phone: "0917 000 0000" })),
-    mark(places, [
-      ...listings,
-      { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
-    ]),
+    mark({
+      listings: [
+        ...listings,
+        { place: unmapped, hmo: "maxicare", source: "call", page: null, checked: "2026-12-01" },
+      ],
+    }),
   ];
+  const [first, ...others] = withTown.hospitals;
+  if (!first) throw new Error("There are no hospitals.");
+  const website = { ...first, website: "https://example.com/another" };
+  marks.push(markOfPages({ ...withTown, towns: [], hospitals: [website, ...others] }));
   expect(new Set(marks).size).toBe(marks.length);
-  expect(mark(placesOn("dev"))).toBe(marks[0]);
+  expect(mark()).toBe(marks[0]);
 });
 
-function filled(name: SiteName) {
-  const database = new DatabaseSync(":memory:");
-  for (const name of globSync("*.sql", { cwd: `${root}migrations` }).sort())
-    database.exec(readFileSync(`${root}migrations/${name}`, "utf8"));
-  database.exec(mapSpots().fill);
-  database.exec(seed(placesOn(name), listings).fill);
+async function filled(name: SiteName) {
+  const { inside, database } = inMemory();
+  await fillWith(shownOn(name, files), database);
   const mark = () =>
     markOf(
       shownTables([]).map(({ name, columns }) =>
-        database
+        inside
           .prepare(`SELECT ${columns.join(", ")} FROM ${name} ORDER BY random()`)
           .all()
           .map((row) => Object.values(row) as (string | number | null)[]),
       ),
     );
-  return { database, mark };
+  return { inside, mark };
 }
 
-test("a database that was filled from the same files has the same mark, until a row changes", () => {
-  const { database, mark } = filled("local");
+test("a database that was filled from the same files has the same mark, until a row changes", async () => {
+  const { inside, mark } = await filled("local");
   expect(mark()).toBe(built.mark);
-  database.exec("UPDATE places SET phone_show = NULL, phone_dial = NULL WHERE id = 1");
+  inside.exec("UPDATE places SET phone_show = NULL, phone_dial = NULL WHERE id = 1");
   expect(mark()).not.toBe(built.mark);
 });
 
 test("pages with positions that nobody checked are refused where the database has none", async () => {
   // As if the pages alone had forgotten the rule, both when they were built and now.
-  const shown = hospitals.filter(({ at, isSure }) => at && !isSure);
-  expect(shown.length).toBeGreaterThan(0);
-  expect(await whyNot(built, same, filled("live").mark)).toContain("the same data");
+  const likely = shown.hospitals.filter(({ at, isSure }) => at && !isSure);
+  expect(likely.length).toBeGreaterThan(0);
+  expect(await whyNot(built, same, (await filled("live")).mark)).toContain("the same data");
 });
 
 test("pages for one site are refused on another", async () => {
@@ -172,7 +180,7 @@ test("pages for one site are refused on another", async () => {
 });
 
 // With real pages it would go on to read the database.
-test.skipIf(!isMadeUp(listings))(
+test.skipIf(siteOf(process.env.FOR_SITE).name !== "local")(
   "wrangler refuses to deploy the sample to dev or live",
   () => {
     for (const site of [["--env", "dev"], []]) {

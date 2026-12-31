@@ -1,13 +1,23 @@
 import type { Point } from "../rules/distance.ts";
-import type { NearbyPlace } from "../rules/nearby.ts";
 import type { Pin } from "../rules/pins.ts";
 import type { Drawn } from "./drawn-map.ts";
 import { bringToTop, prepareDrawer, rowInView, setDrawer, toListTop } from "./drawer.ts";
-import { find, keepClear, settle, SLOW_MS } from "./page.ts";
+import {
+  cardOf,
+  goBesideMap,
+  isInList,
+  leaveMap,
+  linkNames,
+  markRow,
+  numberIn,
+  rowOf,
+  rows,
+} from "./list.ts";
+import { find, keepClear, settle } from "./page.ts";
+import { SLOW_MS } from "./waits.ts";
 
 // The part of the map that is there before the library: its frame, its messages and the choice.
 const page = find("main", HTMLElement);
-const offer = find("#to-map", HTMLElement);
 const open = find("#show-map", HTMLButtonElement);
 const panel = find("#map", HTMLElement);
 const text = find("#map-text", HTMLElement);
@@ -15,9 +25,6 @@ const again = find("#map-again", HTMLButtonElement);
 const close = find("#map-close", HTMLButtonElement);
 const me = find("#map-me", HTMLButtonElement);
 const card = find("#chosen", HTMLElement);
-const closer = find("#closer", HTMLElement);
-const list = find("#places", HTMLElement);
-const drawer = find("#results", HTMLElement);
 // Before anything is scrolled to, because a change of size is only noticed later.
 const measure = keepClear(find("#stay", HTMLElement));
 
@@ -29,7 +36,6 @@ export interface Wanted {
   you: string;
   // Those of the list come first, in its order.
   pins: Pin[];
-  card: (place: NearbyPlace) => Node;
 }
 let wanted: Wanted | null = null;
 let last: Wanted | null = null;
@@ -41,31 +47,12 @@ let chosenWith: HTMLElement | null = null;
 // How far down the page was before the map opened.
 let before = 0;
 
-const rows = () => [...list.querySelectorAll("li")];
-const rowOf = (pin: Pin | null) => (pin?.number ? rows()[pin.number - 1] : undefined);
 const headingOf = (within: Element) => find("h3", HTMLElement, within);
-
-// Beside the map, all of a row chooses its hospital, and the name on the card is the link to its page.
-function linkNames(isLinked: boolean) {
-  for (const link of list.querySelectorAll<HTMLAnchorElement>("[data-page]")) {
-    if (isLinked) link.href = link.dataset.page ?? "";
-    else link.removeAttribute("href");
-  }
-}
 
 function setChosen(pin: Pin | null) {
   chosen = pin;
-  for (const row of rows())
-    find(".num", HTMLButtonElement, row).ariaCurrent = String(row === rowOf(pin));
-  const place = find("#chosen-place", HTMLElement);
-  place.replaceChildren(...(pin && wanted ? [wanted.card(pin.place)] : []));
-  if (pin) {
-    // In the row it is a button. Here it only says which pin this is.
-    const number = document.createElement("span");
-    number.className = pin.number ? "num" : "num er";
-    number.textContent = pin.number ? String(pin.number) : pin.isEr ? "ER" : "";
-    find(".num", HTMLElement, place).replaceWith(number);
-  }
+  markRow(pin);
+  find("#chosen-place", HTMLElement).replaceChildren(...(pin ? cardOf(pin) : []));
   card.classList.toggle("er", Boolean(pin?.isEr));
   card.hidden = !pin;
   setDrawer(false);
@@ -88,14 +75,14 @@ function unchoose() {
   setChosen(null);
   keep(null);
   // The list goes to a row that is out of view. The map must not move for a pin.
-  chosenWith?.focus({ preventScroll: !list.contains(chosenWith) });
+  chosenWith?.focus({ preventScroll: !isInList(chosenWith) });
 }
 
 function chooseAgain(place: number) {
   const pin = wanted?.pins.find((one) => one.place.id === place);
   if (!pin) return;
   const row = rowOf(pin);
-  chosenWith = row ? find(".num", HTMLButtonElement, row) : null;
+  chosenWith = row ? numberIn(row) : null;
   setChosen(pin);
 }
 
@@ -173,23 +160,11 @@ export function openMap(next: Wanted, choice: number | null) {
   wanted = next;
   before = scrollY;
   page.classList.add("with-map");
-  offer.hidden = true;
   panel.hidden = false;
-  // Nothing of the page is above the list now, so it goes in the list.
-  if (!drawer.contains(closer)) list.before(closer);
+  goBesideMap(next.pins, choose);
   // The browser remembers how far the list was scrolled, also when it has other rows by now.
   if (next !== last) toListTop();
   last = next;
-  for (const [i, row] of rows().entries()) {
-    const button = find(".num", HTMLButtonElement, row);
-    const pin = next.pins[i];
-    if (!pin) continue;
-    button.textContent = String(pin.number);
-    button.ariaLabel = `${pin.number}. Show ${pin.place.name} on the map`;
-    button.onclick = () => {
-      choose(pin, button);
-    };
-  }
   void draw(next);
   if (choice !== null) chooseAgain(choice);
   settle();
@@ -204,10 +179,8 @@ export function closeMap() {
   drawing.abort();
   drawn = null;
   page.classList.remove("with-map", "map-failed");
-  linkNames(true);
   panel.hidden = true;
-  offer.hidden = false;
-  if (list.previousElementSibling === closer) panel.before(closer);
+  leaveMap();
   setChosen(null);
   measure();
   settle();

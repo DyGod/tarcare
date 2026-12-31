@@ -6,6 +6,8 @@ interface Numbered {
   street: string | null;
   town: string;
   province: string;
+  // PhilHealth did not list it, so it may stay out of the new list too.
+  isOther?: true;
 }
 
 // What a person decided about a number whose place is no longer in PhilHealth's list as it was. `now`
@@ -40,6 +42,8 @@ export interface Kept<T> {
   fresh: T[];
   // Numbers that nobody has decided about. While there is one, `places` is not to be used.
   lost: Numbered[];
+  // The numbers of other places that PhilHealth lists now.
+  found: number[];
 }
 
 // PhilHealth counts its list anew each time, so one more hospital moves all that come after it. Our
@@ -82,12 +86,17 @@ export function keepNumbers<T extends Numbered>(
   pair(nameAndTown);
 
   const fresh = listed.filter((place) => !numbers.has(place));
-  const lost = before.filter((place) => !taken.has(place.number) && !isGone(place));
+  const lost = before.filter(
+    (place) => !place.isOther && !taken.has(place.number) && !isGone(place),
+  );
   let last = Math.max(0, ...[...before, ...decisions].map(({ number }) => number));
   for (const place of fresh) numbers.set(place, ++last);
   return {
     places: listed.map((place) => ({ ...place, number: numbers.get(place) ?? 0 })),
     fresh,
     lost,
+    found: before
+      .filter(({ number, isOther }) => isOther && taken.has(number))
+      .map(({ number }) => number),
   };
 }
