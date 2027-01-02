@@ -1,6 +1,7 @@
 import { distanceKm, type Point } from "./distance.ts";
 import { HMOS, type Hmo } from "./hmos.ts";
 import { count, countPlaces, listed, MOST_NAMED, type Hospital } from "./hospital.ts";
+import { isEr } from "./nearby.ts";
 import { AROUND, isOwnProvince, pageOfProvince } from "./province.ts";
 import { slugOf, words } from "./words.ts";
 
@@ -86,7 +87,7 @@ const MOST_OUTSIDE = 3;
 export const nearestOutside = (town: TownName, center: Point, every: Hospital[]): Town["outside"] =>
   every
     .flatMap((place) =>
-      isHospital(place) && place.at && !isSameTown(townOf(place), town)
+      isEr(place) && place.at && !isSameTown(townOf(place), town)
         ? [{ ...place, km: distanceKm(center, place.at) }]
         : [],
     )

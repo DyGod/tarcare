@@ -188,3 +188,9 @@ test("an infirmary is never labelled as a hospital level", () => {
   expect(shortKind({ kind: "infirmary", level: null })).toBe("Inf");
   expect(shortKind({ kind: "hospital", level: 3 })).toBe("L3");
 });
+
+test("a hospital for mental health only is in the list, and never the nearest ER", () => {
+  const { places, er } = findNearby(at, [listed(567, 0.01), place(2, 0.1)]);
+  expect(places.map(({ id }) => id)).toEqual([567]);
+  expect(er?.id).toBe(2);
+});
