@@ -3,7 +3,7 @@
 `places.json` lists the 1,934 hospitals and infirmaries of the Philippines that PhilHealth accredits.
 
 - Names, levels, addresses and phone numbers come from [PhilHealth's list of accredited hospitals and infirmaries](https://www.philhealth.gov.ph/partners/providers/facilities/accredited/), updated 30 September 2026. The list also has email addresses. We leave them out.
-- Coordinates come from OpenStreetMap, extracted on 22 December 2026. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+- Coordinates come from OpenStreetMap, extracted on 22 December 2026, and on 1 January 2027 for the numbers from 1701. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - Pins in `place-edits.json` with `"from": "overture"` come from the places of [Overture Maps](https://docs.overturemaps.org/attribution/), release 2026-12-16.0, under [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/). Most began as the Facebook page of the hospital, and one came from Foursquare, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They have no `osm`.
 - The file is shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
