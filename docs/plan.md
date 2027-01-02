@@ -20,7 +20,7 @@ When a request fails, the page shows the last results saved on the phone, with w
 ## Rules
 
 - The terms page says that a missing HMO means we do not know. No page ever says a hospital refuses an HMO.
-- The nearest ER is always a Level 1 to 3 hospital, however far it is.
+- The nearest ER is always a Level 1 to 3 hospital, however far it is. Hospitals for mental health only are left out, by number in `src/rules/nearby.ts`. The owner decided that on 2 January 2027.
 - The server uses a location to answer one request. It does not store or log it. We keep only [totals](#totals), which say nothing about a person.
 - Nobody can pay for a higher position.
 - There is one page for each hospital, and one for each town where we know enough. See [Town pages](#town-pages). Each of the 8 main HMOs has one too, as in [HMO pages](#hmo-pages). There is none for HMO and city pairs. Those would be near copies of each other, which search engines treat as spam.

@@ -171,7 +171,9 @@ test("every place has a page that says all we know about it, without a script", 
       `${answerOf(place)} A plan can still exclude it. ${
         place.phone ? "Call first." : "Ask your HMO or the hospital first."
       }`,
-      ...(listingsOf.has(place.id) ? [] : ["We have no list to show yet."]),
+      ...(listingsOf.has(place.id)
+        ? ["Suggest an update"]
+        : ["We have no list to show yet.", "Do you know which HMOs it takes? Tell us"]),
       ...(listingsOf.has(place.id) ? ["HMO not here? We do not know if it is accepted."] : []),
     ];
     expect(plain(html)).toContain(`title="${kindOf(place)}"`);

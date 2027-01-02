@@ -153,7 +153,9 @@ test("the nearest ERs outside a town are hospitals with a place on the map", () 
   ];
   const outside = nearestOutside(PASIG, { lat: 14.5, lon: 121 }, [
     ...[inside, far, near, small, unmapped],
+    { ...near, id: 567 },
   ]);
+  // The last one is for mental health only.
   expect(outside.map(({ id }) => id)).toEqual([near.id, far.id]);
   expect(outside[0]?.km).toBeCloseTo(11.1, 1);
 });
