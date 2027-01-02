@@ -18,8 +18,8 @@ import {
 
 test.beforeEach(useOwnNetwork);
 
-const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
-const ILOILO = { latitude: 10.7202, longitude: 122.5621 };
+const HONG_KONG = { latitude: 22.3, longitude: 114.17 };
+const SANDAKAN = { latitude: 5.84, longitude: 118.117 };
 
 test("shows the nearest places, with directions and a number to call", async ({ page }) => {
   await allowLocation(page, PASIG);
@@ -187,12 +187,14 @@ test("goes back to the start, and a refresh keeps the list", async ({ page }) =>
   await expect(startTitle(page)).toBeFocused();
 });
 
-for (const [city, at] of Object.entries({ Iloilo: ILOILO, Dumaguete: DUMAGUETE }))
-  test(`says so outside the area, in ${city}`, async ({ page }) => {
+for (const [city, at] of Object.entries({ "Hong Kong": HONG_KONG, Sandakan: SANDAKAN }))
+  test(`says so outside the Philippines, in ${city}`, async ({ page }) => {
     await allowLocation(page, at);
     await chooseHmo(page);
     await useMyLocation(page);
-    await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "You are outside the Philippines" }),
+    ).toBeVisible();
   });
 
 test("offers another way while the browser still waits for permission", async ({ page }) => {

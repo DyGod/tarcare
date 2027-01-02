@@ -18,11 +18,6 @@ if (!tablePath || !mapPath) {
   process.exit(1);
 }
 
-const LUZON = /^(CORDILLERA|NATIONAL CAPITAL|REGION (I|II|III|IV-A|IV-B|V)$)/;
-const CEBU = new Set(["CEBU PROVINCE", "CEBU CITY", "LAPU-LAPU CITY", "MANDAUE CITY"]);
-const covered = (place: ListedPlace) =>
-  LUZON.test(place.region) || CEBU.has(place.province) || place.region === "REGION XI";
-
 function readTable(path: string): Word[] {
   const [, ...lines] = readFileSync(path, "utf8").trimEnd().split("\n");
   return lines.flatMap((line) => {
@@ -73,7 +68,7 @@ const {
   lost,
   found,
 } = keepNumbers(
-  readHospitalTable(readTable(tablePath)).filter(covered),
+  readHospitalTable(readTable(tablePath)),
   listedPlaces,
   readDecisions(JSON.parse(readFileSync("data/place-numbers.json", "utf8"))),
 );

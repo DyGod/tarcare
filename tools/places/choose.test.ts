@@ -52,15 +52,7 @@ describe("drops what nobody would", () => {
   });
 });
 
-test("covers cities and towns everywhere, and the rest only where we list hospitals", () => {
-  const iloilo = { lat: 10.72, lon: 122.562, in: { town: "Iloilo City", province: "Iloilo" } };
-  expect(
-    chooseSpots([
-      mapped({ name: "Iloilo City", place: "city", admin_level: "6" }, iloilo),
-      barangay("Jaro", iloilo),
-      mapped({ name: "SM City Iloilo", shop: "mall", wikidata: "Q1" }, iloilo),
-    ]),
-  ).toMatchObject([{ name: "Iloilo City", area: "Iloilo" }]);
+test("leaves out what is in another country", () => {
   const abroad = { in: { town: null, province: null } };
   expect(names(mapped({ name: "Sandakan", place: "city" }, abroad))).toEqual([]);
 });
@@ -85,7 +77,7 @@ test("puts cities first, then towns, well-known spots, barangays and the rest", 
   ).toEqual(["Pasig", "Pateros", "Ortigas Station", "Pinagbuhatan", "Oranbo", "Greenwoods"]);
 });
 
-test("puts towns where we list hospitals before the others", () => {
+test("puts the bigger of two towns with one name first", () => {
   const town = (province: string, at: { lat: number; lon: number }, population: string) =>
     mapped(
       { name: "San Isidro", place: "town", population },
@@ -93,7 +85,7 @@ test("puts towns where we list hospitals before the others", () => {
     );
   const bohol = town("Bohol", { lat: 9.86, lon: 123.95 }, "90000");
   const isabela = town("Isabela", { lat: 16.73, lon: 121.63 }, "30000");
-  expect(chooseSpots([bohol, isabela]).map(({ area }) => area)).toEqual(["Isabela", "Bohol"]);
+  expect(chooseSpots([isabela, bohol]).map(({ area }) => area)).toEqual(["Bohol", "Isabela"]);
 });
 
 test("keeps one of a point and a border for the same barangay, at the point", () => {

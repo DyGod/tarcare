@@ -100,6 +100,10 @@ test(
     );
     const differs = [...squares].filter((square) => {
       const [y = 0, x = 0] = square.split(",").map(Number);
+      // The list reaches 50 km, so what is farther than about 100 km away changes nothing in it.
+      const near = all.filter(
+        ({ lat, lon }) => Math.abs(lat - y / 100) < 1 && Math.abs(lon - x / 100) < 1,
+      );
       const lists = beside
         .filter(([north, east]) => Math.abs(north) === Math.abs(east))
         .map(([north, east]) => ({
@@ -108,7 +112,7 @@ test(
         }))
         .filter(isCovered)
         .map((at) =>
-          save(at, all)
+          save(at, near)
             .answer.places.map(({ id }) => id)
             .join(),
         );

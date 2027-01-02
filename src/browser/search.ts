@@ -196,8 +196,8 @@ export function searchIn(page: Page) {
       if (!answer.covered) {
         page.show({
           screen: "problem",
-          title: "We are not there yet",
-          text: "TarCare does not cover this area yet. It covers Luzon, Cebu and Davao.",
+          title: "You are outside the Philippines",
+          text: "TarCare covers only the Philippines. If your phone is wrong, choose another place.",
           next: "elsewhere",
         });
         return;

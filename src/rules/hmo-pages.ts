@@ -142,15 +142,13 @@ export const titleOfHmo = ({ name }: Named) => `${name} accredited hospitals by 
 
 export const headingOfHmo = ({ name }: Named) => `${name} accredited hospitals we know of`;
 
-const WHERE = "in Luzon, Cebu and the Davao Region";
-
 // What stands before "Call first." in the first lines.
 export function aboutHmo({ name }: Named, entries: Entry[]): string {
   const day = newestDayOfHmo(entries);
   if (!day)
-    return `We do not know yet which hospitals ${WHERE} list ${name}. This is not ${name}'s own page. A plan can still exclude a hospital.`;
+    return `We do not know yet which hospitals in the Philippines list ${name}. This is not ${name}'s own page. A plan can still exclude a hospital.`;
   const one = entries.length === 1;
-  return `We know ${countPlaces(entries.map(({ place }) => place))} ${WHERE} that ${one ? "lists" : "list"} ${name}. We last checked ${one ? "it" : "one"} on ${formatDay(day, null, "long")}. This is not ${name}'s own page, and the list is not complete. A plan can still exclude a hospital.`;
+  return `We know ${countPlaces(entries.map(({ place }) => place))} in the Philippines that ${one ? "lists" : "list"} ${name}. We last checked ${one ? "it" : "one"} on ${formatDay(day, null, "long")}. This is not ${name}'s own page, and the list is not complete. A plan can still exclude a hospital.`;
 }
 
 export function descriptionOfHmo({ name }: Named, entries: Entry[]): string {

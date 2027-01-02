@@ -1,4 +1,3 @@
-import { isCovered } from "../../src/rules/area.ts";
 import { distanceKm, type Point } from "../../src/rules/distance.ts";
 import { TIER, type Tier } from "../../src/rules/spots.ts";
 import { words } from "../../src/rules/words.ts";
@@ -69,7 +68,6 @@ function tierOf(spot: MappedSpot): Tier | null {
     if (place === "city") return TIER.city;
     if (place === "town" && (level === "6" || !level)) return TIER.town;
   }
-  if (!isCovered(spot)) return null;
   if (spot.kind === "landmark") return landmarkTier(spot);
   if (level === "10" && place !== "town") return TIER.barangay;
   // Levels 11 and 12 are the parts of a barangay, such as "Purok 2".
@@ -206,9 +204,6 @@ export function chooseSpots(mapped: MappedSpot[]): ChosenSpot[] {
         weight: Math.max(...near.map((other) => people(other.spot) || other.spot.metres)),
       };
     })
-    .sort(
-      (a, b) =>
-        a.tier - b.tier || Number(isCovered(b)) - Number(isCovered(a)) || b.weight - a.weight,
-    );
+    .sort((a, b) => a.tier - b.tier || b.weight - a.weight);
   return mergeLandmarks(chosen).map(({ weight: _, isLandmark: __, ...spot }) => spot);
 }

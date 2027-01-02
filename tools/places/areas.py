@@ -98,4 +98,5 @@ class Areas:
         province = self.province(point)
         town = self.inside("town", point) or self.stated(point, tags) or self.neighbouring(point)
         # Near the edge of a province the nearest town can be in the other one.
-        return {"town": town if (province, plain(town or "")) in self.town_by_name else None, "province": province}
+        # A border can be spelled in another way than the town itself, such as "Miagao" and "Miag-ao".
+        return {"town": self.town_by_name.get((province, plain(town or ""))), "province": province}
