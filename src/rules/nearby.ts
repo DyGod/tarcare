@@ -20,7 +20,7 @@ export type NearbyAnswer =
       covered: true;
       // Only matches. When there is none, the nearest places of any kind.
       places: NearbyPlace[];
-      // The closest hospital whatever its HMOs, however far it is.
+      // The closest hospital with an ER for anyone, whatever its HMOs, however far it is.
       er: NearbyPlace;
       // The closest infirmary, when it is closer and the ER is far. It may help first.
       infirmary: NearbyPlace | null;
@@ -40,7 +40,14 @@ const byDistance = (places: Place[], at: Point): NearbyPlace[] =>
     .map((place) => ({ ...place, km: distanceKm(at, place) }))
     .sort((a, b) => a.km - b.km || Number(isMatch(b)) - Number(isMatch(a)) || a.id - b.id);
 
-const isHospital = ({ kind }: Place) => kind === "hospital";
+// Hospitals for one kind of illness, where someone who is hurt or cannot breathe would lose time. By
+// number, because neither PhilHealth's list nor its levels say it. The owner decides each one.
+const NOT_AN_ER = new Set([
+  567, // National Center for Mental Health, Mandaluyong
+]);
+
+export const isEr = ({ id, kind }: Pick<Place, "id" | "kind">) =>
+  kind === "hospital" && !NOT_AN_ER.has(id);
 
 // Takes every place we have, because the nearest ER can be far. `except` is a place they already know.
 // It leaves only the list, and is still the nearest ER when it is.
@@ -48,9 +55,9 @@ export function findNearby(at: Point, every: Place[], except?: number): NearbyAn
   if (!isCovered(at)) return { covered: false, places: [], er: null, infirmary: null };
   const known = byDistance(every, at);
   const near = known.filter(({ id, km }) => km <= REACH_KM && id !== except);
-  const er = known.find(isHospital);
+  const er = known.find(isEr);
   if (!er) throw new Error("There is no hospital to show as the nearest ER.");
-  const [closest] = known;
+  const closest = known.find(({ kind }) => kind === "infirmary");
   const infirmary = er.km > FAR_ER_KM && closest && closest.km < er.km ? closest : null;
   const matches = near.filter(isMatch);
   const places = (matches.length ? matches : near).slice(0, MOST_SHOWN);
