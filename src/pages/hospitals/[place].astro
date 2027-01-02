@@ -234,7 +234,9 @@ const spot = JSON.stringify({ place: id, name, area, ...at });
       }
       <ul class="links">
         <li>
-          <a href={`/report/${hashOf({ at: id })}`}><Icon name="tell" size={24} />Suggest an update</a>
+          <a href={`/report/${hashOf({ at: id })}`}><Icon name="tell" size={24} />{
+              listings.length ? "Suggest an update" : "Do you know which HMOs it takes? Tell us"
+            }</a>
         </li>
         <li>
           {
