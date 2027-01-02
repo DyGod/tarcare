@@ -6,3 +6,5 @@ allowBuilds:
 overrides:
   svgo>css-select: ^7.0.0
   svgo>css-what: ^8.1.0
+  # The same for miniflare, which wrangler runs on this Mac.
+  miniflare>ws: ^8.23.4
