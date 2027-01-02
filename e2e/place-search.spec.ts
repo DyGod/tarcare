@@ -158,7 +158,7 @@ test("never puts what was typed or chosen in the address of a request, or a posi
   expect((await addresses()).filter((one) => /14\.62158|121\.05011/.test(one))).toEqual([]);
 });
 
-for (const city of ["Iloilo City", "Dumaguete"])
+for (const city of ["Tacloban", "Tagbilaran"])
   test(`finds ${city}, and says we are not there yet`, async ({ page }) => {
     await type(page, city);
     await spots(page).first().click();

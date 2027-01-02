@@ -32,7 +32,7 @@ const DAY = "2026-12-25";
 const MANILA = { lat: 14.5987, lon: 121.0312 };
 const BATANGAS = { lat: 13.8512, lon: 121.2034 };
 // Across the sea from what we list.
-const DUMAGUETE = { lat: 9.307, lon: 123.308 };
+const TACLOBAN = { lat: 11.244, lon: 125.004 };
 
 const send = (path: string, body: unknown, change: object = {}, type = "application/json") =>
   app.request(
@@ -83,7 +83,7 @@ test("a search adds 1 for its day, its HMO, the town of the nearest ER and what 
 });
 
 test("a search outside our area has no town, and one that is wrong is not counted", async () => {
-  await search({ ...DUMAGUETE, hmo: "icare" });
+  await search({ ...TACLOBAN, hmo: "icare" });
   await search({ lat: "14.6", lon: 121.03 });
   await search({ ...MANILA, hmo: "'; DROP TABLE searches; --" });
   expect(await kept("searches")).toEqual([

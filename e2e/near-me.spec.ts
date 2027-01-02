@@ -18,8 +18,8 @@ import {
 
 test.beforeEach(useOwnNetwork);
 
-const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
-const ILOILO = { latitude: 10.7202, longitude: 122.5621 };
+const TACLOBAN = { latitude: 11.244, longitude: 125.004 };
+const TAGBILARAN = { latitude: 9.65, longitude: 123.855 };
 
 test("shows the nearest places, with directions and a number to call", async ({ page }) => {
   await allowLocation(page, PASIG);
@@ -187,7 +187,7 @@ test("goes back to the start, and a refresh keeps the list", async ({ page }) =>
   await expect(startTitle(page)).toBeFocused();
 });
 
-for (const [city, at] of Object.entries({ Iloilo: ILOILO, Dumaguete: DUMAGUETE }))
+for (const [city, at] of Object.entries({ Tagbilaran: TAGBILARAN, Tacloban: TACLOBAN }))
   test(`says so outside the area, in ${city}`, async ({ page }) => {
     await allowLocation(page, at);
     await chooseHmo(page);

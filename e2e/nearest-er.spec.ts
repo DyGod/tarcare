@@ -29,7 +29,7 @@ const BAGUIO = { latitude: 16.4124, longitude: 120.593 };
 const BALABAC = { latitude: 7.987, longitude: 117.064 };
 // An island with one infirmary.
 const CUYO = { latitude: 10.85, longitude: 121.01 };
-const DUMAGUETE = { latitude: 9.307, longitude: 123.308 };
+const TACLOBAN = { latitude: 11.244, longitude: 125.004 };
 const pin = (page: Page) => page.locator("#risk");
 const rows = (page: Page) => page.locator("#places > li");
 const erButton = (page: Page) => page.getByRole("button", { name: "Nearest ER now" });
@@ -135,7 +135,7 @@ test("says that an infirmary is closer when the ER is across the sea", async ({ 
   await expectSound(page);
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).getByText("Infirmary", { exact: true })).toBeVisible();
-  await expect(pin(page)).toContainText(/, 15\d\.\d\skm\./);
+  await expect(pin(page)).toContainText(/, 10\d\.\d\skm\./);
   await expect(pin(page).getByRole("link", { name: /^Directions to / })).toBeVisible();
 
   await page.getByRole("button", { name: /Change HMO or place$/ }).click();
@@ -287,7 +287,7 @@ test("Nearest ER now says when the signal is slow, and offers to type while find
 });
 
 test("Nearest ER now outside the area leads to another place, then the ER", async ({ page }) => {
-  await allowLocation(page, DUMAGUETE);
+  await allowLocation(page, TACLOBAN);
   await page.goto("/");
   await erButton(page).click();
   await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeFocused();
