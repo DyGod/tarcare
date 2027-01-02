@@ -366,7 +366,7 @@ test("a report has the hospital filled in, also for one that is not on the map",
 }) => {
   await page.goto(NO_POINT);
   const name = await title(page).innerText();
-  await link(page, "Suggest an update").click();
+  await link(page, "Do you know which HMOs it takes? Tell us").click();
   const place = page.getByRole("button", { name: /^Hospital / });
   await expect(place).toContainText(name);
   await expect(place).toContainText("Bangued, Abra");
