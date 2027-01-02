@@ -1,4 +1,5 @@
 import type { Point } from "./distance.ts";
+import { SOUTH } from "./outline.ts";
 
 type Corner = [lat: number, lon: number];
 
@@ -123,5 +124,9 @@ function inside({ lat, lon }: Point, corners: Corner[]): boolean {
   return odd;
 }
 
-// True in Luzon, Cebu and the Davao Region, the places we list.
-export const isCovered = (at: Point) => [LUZON, CEBU, DAVAO].some((area) => inside(at, area));
+// Panay, Guimaras, Negros and most of Mindanao. A ring inside another one is a hole.
+const inSouth = (at: Point) => SOUTH.filter((ring) => inside(at, ring)).length % 2 === 1;
+
+// True in the places we list.
+export const isCovered = (at: Point) =>
+  [LUZON, CEBU, DAVAO].some((area) => inside(at, area)) || inSouth(at);

@@ -22,10 +22,15 @@ export function areaOf(place: Pick<ListedPlace, "town" | "province" | "region">)
 // The province around each city that is in none. People look for its hospitals there too.
 export const AROUND: Record<string, string> = {
   "Angeles City": "Pampanga",
+  "Bacolod City": "Negros Occidental",
   "Baguio City": "Benguet",
+  "Cagayan de Oro City": "Misamis Oriental",
   "Cebu City": "Cebu",
+  "Cotabato City": "Maguindanao del Norte",
   "Dagupan City": "Pangasinan",
   "Davao City": "Davao del Sur",
+  "Iligan City": "Lanao del Norte",
+  "Iloilo City": "Iloilo",
   "Lapu-Lapu City": "Cebu",
   "Lucena City": "Quezon",
   "Mandaue City": "Cebu",
@@ -33,6 +38,7 @@ export const AROUND: Record<string, string> = {
   "Olongapo City": "Zambales",
   "Puerto Princesa City": "Palawan",
   "Santiago City": "Isabela",
+  "Zamboanga City": "Zamboanga del Sur",
 };
 
 // Those have pages of their own, but someone may look for them on this one.
@@ -41,7 +47,11 @@ export const besideOf = (province: string): string[] =>
     ? [AROUND[province]]
     : Object.keys(AROUND).filter((city) => AROUND[city] === province);
 
-// The three parts of the country that we list, in the words of the first page.
-export const PARTS = ["Luzon", "Cebu", "Davao Region"] as const;
+// The three parts of the country, as people there call them. We do not list all of the last two yet.
+export const PARTS = ["Luzon", "Visayas", "Mindanao"] as const;
 export const partOf = ({ region }: Pick<ListedPlace, "region">): (typeof PARTS)[number] =>
-  region === "REGION VII" ? "Cebu" : region === "REGION XI" ? "Davao Region" : "Luzon";
+  /^REGION VI{1,3}$/.test(region)
+    ? "Visayas"
+    : /^(REGION (IX|X|XI|XII)|CARAGA.*|BANGSAMORO.*)$/.test(region)
+      ? "Mindanao"
+      : "Luzon";

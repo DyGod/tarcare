@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { areaOf, besideOf, provinceOf } from "./province.ts";
+import { areaOf, besideOf, partOf, provinceOf } from "./province.ts";
 import { slugOf } from "./words.ts";
 
 const NCR = "NATIONAL CAPITAL REGION & RIZAL";
@@ -11,6 +11,7 @@ test.each([
   ["ANTIPOLO", "PROVINCE OF RIZAL", NCR, "Antipolo, Rizal"],
   ["BARILI", "CEBU PROVINCE", "REGION VII", "Barili, Cebu"],
   ["CEBU CITY", "CEBU CITY", "REGION VII", "Cebu City"],
+  ["JANIUAY", "ILOILO PROVINCE", "REGION VI", "Janiuay, Iloilo"],
   ["BONTOC", "MOUNTAIN PROVINCE", "CORDILLERA", "Bontoc, Mountain Province"],
 ])("says where a hospital in %s is", (town, province, region, area) => {
   expect(areaOf({ town, province, region })).toBe(area);
@@ -28,4 +29,17 @@ test("a city in no province and the province around it lead to each other", () =
   expect(besideOf("Mandaue City")).toEqual(["Cebu"]);
   expect(besideOf("Cebu")).toEqual(["Cebu City", "Lapu-Lapu City", "Mandaue City"]);
   expect(besideOf("Metro Manila")).toEqual([]);
+});
+
+test.each([
+  ["REGION V", "Luzon"],
+  ["REGION IV-B", "Luzon"],
+  [NCR, "Luzon"],
+  ["REGION VI", "Visayas"],
+  ["REGION VII", "Visayas"],
+  ["REGION IX", "Mindanao"],
+  ["REGION XI", "Mindanao"],
+  ["BANGSAMORO AUTONOMOUS REGION OF MUSLIM MINDANAO", "Mindanao"],
+])("%s is in %s", (region, part) => {
+  expect(partOf({ region })).toBe(part);
 });

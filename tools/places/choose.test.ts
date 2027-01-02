@@ -53,14 +53,14 @@ describe("drops what nobody would", () => {
 });
 
 test("covers cities and towns everywhere, and the rest only where we list hospitals", () => {
-  const iloilo = { lat: 10.72, lon: 122.562, in: { town: "Iloilo City", province: "Iloilo" } };
+  const tacloban = { lat: 11.244, lon: 125.004, in: { town: "Tacloban", province: "Leyte" } };
   expect(
     chooseSpots([
-      mapped({ name: "Iloilo City", place: "city", admin_level: "6" }, iloilo),
-      barangay("Jaro", iloilo),
-      mapped({ name: "SM City Iloilo", shop: "mall", wikidata: "Q1" }, iloilo),
+      mapped({ name: "Tacloban", place: "city", admin_level: "6" }, tacloban),
+      barangay("Abucay", tacloban),
+      mapped({ name: "Robinsons Place Tacloban", shop: "mall", wikidata: "Q1" }, tacloban),
     ]),
-  ).toMatchObject([{ name: "Iloilo City", area: "Iloilo" }]);
+  ).toMatchObject([{ name: "Tacloban", area: "Leyte" }]);
   const abroad = { in: { town: null, province: null } };
   expect(names(mapped({ name: "Sandakan", place: "city" }, abroad))).toEqual([]);
 });
