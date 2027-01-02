@@ -18,18 +18,6 @@ if (!tablePath || !mapPath) {
   process.exit(1);
 }
 
-const COVERED_REGION =
-  /^(CORDILLERA|NATIONAL CAPITAL|REGION (I|II|III|IV-A|IV-B|V|VI|IX|X|XI|XII)$)/;
-// Of regions that we cover only in part. Those of Bangsamoro lie between two regions that we cover,
-// and for 167 barangays there the nearest hospital is one of them.
-const COVERED_PROVINCE = new Set([
-  ...["CEBU PROVINCE", "CEBU CITY", "LAPU-LAPU CITY", "MANDAUE CITY", "NEGROS ORIENTAL"],
-  ...["COTABATO CITY", "LANAO DEL SUR", "MAGUINDANAO DEL NORTE", "MAGUINDANAO DEL SUR"],
-]);
-// tools/places/outline.py has the same areas, for where people can search.
-const covered = (place: ListedPlace) =>
-  COVERED_REGION.test(place.region) || COVERED_PROVINCE.has(place.province);
-
 function readTable(path: string): Word[] {
   const [, ...lines] = readFileSync(path, "utf8").trimEnd().split("\n");
   return lines.flatMap((line) => {
@@ -80,7 +68,7 @@ const {
   lost,
   found,
 } = keepNumbers(
-  readHospitalTable(readTable(tablePath)).filter(covered),
+  readHospitalTable(readTable(tablePath)),
   listedPlaces,
   readDecisions(JSON.parse(readFileSync("data/place-numbers.json", "utf8"))),
 );

@@ -43,11 +43,6 @@ test.each([
   ["Marawi", 7.998, 124.293],
   ["Mambajao, Camiguin", 9.25, 124.716],
   ["Pikit, in the Special Geographic Area", 7.05, 124.67],
-])("covers %s", (_, lat, lon) => {
-  expect(isCovered({ lat, lon })).toBe(true);
-});
-
-test.each([
   ["Tagbilaran", 9.65, 123.855],
   ["Tubigon, Bohol", 9.952, 123.963],
   ["Siquijor", 9.214, 123.515],
@@ -64,6 +59,21 @@ test.each([
   ["Butuan", 8.949, 125.543],
   ["Isabela, Basilan", 6.704, 121.971],
   ["Jolo, Sulu", 6.053, 121.002],
+  ["Bongao, Tawi-Tawi", 5.029, 119.773],
+  ["Taganak, Turtle Islands", 6.083, 118.305],
+  ["Siargao", 9.79, 126.155],
+  ["Guiuan, Samar", 11.032, 125.725],
+  ["a boat between Cebu and Leyte", 10.6, 124.3],
+])("covers %s", (_, lat, lon) => {
+  expect(isCovered({ lat, lon })).toBe(true);
+});
+
+test.each([
+  ["Sandakan, Malaysia", 5.84, 118.117],
+  ["Semporna, Malaysia", 4.48, 118.611],
+  ["Miangas, Indonesia", 5.557, 126.585],
+  ["Manado, Indonesia", 1.475, 124.842],
+  ["Kaohsiung, Taiwan", 22.627, 120.301],
   ["Hong Kong", 22.3, 114.17],
 ])("does not cover %s", (_, lat, lon) => {
   expect(isCovered({ lat, lon })).toBe(false);

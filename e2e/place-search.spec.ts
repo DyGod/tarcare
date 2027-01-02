@@ -158,19 +158,11 @@ test("never puts what was typed or chosen in the address of a request, or a posi
   expect((await addresses()).filter((one) => /14\.62158|121\.05011/.test(one))).toEqual([]);
 });
 
-for (const city of ["Tacloban", "Tagbilaran"])
-  test(`finds ${city}, and says we are not there yet`, async ({ page }) => {
+for (const city of ["Tacloban", "Tagbilaran", "Zamboanga", "Bongao"])
+  test(`finds ${city}, and a hospital near it`, async ({ page }) => {
     await type(page, city);
     await spots(page).first().click();
-    await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeFocused();
-    await expectSound(page);
-    await page.getByRole("button", { name: "Choose another place" }).click();
-    await box(page).fill("cubao");
-    await spots(page).first().click();
-    await expect(near(page, "Cubao")).toBeVisible();
-    // The place we could not help with is not worth going back to.
-    await page.goBack();
-    await expect(startTitle(page)).toBeVisible();
+    await expect(near(page, city)).toBeVisible();
   });
 
 test("asks once for a word, and not at all for too little", async ({ page }) => {

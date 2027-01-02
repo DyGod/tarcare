@@ -1,6 +1,6 @@
 # Data
 
-`places.json` lists 1,288 hospitals and infirmaries in Luzon, Cebu and the Davao Region.
+`places.json` lists the 1,934 hospitals and infirmaries of the Philippines that PhilHealth accredits.
 
 - Names, levels, addresses and phone numbers come from [PhilHealth's list of accredited hospitals and infirmaries](https://www.philhealth.gov.ph/partners/providers/facilities/accredited/), updated 30 September 2026. The list also has email addresses. We leave them out.
 - Coordinates come from OpenStreetMap, extracted on 22 December 2026. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
@@ -52,7 +52,7 @@
 
 `town-pages.json` names the towns with a page of their own. Only `pnpm town` writes it, after it has looked at the real listings, and the owner confirms each town first. [plan.md](../docs/plan.md#town-pages) has the rule. Never edit it by hand, and never delete a line.
 
-`spots.json` lists about 37,000 cities, towns, barangays and landmarks that people can type to say where they are. Cities and towns are from the whole country, so that we can say when we do not cover one. The rest are only from the area we cover. Hospitals are added from `places.json` when the database is filled.
+`spots.json` lists about 59,000 cities, towns, barangays and landmarks that people can type to say where they are. Hospitals are added from `places.json` when the database is filled.
 
 - Everything in it comes from the same OpenStreetMap extract, under the same licence.
 - Each row is the name, the area, the tier, the latitude and longitude, then any other names. The most important come first.

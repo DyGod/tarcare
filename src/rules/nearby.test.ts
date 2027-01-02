@@ -70,9 +70,9 @@ test("a hospital they came from is not one of the others, and still the nearest 
 });
 
 test("does not offer a place across the water to someone outside the area", () => {
-  const palompon = { lat: 11.048, lon: 124.383 };
-  const bogo = { ...place(1, 0), lat: 11.05, lon: 124.0 };
-  expect(findNearby(palompon, [bogo])).toEqual({
+  const sandakan = { lat: 5.84, lon: 118.117 };
+  const taganak = { ...place(1, 0), lat: 6.083, lon: 118.305 };
+  expect(findNearby(sandakan, [taganak])).toEqual({
     covered: false,
     places: [],
     er: null,

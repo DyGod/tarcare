@@ -36,8 +36,10 @@ export const AROUND: Record<string, string> = {
   "Mandaue City": "Cebu",
   "Naga City": "Camarines Sur",
   "Olongapo City": "Zambales",
+  "Ormoc City": "Leyte",
   "Puerto Princesa City": "Palawan",
   "Santiago City": "Isabela",
+  "Tacloban City": "Leyte",
   "Zamboanga City": "Zamboanga del Sur",
 };
 
@@ -47,10 +49,10 @@ export const besideOf = (province: string): string[] =>
     ? [AROUND[province]]
     : Object.keys(AROUND).filter((city) => AROUND[city] === province);
 
-// The three parts of the country, as people there call them. We do not list all of the last two yet.
+// The three parts of the country, as people there call them.
 export const PARTS = ["Luzon", "Visayas", "Mindanao"] as const;
 export const partOf = ({ region }: Pick<ListedPlace, "region">): (typeof PARTS)[number] =>
-  /^REGION VI{1,3}$/.test(region)
+  /^REGION (VI|VII|VIII)$/.test(region)
     ? "Visayas"
     : /^(REGION (IX|X|XI|XII)|CARAGA.*|BANGSAMORO.*)$/.test(region)
       ? "Mindanao"

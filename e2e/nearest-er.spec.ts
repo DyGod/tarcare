@@ -29,7 +29,7 @@ const BAGUIO = { latitude: 16.4124, longitude: 120.593 };
 const BALABAC = { latitude: 7.987, longitude: 117.064 };
 // An island with one infirmary.
 const CUYO = { latitude: 10.85, longitude: 121.01 };
-const TACLOBAN = { latitude: 11.244, longitude: 125.004 };
+const HONG_KONG = { latitude: 22.3, longitude: 114.17 };
 const pin = (page: Page) => page.locator("#risk");
 const rows = (page: Page) => page.locator("#places > li");
 const erButton = (page: Page) => page.getByRole("button", { name: "Nearest ER now" });
@@ -286,16 +286,24 @@ test("Nearest ER now says when the signal is slow, and offers to type while find
   await expect(page.getByText("Still looking. Your signal may be slow.")).toBeVisible();
 });
 
-test("Nearest ER now outside the area leads to another place, then the ER", async ({ page }) => {
-  await allowLocation(page, TACLOBAN);
+test("Nearest ER now outside the Philippines leads to another place, then the ER", async ({
+  page,
+}) => {
+  await allowLocation(page, HONG_KONG);
   await page.goto("/");
   await erButton(page).click();
-  await expect(page.getByRole("heading", { name: "We are not there yet" })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "You are outside the Philippines" }),
+  ).toBeFocused();
+  await expectSound(page);
   await page.getByRole("button", { name: "Choose another place" }).click();
   await page.getByRole("textbox", { name: "Type a place" }).fill("Pasig");
   await page.locator("#spots button").first().click();
   await expect(rows(page)).toHaveCount(1);
   await expect(marks(page)).toBeVisible();
+  // The answer that did not help is not worth going back to.
+  await page.goBack();
+  await expect(erButton(page)).toBeVisible();
 });
 
 test("a late position or answer changes nothing for someone who went back", async ({ page }) => {

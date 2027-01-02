@@ -138,17 +138,17 @@ test("the first lines count hospitals and infirmaries apart, and say when we las
     place(["maxicare"], infirmary, { ...website, checked: "2026-12-02" }),
   ]);
   expect(aboutHmo(MAXICARE, entries)).toBe(
-    "We know 2 hospitals and 1 infirmary in Luzon, Cebu and the Davao Region that list Maxicare. We last checked one on 10 December 2026. This is not Maxicare's own page, and the list is not complete. A plan can still exclude a hospital.",
+    "We know 2 hospitals and 1 infirmary in the Philippines that list Maxicare. We last checked one on 10 December 2026. This is not Maxicare's own page, and the list is not complete. A plan can still exclude a hospital.",
   );
 });
 
 test("the first lines use the words for one place, and for none", () => {
   const one = entriesOf(ETIQA, [place(["etiqa"], {}, { ...website, checked: "2026-01-05" })]);
   expect(aboutHmo(ETIQA, one)).toBe(
-    "We know 1 hospital in Luzon, Cebu and the Davao Region that lists Etiqa. We last checked it on 5 January 2026. This is not Etiqa's own page, and the list is not complete. A plan can still exclude a hospital.",
+    "We know 1 hospital in the Philippines that lists Etiqa. We last checked it on 5 January 2026. This is not Etiqa's own page, and the list is not complete. A plan can still exclude a hospital.",
   );
   expect(aboutHmo(ETIQA, [])).toBe(
-    "We do not know yet which hospitals in Luzon, Cebu and the Davao Region list Etiqa. This is not Etiqa's own page. A plan can still exclude a hospital.",
+    "We do not know yet which hospitals in the Philippines list Etiqa. This is not Etiqa's own page. A plan can still exclude a hospital.",
   );
 });
 
